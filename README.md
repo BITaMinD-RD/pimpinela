@@ -27,5 +27,19 @@ este escrito en lo que este escrito.
 
 ## Estado
 
-Recien creado. Lo primero: `get` y `query` en Python sobre una lista, pasando
-los casos de lectura.
+Solo lectura: `get` y `query` en Python (solo biblioteca estandar) sobre una lista
+en memoria, con las condiciones y los campos ordenables de entradas y de
+pertenencias como datos (`rosetta/conditions.py`). `set` y `changes` no estan
+todavia: el lector de casos (`rosetta/compliance.py`) saca de los propios pasos
+de cada caso los verbos que usa, y los que necesitan uno que el almacen no tiene
+salen como saltados y contados, no como pasados.
+
+Pasa los 53 casos de lectura de los 95; los otros 42 usan `set` o `changes`.
+
+## Pruebas
+
+    python3 -m unittest
+
+Los casos se buscan en `../main/lib/contacts/compliance/cases.json`, o donde diga
+la variable de entorno `ROSETTA_CASES`. Si el fichero no esta, las pruebas fallan
+diciendolo.
