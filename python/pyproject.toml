@@ -3,6 +3,7 @@ name = "contacts-rosetta"
 version = "0.0.1"
 description = "Rosetta: el contrato de contactos, organizaciones y directorio en Python, solo con la biblioteca estandar"
 requires-python = ">=3.10"
+license = { text = "GPL-3.0-or-later" }
 dependencies = []
 
 [build-system]
