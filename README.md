@@ -160,6 +160,6 @@ los cambios de la carpeta; sin acceso a la red, anadir `--no-build-isolation`).
 
 Incluye las pruebas del adaptador LDAP (`python/tests/test_ldap.py`), sin red ni servidor.
 
-Los casos se buscan en `../../main/lib/contacts/compliance/cases.json`, o donde diga
+Los casos se buscan en `spec/compliance/cases.json`, o donde diga
 la variable de entorno `ROSETTA_CASES`. Si el fichero no esta, las pruebas fallan
 diciendolo.

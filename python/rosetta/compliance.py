@@ -11,11 +11,11 @@ import re
 from .errors import StoreError
 
 CASES_ENV = "ROSETTA_CASES"
-DEFAULT_CASES = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "..", "..", "main", "lib", "contacts", "compliance", "cases.json")
+DEFAULT_CASES = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "..", "spec", "compliance", "cases.json")
 
 
 def cases_path():
-    """El fichero de casos: el de la variable de entorno o el del repositorio vecino."""
+    """El fichero de casos: el de la variable de entorno o el de spec/ en este repositorio."""
     return os.path.normpath(os.environ.get(CASES_ENV) or DEFAULT_CASES)
 
 
