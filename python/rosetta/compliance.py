@@ -11,7 +11,7 @@ import re
 from .errors import StoreError
 
 CASES_ENV = "ROSETTA_CASES"
-DEFAULT_CASES = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "..", "main", "lib", "contacts", "compliance", "cases.json")
+DEFAULT_CASES = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "..", "..", "main", "lib", "contacts", "compliance", "cases.json")
 
 
 def cases_path():

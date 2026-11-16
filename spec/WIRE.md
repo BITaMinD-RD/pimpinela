@@ -3,7 +3,7 @@
 Un almacen de Rosetta contesta cuatro verbos: `get`, `query`, `set` y `changes`, con la forma de JMAP (RFC 8620).
 Este fichero dice como viajan por HTTP, en JSON, para que un cliente (en el navegador, en JavaScript) y un servidor
 (`rosetta/wire.py`, en Python) hablen sin mas papeles. Lo que significa cada verbo y cada campo (condiciones, orden,
-errores de cada verbo) es el contrato de `main/lib/contacts/ROSETTA.md`; aqui solo el sobre.
+errores de cada verbo) es el contrato de `ROSETTA.md`; aqui solo el sobre.
 
 ## Lo que pone la aplicacion y no Rosetta
 
