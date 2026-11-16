@@ -49,10 +49,56 @@ sale, a `false`, si la cuenta esta desactivada (`userAccountControl`, bit 2).
 
 Lee al construirse y en cada `refresh()`; entre medias no pregunta nada.
 
-`rosetta/ldap/ldap3_io.py` es el lector y el bind reales sobre `ldap3`
+### Sin leerlo entero: `LdapLookup`
+
+Una aplicacion que solo identifica usuarios no necesita la foto. `rosetta/ldap/lookup.py`
+(`LdapLookup(reader, schema=None)`) da `entries` y `memberships` con la forma de
+`ListStore` (`get` y `query`, las mismas respuestas y los mismos `StoreError`), pero
+cada pregunta es una busqueda LDAP con el mismo lector:
+
+- `entries.query({"filter": {"userName": x}})`: una busqueda en el bloque de personas, con
+  un OR de los atributos que dan `userName`; el resultado se vuelve a comparar con
+  `account_key`, asi que no depende de como compare el servidor. `entries.get` por ids
+  (el del directorio o el DN).
+- `memberships.query({"filter": {"member": id}})`: los grupos que listan ese DN;
+  `memberDeep` sube por los grupos de los grupos, sin repetir (un circulo acaba) y con un
+  tope de niveles declarado una vez (`MAX_DEPTH`). `memberships.get` da lo que contesto
+  un `query` reciente: un id de pertenencia no dice de que DN viene.
+- Lo demas (otro filtro, `AND`/`OR`/`NOT`, `sort`) es `unsupportedFilter` o
+  `unsupportedSort`: lo que se sabe preguntar es una tabla (`ENTRY_FILTERS`,
+  `MEMBERSHIP_FILTERS`). `position`, `limit` y `calculateTotal` son los de siempre
+  (`rosetta/paging.py`, comun con `ListStore`).
+
+Todo valor de fuera que entra en un filtro pasa por `escape.filter_value` (RFC 4515), y el
+nombre que entra en un DN, por `escape.dn_value` (RFC 4514): un nombre como `x)(uid=*` es
+solo un nombre. Las busquedas las arma `finder.py`; traducir un registro es lo mismo que
+en la foto (`translate.py`).
+
+### Entrar: `identify` y `open_as`
+
+`rosetta/identify.py` es independiente de LDAP. `identify(directory, user_name, password)`
+sobre cualquier cosa con `entries`, `memberships` y `passwords.check(user_id, password)`:
+busca la entrada con rol `user` y ese `userName` (si hay mas de una, falla), mira que este
+activa, comprueba la contrasena y saca sus grupos subiendo por la jerarquia
+(`memberDeep`). Devuelve un `Identity` (`user`, `groups`, `reason`, `ok`); si no entra,
+`reason` es `UNKNOWN_USER`, `INACTIVE` o `WRONG_PASSWORD`, para que quien llama lo anote:
+aqui no se registra nada. Una contrasena o un nombre vacios no llegan al directorio. Que
+puede hacer cada grupo no es de aqui, es de cada aplicacion.
+
+Sin cuenta de servicio, `open_as(connect, dn_template, user_name, password, schema=None)`
+(`rosetta/ldap/open_as.py`): arma el DN con la plantilla
+(`uid={username},ou=people,dc=example,dc=test`, nombre escapado), y con
+`connect(dn, password) -> lector o None` (de quien llama; `None` es bind rechazado) se
+conecta como el propio usuario. Una contrasena vacia no llega a `connect`. Si entra,
+devuelve un directorio para `identify` con un `LdapLookup` sobre esa conexion y un
+`passwords.check` que solo da cierto para el id que resuelve al DN que se acaba de
+verificar (guarda ese DN, nunca la contrasena); si no, `None`.
+
+`rosetta/ldap/ldap3_io.py` es el lector, el bind y el `connect` (`make_connect`) reales sobre `ldap3`
 (importado al usarlo, no hace falta para el resto). **No esta probado aqui**: no
-hay `ldap3` ni servidor; es minimo a proposito y hay que probarlo contra un
-directorio real.
+hay `ldap3` ni servidor (ni `make_connect`, ni `close`); es minimo a proposito y hay que
+probarlo contra un directorio real. Lo demas del adaptador, con un lector falso que
+entiende de verdad los filtros (`tests/fake_ldap.py`).
 
 ## Estado
 

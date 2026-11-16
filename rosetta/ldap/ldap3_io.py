@@ -13,6 +13,9 @@ class Ldap3Reader:
         found = self._connection.extend.standard.paged_search(base, filter, attributes=attributes, paged_size=500, generator=True)
         return [{"dn": item["dn"], "attributes": dict(item["attributes"])} for item in found if item.get("type") == "searchResEntry"]
 
+    def close(self):
+        self._connection.unbind()
+
 
 def make_bind(server):
     """`bind(dn, password) -> bool` con una conexion nueva al servidor por cada comprobacion; no guarda nada de la contrasena."""
@@ -29,3 +32,22 @@ def make_bind(server):
             connection.unbind()
 
     return bind
+
+
+def make_connect(server):
+    """`connect(dn, password) -> lector o None`: un bind como ese usuario y, si el directorio lo acepta, un lector con esa conexion. Quien lo recibe lo cierra con `close()`."""
+    import ldap3
+    from ldap3.core.exceptions import LDAPException
+
+    def connect(dn, password):
+        connection = ldap3.Connection(server, user=dn, password=password)
+        try:
+            bound = connection.bind()
+        except LDAPException:
+            bound = False
+        if not bound:
+            connection.unbind()
+            return None
+        return Ldap3Reader(connection)
+
+    return connect
