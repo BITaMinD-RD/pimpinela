@@ -48,6 +48,16 @@ def membership_id(member, group):
     return f"{member}--{group}"
 
 
+def membership_of(member, group):
+    """Una pertenencia entre dos ids de entrada."""
+    return {"id": membership_id(member, group), "member": member, "memberOf": group}
+
+
+def is_dn(text):
+    """Si un id es un DN y no un id del directorio: lleva `atributo=valor`, que un uuid no."""
+    return "=" in str(text)
+
+
 def translate(people, groups, schema):
     """`(entradas, pertenencias, dns)`: los `dns` dicen el DN de cada id. Un miembro que no esta en lo leido no da pertenencia."""
     entries = [entry_of(record, schema["people"], schema, flags=True) for record in people]
@@ -60,5 +70,5 @@ def translate(people, groups, schema):
         for dn in values(record, schema["groups"]["members"]):
             member = by_dn.get(normal_dn(dn))
             if member is not None:
-                memberships.append({"id": membership_id(member, group), "member": member, "memberOf": group})
+                memberships.append(membership_of(member, group))
     return entries, memberships, dns

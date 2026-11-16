@@ -3,40 +3,7 @@ import unittest
 from rosetta.errors import StoreError
 from rosetta.ldap.directory import LdapDirectory
 from rosetta.ldap.passwords import PasswordCheck
-
-BASE = "dc=example,dc=test"
-PERSON, GROUP = "inetOrgPerson", "groupOfNames"
-FILTERS = {"(|(objectClass=inetOrgPerson)(objectClass=user))": {PERSON, "user"}, "(|(objectClass=groupOfNames)(objectClass=group))": {GROUP, "group"}}
-
-# Un directorio inventado: Ana y Bruno en Soporte, que esta dentro de Admins; Carla desactivada; Dani sin grupo
-RECORDS = [
-    {"dn": "uid=ana,ou=people,dc=example,dc=test", "attributes": {
-        "objectClass": [PERSON], "entryUUID": "u-ana", "uid": "ana.gil", "cn": "Ana Gil", "sn": "Gil",
-        "mail": ["ana@example.test", "ana2@example.test"], "telephoneNumber": "600 000 001"}},
-    {"dn": "uid=bruno,ou=people,dc=example,dc=test", "attributes": {"objectClass": [PERSON], "entryUUID": "u-bruno", "uid": "Bruno", "cn": "Bruno Sanz", "sn": "Sanz"}},
-    {"dn": "CN=Carla Ruiz,OU=People,DC=example,DC=test", "attributes": {
-        "objectClass": ["user"], "objectGUID": "g-carla", "sAMAccountName": "carla", "cn": "Carla Ruiz", "userAccountControl": 514}},
-    {"dn": "uid=dani,ou=people,dc=example,dc=test", "attributes": {"objectClass": [PERSON], "uid": "dani", "cn": "Dani Lara", "userAccountControl": 512}},
-    {"dn": "cn=Soporte,ou=groups,dc=example,dc=test", "attributes": {
-        "objectClass": [GROUP], "entryUUID": "u-soporte", "cn": "Soporte",
-        "member": ["uid=ana,ou=people,dc=example,dc=test", "UID=Bruno, OU=people, DC=example, DC=test", "uid=fuera,dc=other,dc=test"]}},
-    {"dn": "cn=Admins,ou=groups,dc=example,dc=test", "attributes": {
-        "objectClass": [GROUP], "entryUUID": "u-admins", "cn": "Admins",
-        "member": "cn=Soporte,ou=groups,dc=example,dc=test"}},
-]
-
-
-class FakeReader:
-    """Solo entiende los filtros del adaptador: una clase de objeto, sola o en un OR."""
-
-    def __init__(self, records=RECORDS):
-        self.records = records
-        self.searches = []
-
-    def search(self, base, filter, attributes):
-        self.searches.append((base, filter, attributes))
-        classes = FILTERS[filter]
-        return [r for r in self.records if base in r["dn"].lower() and classes & set(r["attributes"]["objectClass"])]
+from tests.fake_ldap import BASE, FakeReader, RECORDS
 
 
 def directory():

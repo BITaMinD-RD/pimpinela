@@ -7,12 +7,9 @@ import copy
 import functools
 import secrets
 
-from . import collation, filter as filtering
+from . import collation, filter as filtering, paging
+from .conditions import is_number
 from .errors import StoreError
-
-
-def _is_number(value):
-    return isinstance(value, (int, float)) and not isinstance(value, bool)
 
 
 def _compare(a, b, sort):
@@ -25,7 +22,7 @@ def _compare(a, b, sort):
             return 1
         if y is None:
             return -1
-        order = (x > y) - (x < y) if _is_number(x) and _is_number(y) else collation.compare(x, y)
+        order = (x > y) - (x < y) if is_number(x) and is_number(y) else collation.compare(x, y)
         if order:
             return order if by.get("isAscending", True) is not False else -order
     return 0
@@ -65,12 +62,9 @@ class ListStore:
         """Los ids de las que cumplen, en orden y por trozos."""
         args = args or {}
         filter, sort = args.get("filter"), args.get("sort")
-        position, anchor = args.get("position", 0), args.get("anchor")
-        anchor_offset, limit = args.get("anchorOffset", 0), args.get("limit")
 
         matches = filtering.matcher(filter, self._conditions, self._items)
-        if limit is not None and (not _is_number(limit) or limit != int(limit) or limit < 0):
-            raise StoreError("invalidArguments", "limit")
+        paging.check(args)
         if sort is not None and not (isinstance(sort, list) and all(isinstance(by, dict) and isinstance(by.get("property"), str) for by in sort)):
             raise StoreError("unsupportedSort")
         unsorted = next((by for by in sort or [] if by["property"] not in self._sorts), None)
@@ -81,17 +75,4 @@ class ListStore:
         if sort:
             found.sort(key=functools.cmp_to_key(lambda a, b: _compare(a, b, sort)))
         ids = [item.get("id") for item in found]
-
-        start = max(0, len(ids) + position) if position < 0 else min(position, len(ids))
-        if anchor is not None:
-            if anchor not in ids:
-                raise StoreError("anchorNotFound")
-            start = min(max(0, ids.index(anchor) + anchor_offset), len(ids))
-        end = None if limit is None else start + int(limit)
-        return {
-            "queryState": self.state,
-            "canCalculateChanges": False,
-            "position": start,
-            "ids": ids[start:end],
-            **({"total": len(ids)} if args.get("calculateTotal") else {}),
-        }
+        return paging.page(ids, args, self.state)
