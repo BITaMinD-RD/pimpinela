@@ -147,6 +147,12 @@ dos almacenes sobre el mismo. Es para aplicaciones pequenas.
 `SqlStore` tambien pasa los 95 casos. Falta `queryChanges` (`canCalculateChanges` es siempre `false`), poder
 podar el registro y pasar el filtro a SQL.
 
+## Instalar
+
+Es un paquete de Python sin dependencias (`pyproject.toml`). Desde otra aplicacion, sin bajar nada
+de la red, con la carpeta al lado: `pip install /ruta/a/contacts-rosetta` (o `-e` para que siga
+los cambios de la carpeta; sin acceso a la red, anadir `--no-build-isolation`).
+
 ## Pruebas
 
     python3 -m unittest
