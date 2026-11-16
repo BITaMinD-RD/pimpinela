@@ -25,6 +25,35 @@ este escrito en lo que este escrito.
   las comprueba o las cambia.
 - Sin proveedores que pidan clave.
 
+## Adaptador LDAP (`rosetta/ldap/`)
+
+Un directorio LDAP visto con el contrato, de solo lectura: dos almacenes,
+`entries` y `memberships`, que contestan `get` y `query` con las mismas
+condiciones y orden de siempre (`memberDeep`, `userName`, `active`...), y un
+puerto de contrasenas. Son dos puertos pequenos los que tocan el directorio:
+
+- El lector: `search(base, filter, attributes)` devuelve una lista de
+  `{"dn", "attributes"}`. Las pruebas usan uno falso sobre un arbol inventado
+  (`dc=example,dc=test`).
+- El bind: `bind(dn, password) -> bool`, que pone quien llama. El puerto
+  `PasswordCheck.check(user_id, password)` lo usa con el DN del usuario; con
+  contrasena vacia devuelve falso sin llamar a bind (LDAP lo daria por bueno
+  como acceso anonimo). La contrasena no se guarda ni se registra.
+
+Como se lee el directorio es una tabla (`schema.py`): bases, filtros, roles y
+que atributo es cada campo (`uid`/`sAMAccountName` a `userName`, `cn` a `name`,
+`mail` a `email`...). Un grupo es una entrada con rol `organization` y sus
+`member` son pertenencias `{id, member, memberOf}`; un grupo dentro de otro da la
+jerarquia. El id es `entryUUID` u `objectGUID` y, sin ellos, el DN. `active` solo
+sale, a `false`, si la cuenta esta desactivada (`userAccountControl`, bit 2).
+
+Lee al construirse y en cada `refresh()`; entre medias no pregunta nada.
+
+`rosetta/ldap/ldap3_io.py` es el lector y el bind reales sobre `ldap3`
+(importado al usarlo, no hace falta para el resto). **No esta probado aqui**: no
+hay `ldap3` ni servidor; es minimo a proposito y hay que probarlo contra un
+directorio real.
+
 ## Estado
 
 Solo lectura: `get` y `query` en Python (solo biblioteca estandar) sobre una lista
@@ -39,6 +68,8 @@ Pasa los 53 casos de lectura de los 95; los otros 42 usan `set` o `changes`.
 ## Pruebas
 
     python3 -m unittest
+
+Incluye las pruebas del adaptador LDAP (`tests/test_ldap.py`), sin red ni servidor.
 
 Los casos se buscan en `../main/lib/contacts/compliance/cases.json`, o donde diga
 la variable de entorno `ROSETTA_CASES`. Si el fichero no esta, las pruebas fallan
