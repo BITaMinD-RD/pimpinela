@@ -29,7 +29,7 @@ const ANA = { id: 'ana', roles: ['person', 'user'], name: 'Ana', userName: 'ana.
 const BEA = { id: 'bea', roles: ['person'], name: 'Bea' };
 
 test('a user is a class of entries: its role is user and it is an individual', async () => {
-  const r = repo([ANA, BEA, { id: 'club', roles: ['organization'], name: 'Club' }]);
+  const r = repo([ANA, BEA, { id: 'acme', roles: ['organization'], name: 'Acme' }]);
   assert.deepEqual(OrganizationsEntry.rolesOf('users'), ['user']);
   assert.deepEqual((await r.storeOf('users').get()).list.map(e => e.id), ['ana']);
   assert.deepEqual((await r.storeOf('entries').query({ filter: { kind: 'individual' } })).ids, ['ana', 'bea']);
@@ -67,8 +67,8 @@ test('the editor gives the user role to a person: userName is trimmed, kept as t
 });
 
 test('a user without the person role is an error, when created and when edited', async () => {
-  const r = repo([{ id: 'club', roles: ['organization'], name: 'Club' }]);
-  await assert.rejects(new EntryEditor(r, 'organizations').save('club', { roles: ['organization', 'user'], userName: 'club' }), /tiene que ser una persona/);
+  const r = repo([{ id: 'acme', roles: ['organization'], name: 'Acme' }]);
+  await assert.rejects(new EntryEditor(r, 'organizations').save('acme', { roles: ['organization', 'user'], userName: 'acme' }), /tiene que ser una persona/);
   await assert.rejects(new EntryEditor(r, 'users').create({ name: 'Eve', userName: 'eve' }), /tiene que ser una persona/);
   const made = await new EntryEditor(r, 'users', { newId: () => 'eve1' }).create({ name: 'Eve', userName: 'eve', roles: ['person', 'user'] });
   assert.deepEqual(r.data.entries.find(e => e.id === made.id).roles, ['person', 'user']);

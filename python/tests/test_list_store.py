@@ -7,13 +7,13 @@ from rosetta.writable_list_store import WritableListStore
 
 ENTRIES = [
     {"id": "ana", "roles": ["person"], "name": "Ana"},
-    {"id": "club", "roles": ["organization"], "name": "Club", "lat": 1, "lon": 2},
+    {"id": "acme", "roles": ["organization"], "name": "Cabin", "lat": 1, "lon": 2},
     {"id": "bea", "roles": ["person", "user"], "name": "Bea", "userName": "Bea.X ", "active": False},
 ]
 LINKS = [
-    {"id": "m1", "member": "ana", "memberOf": "team", "roleName": "player"},
-    {"id": "m2", "member": "team", "memberOf": "club"},
-    {"id": "m3", "member": "club", "memberOf": "cup", "roleName": "plays"},
+    {"id": "m1", "member": "ana", "memberOf": "team", "roleName": "worker"},
+    {"id": "m2", "member": "team", "memberOf": "acme"},
+    {"id": "m3", "member": "acme", "memberOf": "consortium", "roleName": "attends"},
 ]
 
 
@@ -22,7 +22,7 @@ def entries():
 
 
 def memberships():
-    return WritableListStore(LINKS, *store_setup("memberships", ["plays"]))
+    return WritableListStore(LINKS, *store_setup("memberships", ["attends"]))
 
 
 class ListStoreTest(unittest.TestCase):
@@ -38,13 +38,13 @@ class ListStoreTest(unittest.TestCase):
 
     def test_query_filters_sorts_and_pages(self):
         answer = entries().query({"sort": [{"property": "name", "isAscending": False}], "limit": 2, "calculateTotal": True})
-        self.assertEqual(["club", "bea"], answer["ids"])
+        self.assertEqual(["acme", "bea"], answer["ids"])
         self.assertEqual(3, answer["total"])
 
     def test_missing_values_go_last_in_both_directions(self):
         for ascending in (True, False):
             ids = entries().query({"sort": [{"property": "lat", "isAscending": ascending}]})["ids"]
-            self.assertEqual("club", ids[0])
+            self.assertEqual("acme", ids[0])
 
     def test_user_name_and_active(self):
         self.assertEqual(["bea"], entries().query({"filter": {"userName": "bea.x"}})["ids"])
@@ -52,7 +52,7 @@ class ListStoreTest(unittest.TestCase):
 
     def test_not_operator(self):
         ids = entries().query({"filter": {"operator": "NOT", "conditions": [{"role": "person"}]}})["ids"]
-        self.assertEqual(["club"], ids)
+        self.assertEqual(["acme"], ids)
 
     def test_errors_have_their_type(self):
         for args, kind in [({"filter": {"nope": 1}}, "unsupportedFilter"), ({"sort": [{"property": "x"}]}, "unsupportedSort"),
@@ -67,8 +67,8 @@ class ListStoreTest(unittest.TestCase):
 
     def test_deep_conditions_skip_loose_memberships(self):
         self.assertEqual(["m1", "m2"], memberships().query({"filter": {"memberDeep": "ana"}})["ids"])
-        self.assertEqual(["m1", "m2"], memberships().query({"filter": {"memberOfDeep": "club"}})["ids"])
-        self.assertEqual([], memberships().query({"filter": {"memberOfDeep": "cup"}})["ids"])
+        self.assertEqual(["m1", "m2"], memberships().query({"filter": {"memberOfDeep": "acme"}})["ids"])
+        self.assertEqual([], memberships().query({"filter": {"memberOfDeep": "consortium"}})["ids"])
 
 
 class SetTest(unittest.TestCase):
@@ -92,9 +92,9 @@ class SetTest(unittest.TestCase):
 
     def test_update_is_a_patch_where_null_removes(self):
         store = entries()
-        answer = store.set({"update": {"club": {"lat": None, "name": "Club 2"}, "ana": {"address": {"city": "Hilltown"}}}})
-        self.assertEqual({"club": None, "ana": None}, answer["updated"])
-        self.assertEqual({"id": "club", "roles": ["organization"], "name": "Club 2", "lon": 2}, store.get({"ids": ["club"]})["list"][0])
+        answer = store.set({"update": {"acme": {"lat": None, "name": "Cabin 2"}, "ana": {"address": {"city": "Hilltown"}}}})
+        self.assertEqual({"acme": None, "ana": None}, answer["updated"])
+        self.assertEqual({"id": "acme", "roles": ["organization"], "name": "Cabin 2", "lon": 2}, store.get({"ids": ["acme"]})["list"][0])
         store.set({"update": {"ana": {"address/city": "Vigo"}}})
         self.assertEqual({"city": "Vigo"}, store.get({"ids": ["ana"]})["list"][0]["address"])
         store.set({"update": {"ana": {"address/city": None}}})
@@ -170,12 +170,12 @@ class ChangesTest(unittest.TestCase):
     def test_max_changes_counts_ids_and_goes_on_from_new_state(self):
         store = entries()
         start = store.state
-        store.set({"update": {"ana": {"name": "A"}, "bea": {"name": "B"}, "club": {"name": "C"}}})
+        store.set({"update": {"ana": {"name": "A"}, "bea": {"name": "B"}, "acme": {"name": "C"}}})
         store.set({"update": {"ana": {"name": "A2"}}})
         first = store.changes({"sinceState": start, "maxChanges": 2})
         self.assertEqual((["ana", "bea"], True), (first["updated"], first["hasMoreChanges"]))
         second = store.changes({"sinceState": first["newState"], "maxChanges": 2})
-        self.assertEqual((["club", "ana"], False), (second["updated"], second["hasMoreChanges"]))
+        self.assertEqual((["acme", "ana"], False), (second["updated"], second["hasMoreChanges"]))
 
     def test_bad_arguments(self):
         store = entries()

@@ -1,30 +1,30 @@
 {
   "description": "Cases of the store contract (see README.md); ordered steps with the expected answer",
-  "looseRoles": ["plays"],
+  "looseRoles": ["attends"],
   "datasets": {
     "entries": [
-      {"id":"club","roles":["organization"],"name":"Harbor Rovers","telephone":[{"value":"600 111 222","type":"office"}],"sources":[{"provider":"odoo","ref":"373"}]},
-      {"id":"juniors","roles":["team"],"name":"Juniors","familyName":"C"},
-      {"id":"ground","roles":["site"],"name":"Harbor Ground","lat":41.5,"lon":2.1,"address":{"addressLocality":"Rivertown","postalCode":"08201"}},
+      {"id":"acme","roles":["organization"],"name":"Harbor Mills","telephone":[{"value":"600 111 222","type":"office"}],"sources":[{"provider":"odoo","ref":"373"}]},
+      {"id":"sales","roles":["team"],"name":"Sales","familyName":"C"},
+      {"id":"depot","roles":["site"],"name":"Harbor Depot","lat":41.5,"lon":2.1,"address":{"addressLocality":"Rivertown","postalCode":"08201"}},
       {"id":"ana","roles":["person","site"],"name":"Ana","familyName":"Peña","email":[{"value":"ana@example.org","type":"work"}],"lat":41.6,"lon":2.1,"sources":[{"provider":"odoo","ref":"9"},{"provider":"survey"}]},
       {"id":"uma","roles":["person","user"],"name":"Uma","familyName":"Reed","userName":"uma.reed"},
       {"id":"vic","roles":["person","user"],"name":"Vic","familyName":"Lopez","userName":"Vic.Lopez","active":false}
     ],
     "hierarchy": [
-      {"id":"h1","member":"ana","memberOf":"juniors","roleName":"coach"},
-      {"id":"h2","member":"ana","memberOf":"seniors","roleName":"player"},
-      {"id":"h3","member":"juniors","memberOf":"club"},
-      {"id":"h4","member":"seniors","memberOf":"club"},
-      {"id":"h5","member":"club","memberOf":"league"},
-      {"id":"h6","member":"ana","memberOf":"cup","roleName":"plays"},
-      {"id":"h7","member":"bea","memberOf":"juniors","roleName":"player"},
-      {"id":"h8","member":"cup","memberOf":"league"}
+      {"id":"h1","member":"ana","memberOf":"sales","roleName":"advisor"},
+      {"id":"h2","member":"ana","memberOf":"support","roleName":"worker"},
+      {"id":"h3","member":"sales","memberOf":"acme"},
+      {"id":"h4","member":"support","memberOf":"acme"},
+      {"id":"h5","member":"acme","memberOf":"holding"},
+      {"id":"h6","member":"ana","memberOf":"consortium","roleName":"attends"},
+      {"id":"h7","member":"bea","memberOf":"sales","roleName":"worker"},
+      {"id":"h8","member":"consortium","memberOf":"holding"}
     ],
     "memberships": [
-      {"id":"m1","member":"ana","memberOf":"juniors","roleName":"coach","position":2},
-      {"id":"m2","member":"luis","memberOf":"juniors","position":1},
-      {"id":"m3","member":"juniors","memberOf":"club"},
-      {"id":"m4","member":"bea","memberOf":"juniors","roleName":"player","position":10}
+      {"id":"m1","member":"ana","memberOf":"sales","roleName":"advisor","position":2},
+      {"id":"m2","member":"luis","memberOf":"sales","position":1},
+      {"id":"m3","member":"sales","memberOf":"acme"},
+      {"id":"m4","member":"bea","memberOf":"sales","roleName":"worker","position":10}
     ]
   },
   "cases": [
@@ -33,7 +33,7 @@
       "conditions": "entries",
       "items": "entries",
       "steps": [
-        {"verb":"get","args":{},"expect":{"contains":{"list":[{"id":"club","roles":["organization"],"name":"Harbor Rovers","telephone":[{"value":"600 111 222","type":"office"}],"sources":[{"provider":"odoo","ref":"373"}]},{"id":"juniors","roles":["team"],"name":"Juniors","familyName":"C"},{"id":"ground","roles":["site"],"name":"Harbor Ground","lat":41.5,"lon":2.1,"address":{"addressLocality":"Rivertown","postalCode":"08201"}},{"id":"ana","roles":["person","site"],"name":"Ana","familyName":"Peña","email":[{"value":"ana@example.org","type":"work"}],"lat":41.6,"lon":2.1,"sources":[{"provider":"odoo","ref":"9"},{"provider":"survey"}]},{"id":"uma","roles":["person","user"],"name":"Uma","familyName":"Reed","userName":"uma.reed"},{"id":"vic","roles":["person","user"],"name":"Vic","familyName":"Lopez","userName":"Vic.Lopez","active":false}],"notFound":[]}},"capture":{"s0":"state"}}
+        {"verb":"get","args":{},"expect":{"contains":{"list":[{"id":"acme","roles":["organization"],"name":"Harbor Mills","telephone":[{"value":"600 111 222","type":"office"}],"sources":[{"provider":"odoo","ref":"373"}]},{"id":"sales","roles":["team"],"name":"Sales","familyName":"C"},{"id":"depot","roles":["site"],"name":"Harbor Depot","lat":41.5,"lon":2.1,"address":{"addressLocality":"Rivertown","postalCode":"08201"}},{"id":"ana","roles":["person","site"],"name":"Ana","familyName":"Peña","email":[{"value":"ana@example.org","type":"work"}],"lat":41.6,"lon":2.1,"sources":[{"provider":"odoo","ref":"9"},{"provider":"survey"}]},{"id":"uma","roles":["person","user"],"name":"Uma","familyName":"Reed","userName":"uma.reed"},{"id":"vic","roles":["person","user"],"name":"Vic","familyName":"Lopez","userName":"Vic.Lopez","active":false}],"notFound":[]}},"capture":{"s0":"state"}}
       ]
     },
     {
@@ -41,7 +41,7 @@
       "conditions": "entries",
       "items": "entries",
       "steps": [
-        {"verb":"get","args":{"ids":null,"properties":null},"expect":{"contains":{"list":[{"id":"club","roles":["organization"],"name":"Harbor Rovers","telephone":[{"value":"600 111 222","type":"office"}],"sources":[{"provider":"odoo","ref":"373"}]},{"id":"juniors","roles":["team"],"name":"Juniors","familyName":"C"},{"id":"ground","roles":["site"],"name":"Harbor Ground","lat":41.5,"lon":2.1,"address":{"addressLocality":"Rivertown","postalCode":"08201"}},{"id":"ana","roles":["person","site"],"name":"Ana","familyName":"Peña","email":[{"value":"ana@example.org","type":"work"}],"lat":41.6,"lon":2.1,"sources":[{"provider":"odoo","ref":"9"},{"provider":"survey"}]},{"id":"uma","roles":["person","user"],"name":"Uma","familyName":"Reed","userName":"uma.reed"},{"id":"vic","roles":["person","user"],"name":"Vic","familyName":"Lopez","userName":"Vic.Lopez","active":false}],"notFound":[]}}}
+        {"verb":"get","args":{"ids":null,"properties":null},"expect":{"contains":{"list":[{"id":"acme","roles":["organization"],"name":"Harbor Mills","telephone":[{"value":"600 111 222","type":"office"}],"sources":[{"provider":"odoo","ref":"373"}]},{"id":"sales","roles":["team"],"name":"Sales","familyName":"C"},{"id":"depot","roles":["site"],"name":"Harbor Depot","lat":41.5,"lon":2.1,"address":{"addressLocality":"Rivertown","postalCode":"08201"}},{"id":"ana","roles":["person","site"],"name":"Ana","familyName":"Peña","email":[{"value":"ana@example.org","type":"work"}],"lat":41.6,"lon":2.1,"sources":[{"provider":"odoo","ref":"9"},{"provider":"survey"}]},{"id":"uma","roles":["person","user"],"name":"Uma","familyName":"Reed","userName":"uma.reed"},{"id":"vic","roles":["person","user"],"name":"Vic","familyName":"Lopez","userName":"Vic.Lopez","active":false}],"notFound":[]}}}
       ]
     },
     {
@@ -49,7 +49,7 @@
       "conditions": "entries",
       "items": "entries",
       "steps": [
-        {"verb":"get","args":{"ids":["ana","club","ground"]},"expect":{"contains":{"list":[{"id":"ana","roles":["person","site"],"name":"Ana","familyName":"Peña","email":[{"value":"ana@example.org","type":"work"}],"lat":41.6,"lon":2.1,"sources":[{"provider":"odoo","ref":"9"},{"provider":"survey"}]},{"id":"club","roles":["organization"],"name":"Harbor Rovers","telephone":[{"value":"600 111 222","type":"office"}],"sources":[{"provider":"odoo","ref":"373"}]},{"id":"ground","roles":["site"],"name":"Harbor Ground","lat":41.5,"lon":2.1,"address":{"addressLocality":"Rivertown","postalCode":"08201"}}],"notFound":[]}}}
+        {"verb":"get","args":{"ids":["ana","acme","depot"]},"expect":{"contains":{"list":[{"id":"ana","roles":["person","site"],"name":"Ana","familyName":"Peña","email":[{"value":"ana@example.org","type":"work"}],"lat":41.6,"lon":2.1,"sources":[{"provider":"odoo","ref":"9"},{"provider":"survey"}]},{"id":"acme","roles":["organization"],"name":"Harbor Mills","telephone":[{"value":"600 111 222","type":"office"}],"sources":[{"provider":"odoo","ref":"373"}]},{"id":"depot","roles":["site"],"name":"Harbor Depot","lat":41.5,"lon":2.1,"address":{"addressLocality":"Rivertown","postalCode":"08201"}}],"notFound":[]}}}
       ]
     },
     {
@@ -57,7 +57,7 @@
       "conditions": "entries",
       "items": "entries",
       "steps": [
-        {"verb":"get","args":{"ids":["ghost","ana","phantom","club"]},"expect":{"contains":{"list":[{"id":"ana","roles":["person","site"],"name":"Ana","familyName":"Peña","email":[{"value":"ana@example.org","type":"work"}],"lat":41.6,"lon":2.1,"sources":[{"provider":"odoo","ref":"9"},{"provider":"survey"}]},{"id":"club","roles":["organization"],"name":"Harbor Rovers","telephone":[{"value":"600 111 222","type":"office"}],"sources":[{"provider":"odoo","ref":"373"}]}],"notFound":["ghost","phantom"]}}}
+        {"verb":"get","args":{"ids":["ghost","ana","phantom","acme"]},"expect":{"contains":{"list":[{"id":"ana","roles":["person","site"],"name":"Ana","familyName":"Peña","email":[{"value":"ana@example.org","type":"work"}],"lat":41.6,"lon":2.1,"sources":[{"provider":"odoo","ref":"9"},{"provider":"survey"}]},{"id":"acme","roles":["organization"],"name":"Harbor Mills","telephone":[{"value":"600 111 222","type":"office"}],"sources":[{"provider":"odoo","ref":"373"}]}],"notFound":["ghost","phantom"]}}}
       ]
     },
     {
@@ -73,7 +73,7 @@
       "conditions": "entries",
       "items": "entries",
       "steps": [
-        {"verb":"get","args":{"ids":["ana","ground"],"properties":["name","lat"]},"expect":{"contains":{"list":[{"id":"ana","name":"Ana","lat":41.6},{"id":"ground","name":"Harbor Ground","lat":41.5}]}}}
+        {"verb":"get","args":{"ids":["ana","depot"],"properties":["name","lat"]},"expect":{"contains":{"list":[{"id":"ana","name":"Ana","lat":41.6},{"id":"depot","name":"Harbor Depot","lat":41.5}]}}}
       ]
     },
     {
@@ -81,7 +81,7 @@
       "conditions": "entries",
       "items": "entries",
       "steps": [
-        {"verb":"get","args":{"ids":["club"],"properties":["name","lat"]},"expect":{"contains":{"list":[{"id":"club","name":"Harbor Rovers"}]}}}
+        {"verb":"get","args":{"ids":["acme"],"properties":["name","lat"]},"expect":{"contains":{"list":[{"id":"acme","name":"Harbor Mills"}]}}}
       ]
     },
     {
@@ -89,7 +89,7 @@
       "conditions": "entries",
       "items": "entries",
       "steps": [
-        {"verb":"get","args":{"ids":["club","ana"],"properties":[]},"expect":{"contains":{"list":[{"id":"club"},{"id":"ana"}]}}}
+        {"verb":"get","args":{"ids":["acme","ana"],"properties":[]},"expect":{"contains":{"list":[{"id":"acme"},{"id":"ana"}]}}}
       ]
     },
     {
@@ -97,7 +97,7 @@
       "conditions": "entries",
       "items": "entries",
       "steps": [
-        {"verb":"get","args":{"properties":["name"]},"expect":{"contains":{"list":[{"id":"club","name":"Harbor Rovers"},{"id":"juniors","name":"Juniors"},{"id":"ground","name":"Harbor Ground"},{"id":"ana","name":"Ana"},{"id":"uma","name":"Uma"},{"id":"vic","name":"Vic"}]}}}
+        {"verb":"get","args":{"properties":["name"]},"expect":{"contains":{"list":[{"id":"acme","name":"Harbor Mills"},{"id":"sales","name":"Sales"},{"id":"depot","name":"Harbor Depot"},{"id":"ana","name":"Ana"},{"id":"uma","name":"Uma"},{"id":"vic","name":"Vic"}]}}}
       ]
     },
     {
@@ -106,7 +106,7 @@
       "items": "entries",
       "steps": [
         {"verb":"get","args":{"ids":[]},"expect":{"contains":{"list":[],"notFound":[]}},"capture":{"s0":"state"}},
-        {"verb":"get","args":{"ids":["club"]},"expect":{"contains":{"state":{"$ref":"s0"}}}}
+        {"verb":"get","args":{"ids":["acme"]},"expect":{"contains":{"state":{"$ref":"s0"}}}}
       ]
     },
     {
@@ -115,7 +115,7 @@
       "items": "entries",
       "steps": [
         {"verb":"get","args":{"ids":[]},"expect":{"contains":{"list":[],"notFound":[]}},"capture":{"s0":"state"}},
-        {"verb":"query","args":{},"expect":{"response":{"queryState":{"$ref":"s0"},"canCalculateChanges":false,"position":0,"ids":["club","juniors","ground","ana","uma","vic"]}}}
+        {"verb":"query","args":{},"expect":{"response":{"queryState":{"$ref":"s0"},"canCalculateChanges":false,"position":0,"ids":["acme","sales","depot","ana","uma","vic"]}}}
       ]
     },
     {
@@ -123,8 +123,8 @@
       "conditions": "entries",
       "items": "entries",
       "steps": [
-        {"verb":"query","args":{"filter":null},"expect":{"contains":{"ids":["club","juniors","ground","ana","uma","vic"]}}},
-        {"verb":"query","args":{"filter":{}},"expect":{"contains":{"ids":["club","juniors","ground","ana","uma","vic"]}}}
+        {"verb":"query","args":{"filter":null},"expect":{"contains":{"ids":["acme","sales","depot","ana","uma","vic"]}}},
+        {"verb":"query","args":{"filter":{}},"expect":{"contains":{"ids":["acme","sales","depot","ana","uma","vic"]}}}
       ]
     },
     {
@@ -141,10 +141,10 @@
       "conditions": "entries",
       "items": "entries",
       "steps": [
-        {"verb":"query","args":{"filter":{"kind":"org"}},"expect":{"contains":{"ids":["club"]}}},
-        {"verb":"query","args":{"filter":{"kind":"group"}},"expect":{"contains":{"ids":["juniors"]}}},
+        {"verb":"query","args":{"filter":{"kind":"org"}},"expect":{"contains":{"ids":["acme"]}}},
+        {"verb":"query","args":{"filter":{"kind":"group"}},"expect":{"contains":{"ids":["sales"]}}},
         {"verb":"query","args":{"filter":{"kind":"individual"}},"expect":{"contains":{"ids":["ana","uma","vic"]}}},
-        {"verb":"query","args":{"filter":{"kind":"location"}},"expect":{"contains":{"ids":["ground","ana"]}}},
+        {"verb":"query","args":{"filter":{"kind":"location"}},"expect":{"contains":{"ids":["depot","ana"]}}},
         {"verb":"query","args":{"filter":{"kind":"other"}},"expect":{"contains":{"ids":[]}}}
       ]
     },
@@ -153,10 +153,10 @@
       "conditions": "entries",
       "items": "entries",
       "steps": [
-        {"verb":"query","args":{"filter":{"role":"site"}},"expect":{"contains":{"ids":["ground","ana"]}}},
+        {"verb":"query","args":{"filter":{"role":"site"}},"expect":{"contains":{"ids":["depot","ana"]}}},
         {"verb":"query","args":{"filter":{"role":"person"}},"expect":{"contains":{"ids":["ana","uma","vic"]}}},
-        {"verb":"query","args":{"filter":{"role":"team"}},"expect":{"contains":{"ids":["juniors"]}}},
-        {"verb":"query","args":{"filter":{"role":"organization"}},"expect":{"contains":{"ids":["club"]}}},
+        {"verb":"query","args":{"filter":{"role":"team"}},"expect":{"contains":{"ids":["sales"]}}},
+        {"verb":"query","args":{"filter":{"role":"organization"}},"expect":{"contains":{"ids":["acme"]}}},
         {"verb":"query","args":{"filter":{"role":"robot"}},"expect":{"contains":{"ids":[]}}}
       ]
     },
@@ -190,8 +190,8 @@
       "conditions": "entries",
       "items": "entries",
       "steps": [
-        {"verb":"query","args":{"sort":[{"property":"userName"}]},"expect":{"contains":{"ids":["uma","vic","club","juniors","ground","ana"]}}},
-        {"verb":"query","args":{"sort":[{"property":"userName","isAscending":false}]},"expect":{"contains":{"ids":["vic","uma","club","juniors","ground","ana"]}}}
+        {"verb":"query","args":{"sort":[{"property":"userName"}]},"expect":{"contains":{"ids":["uma","vic","acme","sales","depot","ana"]}}},
+        {"verb":"query","args":{"sort":[{"property":"userName","isAscending":false}]},"expect":{"contains":{"ids":["vic","uma","acme","sales","depot","ana"]}}}
       ]
     },
     {
@@ -201,9 +201,9 @@
       "steps": [
         {"verb":"query","args":{"filter":{"name":"PENA ana"}},"expect":{"contains":{"ids":["ana"]}}},
         {"verb":"query","args":{"filter":{"name":"peña"}},"expect":{"contains":{"ids":["ana"]}}},
-        {"verb":"query","args":{"filter":{"name":"ana ground"}},"expect":{"contains":{"ids":[]}}},
-        {"verb":"query","args":{"filter":{"name":"ground harbor"}},"expect":{"contains":{"ids":["ground"]}}},
-        {"verb":"query","args":{"filter":{"name":"harb"}},"expect":{"contains":{"ids":["club","ground"]}}}
+        {"verb":"query","args":{"filter":{"name":"ana depot"}},"expect":{"contains":{"ids":[]}}},
+        {"verb":"query","args":{"filter":{"name":"depot harbor"}},"expect":{"contains":{"ids":["depot"]}}},
+        {"verb":"query","args":{"filter":{"name":"harb"}},"expect":{"contains":{"ids":["acme","depot"]}}}
       ]
     },
     {
@@ -221,14 +221,14 @@
       "conditions": "entries",
       "items": "entries",
       "steps": [
-        {"verb":"query","args":{"filter":{"text":"rivertown"}},"expect":{"contains":{"ids":["ground"]}}},
-        {"verb":"query","args":{"filter":{"text":"600"}},"expect":{"contains":{"ids":["club"]}}},
-        {"verb":"query","args":{"filter":{"text":"office"}},"expect":{"contains":{"ids":["club"]}}},
+        {"verb":"query","args":{"filter":{"text":"rivertown"}},"expect":{"contains":{"ids":["depot"]}}},
+        {"verb":"query","args":{"filter":{"text":"600"}},"expect":{"contains":{"ids":["acme"]}}},
+        {"verb":"query","args":{"filter":{"text":"office"}},"expect":{"contains":{"ids":["acme"]}}},
         {"verb":"query","args":{"filter":{"text":"example.org"}},"expect":{"contains":{"ids":["ana"]}}},
         {"verb":"query","args":{"filter":{"text":"work"}},"expect":{"contains":{"ids":["ana"]}}},
-        {"verb":"query","args":{"filter":{"text":"08201"}},"expect":{"contains":{"ids":["ground"]}}},
-        {"verb":"query","args":{"filter":{"text":"harbor"}},"expect":{"contains":{"ids":["club","ground"]}}},
-        {"verb":"query","args":{"filter":{"text":"ground harbor"}},"expect":{"contains":{"ids":["ground"]}}},
+        {"verb":"query","args":{"filter":{"text":"08201"}},"expect":{"contains":{"ids":["depot"]}}},
+        {"verb":"query","args":{"filter":{"text":"harbor"}},"expect":{"contains":{"ids":["acme","depot"]}}},
+        {"verb":"query","args":{"filter":{"text":"depot harbor"}},"expect":{"contains":{"ids":["depot"]}}},
         {"verb":"query","args":{"filter":{"text":"harbor nowhere"}},"expect":{"contains":{"ids":[]}}}
       ]
     },
@@ -248,8 +248,8 @@
       "conditions": "entries",
       "items": "entries",
       "steps": [
-        {"verb":"query","args":{"filter":{"phone":"600 222"}},"expect":{"contains":{"ids":["club"]}}},
-        {"verb":"query","args":{"filter":{"phone":"office"}},"expect":{"contains":{"ids":["club"]}}},
+        {"verb":"query","args":{"filter":{"phone":"600 222"}},"expect":{"contains":{"ids":["acme"]}}},
+        {"verb":"query","args":{"filter":{"phone":"office"}},"expect":{"contains":{"ids":["acme"]}}},
         {"verb":"query","args":{"filter":{"phone":"ana"}},"expect":{"contains":{"ids":[]}}}
       ]
     },
@@ -258,8 +258,8 @@
       "conditions": "entries",
       "items": "entries",
       "steps": [
-        {"verb":"query","args":{"filter":{"address":"08201"}},"expect":{"contains":{"ids":["ground"]}}},
-        {"verb":"query","args":{"filter":{"address":"Rivertown"}},"expect":{"contains":{"ids":["ground"]}}},
+        {"verb":"query","args":{"filter":{"address":"08201"}},"expect":{"contains":{"ids":["depot"]}}},
+        {"verb":"query","args":{"filter":{"address":"Rivertown"}},"expect":{"contains":{"ids":["depot"]}}},
         {"verb":"query","args":{"filter":{"address":"harbor"}},"expect":{"contains":{"ids":[]}}}
       ]
     },
@@ -268,10 +268,10 @@
       "conditions": "entries",
       "items": "entries",
       "steps": [
-        {"verb":"query","args":{"filter":{"source":{"provider":"odoo","ref":373}}},"expect":{"contains":{"ids":["club"]}}},
-        {"verb":"query","args":{"filter":{"source":{"provider":"odoo","ref":"373"}}},"expect":{"contains":{"ids":["club"]}}},
+        {"verb":"query","args":{"filter":{"source":{"provider":"odoo","ref":373}}},"expect":{"contains":{"ids":["acme"]}}},
+        {"verb":"query","args":{"filter":{"source":{"provider":"odoo","ref":"373"}}},"expect":{"contains":{"ids":["acme"]}}},
         {"verb":"query","args":{"filter":{"source":{"provider":"odoo","ref":"9"}}},"expect":{"contains":{"ids":["ana"]}}},
-        {"verb":"query","args":{"filter":{"source":{"provider":"odoo"}}},"expect":{"contains":{"ids":["club","ana"]}}},
+        {"verb":"query","args":{"filter":{"source":{"provider":"odoo"}}},"expect":{"contains":{"ids":["acme","ana"]}}},
         {"verb":"query","args":{"filter":{"source":{"provider":"survey"}}},"expect":{"contains":{"ids":["ana"]}}},
         {"verb":"query","args":{"filter":{"source":{"provider":"other"}}},"expect":{"contains":{"ids":[]}}},
         {"verb":"query","args":{"filter":{"source":{"provider":"odoo","ref":"1"}}},"expect":{"contains":{"ids":[]}}}
@@ -282,8 +282,8 @@
       "conditions": "entries",
       "items": "entries",
       "steps": [
-        {"verb":"query","args":{"filter":{"located":true}},"expect":{"contains":{"ids":["ground","ana"]}}},
-        {"verb":"query","args":{"filter":{"located":false}},"expect":{"contains":{"ids":["club","juniors","uma","vic"]}}}
+        {"verb":"query","args":{"filter":{"located":true}},"expect":{"contains":{"ids":["depot","ana"]}}},
+        {"verb":"query","args":{"filter":{"located":false}},"expect":{"contains":{"ids":["acme","sales","uma","vic"]}}}
       ]
     },
     {
@@ -291,9 +291,9 @@
       "conditions": "entries",
       "items": "entries",
       "steps": [
-        {"verb":"query","args":{"filter":{"near":{"lat":41.5,"lon":2.1,"meters":500}}},"expect":{"contains":{"ids":["ground"]}}},
-        {"verb":"query","args":{"filter":{"near":{"lat":41.5,"lon":2.1,"meters":20000}}},"expect":{"contains":{"ids":["ground","ana"]}}},
-        {"verb":"query","args":{"filter":{"near":{"lat":41.5,"lon":2.1,"meters":5}}},"expect":{"contains":{"ids":["ground"]}}},
+        {"verb":"query","args":{"filter":{"near":{"lat":41.5,"lon":2.1,"meters":500}}},"expect":{"contains":{"ids":["depot"]}}},
+        {"verb":"query","args":{"filter":{"near":{"lat":41.5,"lon":2.1,"meters":20000}}},"expect":{"contains":{"ids":["depot","ana"]}}},
+        {"verb":"query","args":{"filter":{"near":{"lat":41.5,"lon":2.1,"meters":5}}},"expect":{"contains":{"ids":["depot"]}}},
         {"verb":"query","args":{"filter":{"near":{"lat":10,"lon":10,"meters":1000}}},"expect":{"contains":{"ids":[]}}}
       ]
     },
@@ -302,8 +302,8 @@
       "conditions": "entries",
       "items": "entries",
       "steps": [
-        {"verb":"query","args":{"filter":{"role":"site","text":"harbor"}},"expect":{"contains":{"ids":["ground"]}}},
-        {"verb":"query","args":{"filter":{"role":"site","uid":"club"}},"expect":{"contains":{"ids":[]}}}
+        {"verb":"query","args":{"filter":{"role":"site","text":"harbor"}},"expect":{"contains":{"ids":["depot"]}}},
+        {"verb":"query","args":{"filter":{"role":"site","uid":"acme"}},"expect":{"contains":{"ids":[]}}}
       ]
     },
     {
@@ -311,11 +311,11 @@
       "conditions": "entries",
       "items": "entries",
       "steps": [
-        {"verb":"query","args":{"filter":{"operator":"AND","conditions":[{"role":"site"},{"located":true},{"text":"harbor"}]}},"expect":{"contains":{"ids":["ground"]}}},
-        {"verb":"query","args":{"filter":{"operator":"OR","conditions":[{"role":"team"},{"uid":"ana"}]}},"expect":{"contains":{"ids":["juniors","ana"]}}},
-        {"verb":"query","args":{"filter":{"operator":"NOT","conditions":[{"role":"site"},{"role":"team"}]}},"expect":{"contains":{"ids":["club","uma","vic"]}}},
-        {"verb":"query","args":{"filter":{"operator":"AND","conditions":[{"role":"site"},{"operator":"NOT","conditions":[{"role":"person"}]}]}},"expect":{"contains":{"ids":["ground"]}}},
-        {"verb":"query","args":{"filter":{"operator":"OR","conditions":[{"operator":"AND","conditions":[{"role":"site"},{"located":true}]},{"uid":"club"}]}},"expect":{"contains":{"ids":["club","ground","ana"]}}}
+        {"verb":"query","args":{"filter":{"operator":"AND","conditions":[{"role":"site"},{"located":true},{"text":"harbor"}]}},"expect":{"contains":{"ids":["depot"]}}},
+        {"verb":"query","args":{"filter":{"operator":"OR","conditions":[{"role":"team"},{"uid":"ana"}]}},"expect":{"contains":{"ids":["sales","ana"]}}},
+        {"verb":"query","args":{"filter":{"operator":"NOT","conditions":[{"role":"site"},{"role":"team"}]}},"expect":{"contains":{"ids":["acme","uma","vic"]}}},
+        {"verb":"query","args":{"filter":{"operator":"AND","conditions":[{"role":"site"},{"operator":"NOT","conditions":[{"role":"person"}]}]}},"expect":{"contains":{"ids":["depot"]}}},
+        {"verb":"query","args":{"filter":{"operator":"OR","conditions":[{"operator":"AND","conditions":[{"role":"site"},{"located":true}]},{"uid":"acme"}]}},"expect":{"contains":{"ids":["acme","depot","ana"]}}}
       ]
     },
     {
@@ -376,9 +376,9 @@
       "conditions": "entries",
       "items": "entries",
       "steps": [
-        {"verb":"query","args":{"sort":[{"property":"name"}]},"expect":{"contains":{"ids":["ana","ground","club","juniors","uma","vic"]}}},
-        {"verb":"query","args":{"sort":[{"property":"name","isAscending":true}]},"expect":{"contains":{"ids":["ana","ground","club","juniors","uma","vic"]}}},
-        {"verb":"query","args":{"sort":[{"property":"name","isAscending":false}]},"expect":{"contains":{"ids":["vic","uma","juniors","club","ground","ana"]}}}
+        {"verb":"query","args":{"sort":[{"property":"name"}]},"expect":{"contains":{"ids":["ana","depot","acme","sales","uma","vic"]}}},
+        {"verb":"query","args":{"sort":[{"property":"name","isAscending":true}]},"expect":{"contains":{"ids":["ana","depot","acme","sales","uma","vic"]}}},
+        {"verb":"query","args":{"sort":[{"property":"name","isAscending":false}]},"expect":{"contains":{"ids":["vic","uma","sales","acme","depot","ana"]}}}
       ]
     },
     {
@@ -386,8 +386,8 @@
       "conditions": "entries",
       "items": "entries",
       "steps": [
-        {"verb":"query","args":{"sort":[{"property":"lat"},{"property":"name"}]},"expect":{"contains":{"ids":["ground","ana","club","juniors","uma","vic"]}}},
-        {"verb":"query","args":{"sort":[{"property":"lat","isAscending":false},{"property":"name"}]},"expect":{"contains":{"ids":["ana","ground","club","juniors","uma","vic"]}}}
+        {"verb":"query","args":{"sort":[{"property":"lat"},{"property":"name"}]},"expect":{"contains":{"ids":["depot","ana","acme","sales","uma","vic"]}}},
+        {"verb":"query","args":{"sort":[{"property":"lat","isAscending":false},{"property":"name"}]},"expect":{"contains":{"ids":["ana","depot","acme","sales","uma","vic"]}}}
       ]
     },
     {
@@ -395,7 +395,7 @@
       "conditions": "entries",
       "items": "entries",
       "steps": [
-        {"verb":"query","args":{"filter":{"role":"site"},"sort":[{"property":"name","isAscending":false}]},"expect":{"contains":{"ids":["ground","ana"]}}}
+        {"verb":"query","args":{"filter":{"role":"site"},"sort":[{"property":"name","isAscending":false}]},"expect":{"contains":{"ids":["depot","ana"]}}}
       ]
     },
     {
@@ -403,11 +403,11 @@
       "conditions": "entries",
       "items": "entries",
       "steps": [
-        {"verb":"query","args":{"sort":[{"property":"name"}],"position":0},"expect":{"contains":{"ids":["ana","ground","club","juniors","uma","vic"],"position":0}}},
-        {"verb":"query","args":{"sort":[{"property":"name"}],"position":1},"expect":{"contains":{"ids":["ground","club","juniors","uma","vic"],"position":1}}},
+        {"verb":"query","args":{"sort":[{"property":"name"}],"position":0},"expect":{"contains":{"ids":["ana","depot","acme","sales","uma","vic"],"position":0}}},
+        {"verb":"query","args":{"sort":[{"property":"name"}],"position":1},"expect":{"contains":{"ids":["depot","acme","sales","uma","vic"],"position":1}}},
         {"verb":"query","args":{"sort":[{"property":"name"}],"position":-1},"expect":{"contains":{"ids":["vic"],"position":5}}},
         {"verb":"query","args":{"sort":[{"property":"name"}],"position":-2},"expect":{"contains":{"ids":["uma","vic"],"position":4}}},
-        {"verb":"query","args":{"sort":[{"property":"name"}],"position":-10},"expect":{"contains":{"ids":["ana","ground","club","juniors","uma","vic"],"position":0}}},
+        {"verb":"query","args":{"sort":[{"property":"name"}],"position":-10},"expect":{"contains":{"ids":["ana","depot","acme","sales","uma","vic"],"position":0}}},
         {"verb":"query","args":{"sort":[{"property":"name"}],"position":6},"expect":{"contains":{"ids":[]}}},
         {"verb":"query","args":{"sort":[{"property":"name"}],"position":9},"expect":{"contains":{"ids":[]}}}
       ]
@@ -418,10 +418,10 @@
       "items": "entries",
       "steps": [
         {"verb":"query","args":{"sort":[{"property":"name"}],"limit":0},"expect":{"contains":{"ids":[]}}},
-        {"verb":"query","args":{"sort":[{"property":"name"}],"limit":2},"expect":{"contains":{"ids":["ana","ground"]}}},
-        {"verb":"query","args":{"sort":[{"property":"name"}],"limit":10},"expect":{"contains":{"ids":["ana","ground","club","juniors","uma","vic"]}}},
-        {"verb":"query","args":{"sort":[{"property":"name"}],"position":1,"limit":2},"expect":{"contains":{"ids":["ground","club"],"position":1}}},
-        {"verb":"query","args":{"sort":[{"property":"name"}],"limit":null},"expect":{"contains":{"ids":["ana","ground","club","juniors","uma","vic"]}}}
+        {"verb":"query","args":{"sort":[{"property":"name"}],"limit":2},"expect":{"contains":{"ids":["ana","depot"]}}},
+        {"verb":"query","args":{"sort":[{"property":"name"}],"limit":10},"expect":{"contains":{"ids":["ana","depot","acme","sales","uma","vic"]}}},
+        {"verb":"query","args":{"sort":[{"property":"name"}],"position":1,"limit":2},"expect":{"contains":{"ids":["depot","acme"],"position":1}}},
+        {"verb":"query","args":{"sort":[{"property":"name"}],"limit":null},"expect":{"contains":{"ids":["ana","depot","acme","sales","uma","vic"]}}}
       ]
     },
     {
@@ -430,8 +430,8 @@
       "items": "entries",
       "steps": [
         {"verb":"query","args":{"filter":{"role":"site"},"sort":[{"property":"name"}],"limit":1,"calculateTotal":true},"expect":{"contains":{"canCalculateChanges":false,"position":0,"ids":["ana"],"total":2}}},
-        {"verb":"query","args":{"sort":[{"property":"name"}],"position":1,"limit":2,"calculateTotal":true},"expect":{"contains":{"position":1,"ids":["ground","club"],"total":6}}},
-        {"verb":"query","args":{"calculateTotal":false},"expect":{"contains":{"ids":["club","juniors","ground","ana","uma","vic"]}}}
+        {"verb":"query","args":{"sort":[{"property":"name"}],"position":1,"limit":2,"calculateTotal":true},"expect":{"contains":{"position":1,"ids":["depot","acme"],"total":6}}},
+        {"verb":"query","args":{"calculateTotal":false},"expect":{"contains":{"ids":["acme","sales","depot","ana","uma","vic"]}}}
       ]
     },
     {
@@ -439,13 +439,13 @@
       "conditions": "entries",
       "items": "entries",
       "steps": [
-        {"verb":"query","args":{"sort":[{"property":"name"}],"anchor":"club"},"expect":{"contains":{"ids":["club","juniors","uma","vic"],"position":2}}},
-        {"verb":"query","args":{"sort":[{"property":"name"}],"anchor":"club","anchorOffset":-1},"expect":{"contains":{"ids":["ground","club","juniors","uma","vic"],"position":1}}},
-        {"verb":"query","args":{"sort":[{"property":"name"}],"anchor":"club","anchorOffset":1},"expect":{"contains":{"ids":["juniors","uma","vic"],"position":3}}},
-        {"verb":"query","args":{"sort":[{"property":"name"}],"anchor":"club","anchorOffset":-1,"limit":2},"expect":{"contains":{"ids":["ground","club"],"position":1}}},
-        {"verb":"query","args":{"sort":[{"property":"name"}],"anchor":"club","anchorOffset":-10},"expect":{"contains":{"ids":["ana","ground","club","juniors","uma","vic"],"position":0}}},
-        {"verb":"query","args":{"sort":[{"property":"name"}],"anchor":"club","anchorOffset":12},"expect":{"contains":{"ids":[]}}},
-        {"verb":"query","args":{"sort":[{"property":"name"}],"anchor":"ana","position":3},"expect":{"contains":{"ids":["ana","ground","club","juniors","uma","vic"],"position":0}}}
+        {"verb":"query","args":{"sort":[{"property":"name"}],"anchor":"acme"},"expect":{"contains":{"ids":["acme","sales","uma","vic"],"position":2}}},
+        {"verb":"query","args":{"sort":[{"property":"name"}],"anchor":"acme","anchorOffset":-1},"expect":{"contains":{"ids":["depot","acme","sales","uma","vic"],"position":1}}},
+        {"verb":"query","args":{"sort":[{"property":"name"}],"anchor":"acme","anchorOffset":1},"expect":{"contains":{"ids":["sales","uma","vic"],"position":3}}},
+        {"verb":"query","args":{"sort":[{"property":"name"}],"anchor":"acme","anchorOffset":-1,"limit":2},"expect":{"contains":{"ids":["depot","acme"],"position":1}}},
+        {"verb":"query","args":{"sort":[{"property":"name"}],"anchor":"acme","anchorOffset":-10},"expect":{"contains":{"ids":["ana","depot","acme","sales","uma","vic"],"position":0}}},
+        {"verb":"query","args":{"sort":[{"property":"name"}],"anchor":"acme","anchorOffset":12},"expect":{"contains":{"ids":[]}}},
+        {"verb":"query","args":{"sort":[{"property":"name"}],"anchor":"ana","position":3},"expect":{"contains":{"ids":["ana","depot","acme","sales","uma","vic"],"position":0}}}
       ]
     },
     {
@@ -454,7 +454,7 @@
       "items": "entries",
       "steps": [
         {"verb":"query","args":{"anchor":"nobody"},"expect":{"error":"anchorNotFound"}},
-        {"verb":"query","args":{"filter":{"role":"site"},"anchor":"club"},"expect":{"error":"anchorNotFound"}}
+        {"verb":"query","args":{"filter":{"role":"site"},"anchor":"acme"},"expect":{"error":"anchorNotFound"}}
       ]
     },
     {
@@ -464,7 +464,7 @@
       "steps": [
         {"verb":"get","args":{"ids":[]},"expect":{"contains":{"list":[],"notFound":[]}},"capture":{"s0":"state"}},
         {"verb":"query","args":{},"expect":{"contains":{"queryState":{"$ref":"s0"}}},"capture":{"q0":"queryState"}},
-        {"verb":"set","args":{"update":{"club":{"name":"Harbor Rovers B"}}},"expect":{"contains":{"updated":{"club":null}}}},
+        {"verb":"set","args":{"update":{"acme":{"name":"Harbor Mills B"}}},"expect":{"contains":{"updated":{"acme":null}}}},
         {"verb":"query","args":{},"expect":{"contains":{"queryState":{"$differs":"q0"}}},"capture":{"q1":"queryState"}},
         {"verb":"get","args":{"ids":[]},"expect":{"contains":{"state":{"$ref":"q1"}}}}
       ]
@@ -475,11 +475,11 @@
       "items": "memberships",
       "steps": [
         {"verb":"query","args":{"filter":{"member":"ana"}},"expect":{"contains":{"ids":["m1"]}}},
-        {"verb":"query","args":{"filter":{"memberOf":"juniors"}},"expect":{"contains":{"ids":["m1","m2","m4"]}}},
-        {"verb":"query","args":{"filter":{"roleName":"coach"}},"expect":{"contains":{"ids":["m1"]}}},
-        {"verb":"query","args":{"filter":{"memberOf":"juniors","roleName":"player"}},"expect":{"contains":{"ids":["m4"]}}},
+        {"verb":"query","args":{"filter":{"memberOf":"sales"}},"expect":{"contains":{"ids":["m1","m2","m4"]}}},
+        {"verb":"query","args":{"filter":{"roleName":"advisor"}},"expect":{"contains":{"ids":["m1"]}}},
+        {"verb":"query","args":{"filter":{"memberOf":"sales","roleName":"worker"}},"expect":{"contains":{"ids":["m4"]}}},
         {"verb":"query","args":{"filter":{"memberOf":"nowhere"}},"expect":{"contains":{"ids":[]}}},
-        {"verb":"query","args":{"filter":{"operator":"OR","conditions":[{"member":"luis"},{"memberOf":"club"}]}},"expect":{"contains":{"ids":["m2","m3"]}}}
+        {"verb":"query","args":{"filter":{"operator":"OR","conditions":[{"member":"luis"},{"memberOf":"acme"}]}},"expect":{"contains":{"ids":["m2","m3"]}}}
       ]
     },
     {
@@ -496,10 +496,10 @@
       "conditions": "memberships",
       "items": "memberships",
       "steps": [
-        {"verb":"query","args":{"filter":{"memberOf":"juniors"},"sort":[{"property":"position"}]},"expect":{"contains":{"ids":["m2","m1","m4"]}}},
-        {"verb":"query","args":{"filter":{"memberOf":"juniors"},"sort":[{"property":"position","isAscending":false}]},"expect":{"contains":{"ids":["m4","m1","m2"]}}},
-        {"verb":"query","args":{"filter":{"memberOf":"juniors"},"sort":[{"property":"roleName"}]},"expect":{"contains":{"ids":["m1","m4","m2"]}}},
-        {"verb":"query","args":{"filter":{"memberOf":"juniors"},"sort":[{"property":"roleName","isAscending":false}]},"expect":{"contains":{"ids":["m4","m1","m2"]}}}
+        {"verb":"query","args":{"filter":{"memberOf":"sales"},"sort":[{"property":"position"}]},"expect":{"contains":{"ids":["m2","m1","m4"]}}},
+        {"verb":"query","args":{"filter":{"memberOf":"sales"},"sort":[{"property":"position","isAscending":false}]},"expect":{"contains":{"ids":["m4","m1","m2"]}}},
+        {"verb":"query","args":{"filter":{"memberOf":"sales"},"sort":[{"property":"roleName"}]},"expect":{"contains":{"ids":["m1","m4","m2"]}}},
+        {"verb":"query","args":{"filter":{"memberOf":"sales"},"sort":[{"property":"roleName","isAscending":false}]},"expect":{"contains":{"ids":["m4","m1","m2"]}}}
       ]
     },
     {
@@ -555,7 +555,7 @@
       "items": "entries",
       "steps": [
         {"verb":"set","args":{"create":{"c":{"roles":["site"],"name":"New Field"}}},"expect":{"contains":{"notCreated":{}}},"capture":{"field":"created.c.id"}},
-        {"verb":"query","args":{"filter":{"role":"site"}},"expect":{"contains":{"ids":["ground","ana",{"$ref":"field"}]}}},
+        {"verb":"query","args":{"filter":{"role":"site"}},"expect":{"contains":{"ids":["depot","ana",{"$ref":"field"}]}}},
         {"verb":"query","args":{"filter":{"text":"new field"}},"expect":{"contains":{"ids":[{"$ref":"field"}]}}}
       ]
     },
@@ -566,8 +566,8 @@
       "items": "entries",
       "steps": [
         {"verb":"get","args":{"ids":[]},"expect":{"contains":{"list":[],"notFound":[]}},"capture":{"s0":"state"}},
-        {"verb":"set","args":{"create":{"b":{"id":"club","name":"copy"}}},"expect":{"response":{"oldState":{"$ref":"s0"},"newState":{"$ref":"s0"},"created":{},"updated":{},"destroyed":[],"notCreated":{"b":{"type":"invalidProperties","properties":["id"]}},"notUpdated":{},"notDestroyed":{}}}},
-        {"verb":"get","args":{"ids":["club"]},"expect":{"contains":{"list":[{"id":"club","roles":["organization"],"name":"Harbor Rovers","telephone":[{"value":"600 111 222","type":"office"}],"sources":[{"provider":"odoo","ref":"373"}]}]}}}
+        {"verb":"set","args":{"create":{"b":{"id":"acme","name":"copy"}}},"expect":{"response":{"oldState":{"$ref":"s0"},"newState":{"$ref":"s0"},"created":{},"updated":{},"destroyed":[],"notCreated":{"b":{"type":"invalidProperties","properties":["id"]}},"notUpdated":{},"notDestroyed":{}}}},
+        {"verb":"get","args":{"ids":["acme"]},"expect":{"contains":{"list":[{"id":"acme","roles":["organization"],"name":"Harbor Mills","telephone":[{"value":"600 111 222","type":"office"}],"sources":[{"provider":"odoo","ref":"373"}]}]}}}
       ]
     },
     {
@@ -594,8 +594,8 @@
       "conditions": "entries",
       "items": "entries",
       "steps": [
-        {"verb":"set","args":{"update":{"juniors":{"lat":41.9,"lon":2.2}}},"expect":{"contains":{"updated":{"juniors":null}}}},
-        {"verb":"get","args":{"ids":["juniors"]},"expect":{"contains":{"list":[{"id":"juniors","roles":["team"],"name":"Juniors","familyName":"C","lat":41.9,"lon":2.2}]}}}
+        {"verb":"set","args":{"update":{"sales":{"lat":41.9,"lon":2.2}}},"expect":{"contains":{"updated":{"sales":null}}}},
+        {"verb":"get","args":{"ids":["sales"]},"expect":{"contains":{"list":[{"id":"sales","roles":["team"],"name":"Sales","familyName":"C","lat":41.9,"lon":2.2}]}}}
       ]
     },
     {
@@ -603,8 +603,8 @@
       "conditions": "entries",
       "items": "entries",
       "steps": [
-        {"verb":"set","args":{"update":{"ground":{"address/postalCode":"08202","address/streetAddress":"Mill Street 1"},"ana":{"email/0/value":"ana@harbor.example"}}},"expect":{"contains":{"updated":{"ground":null,"ana":null}}}},
-        {"verb":"get","args":{"ids":["ground","ana"]},"expect":{"contains":{"list":[{"id":"ground","roles":["site"],"name":"Harbor Ground","lat":41.5,"lon":2.1,"address":{"addressLocality":"Rivertown","postalCode":"08202","streetAddress":"Mill Street 1"}},{"id":"ana","roles":["person","site"],"name":"Ana","familyName":"Peña","email":[{"value":"ana@harbor.example","type":"work"}],"lat":41.6,"lon":2.1,"sources":[{"provider":"odoo","ref":"9"},{"provider":"survey"}]}]}}}
+        {"verb":"set","args":{"update":{"depot":{"address/postalCode":"08202","address/streetAddress":"Mill Street 1"},"ana":{"email/0/value":"ana@harbor.example"}}},"expect":{"contains":{"updated":{"depot":null,"ana":null}}}},
+        {"verb":"get","args":{"ids":["depot","ana"]},"expect":{"contains":{"list":[{"id":"depot","roles":["site"],"name":"Harbor Depot","lat":41.5,"lon":2.1,"address":{"addressLocality":"Rivertown","postalCode":"08202","streetAddress":"Mill Street 1"}},{"id":"ana","roles":["person","site"],"name":"Ana","familyName":"Peña","email":[{"value":"ana@harbor.example","type":"work"}],"lat":41.6,"lon":2.1,"sources":[{"provider":"odoo","ref":"9"},{"provider":"survey"}]}]}}}
       ]
     },
     {
@@ -612,8 +612,8 @@
       "conditions": "entries",
       "items": "entries",
       "steps": [
-        {"verb":"set","args":{"update":{"ground":{"address":{"addressLocality":"Hilltown"}},"club":{"telephone":[]}}},"expect":{"contains":{"updated":{"ground":null,"club":null}}}},
-        {"verb":"get","args":{"ids":["ground","club"]},"expect":{"contains":{"list":[{"id":"ground","roles":["site"],"name":"Harbor Ground","lat":41.5,"lon":2.1,"address":{"addressLocality":"Hilltown"}},{"id":"club","roles":["organization"],"name":"Harbor Rovers","telephone":[],"sources":[{"provider":"odoo","ref":"373"}]}]}}}
+        {"verb":"set","args":{"update":{"depot":{"address":{"addressLocality":"Hilltown"}},"acme":{"telephone":[]}}},"expect":{"contains":{"updated":{"depot":null,"acme":null}}}},
+        {"verb":"get","args":{"ids":["depot","acme"]},"expect":{"contains":{"list":[{"id":"depot","roles":["site"],"name":"Harbor Depot","lat":41.5,"lon":2.1,"address":{"addressLocality":"Hilltown"}},{"id":"acme","roles":["organization"],"name":"Harbor Mills","telephone":[],"sources":[{"provider":"odoo","ref":"373"}]}]}}}
       ]
     },
     {
@@ -621,8 +621,8 @@
       "conditions": "entries",
       "items": "entries",
       "steps": [
-        {"verb":"set","args":{"update":{"ground":{"address/postalCode":null}}},"expect":{"contains":{"updated":{"ground":null}}}},
-        {"verb":"get","args":{"ids":["ground"]},"expect":{"contains":{"list":[{"id":"ground","roles":["site"],"name":"Harbor Ground","lat":41.5,"lon":2.1,"address":{"addressLocality":"Rivertown"}}]}}}
+        {"verb":"set","args":{"update":{"depot":{"address/postalCode":null}}},"expect":{"contains":{"updated":{"depot":null}}}},
+        {"verb":"get","args":{"ids":["depot"]},"expect":{"contains":{"list":[{"id":"depot","roles":["site"],"name":"Harbor Depot","lat":41.5,"lon":2.1,"address":{"addressLocality":"Rivertown"}}]}}}
       ]
     },
     {
@@ -640,8 +640,8 @@
       "items": "entries",
       "steps": [
         {"verb":"get","args":{"ids":[]},"expect":{"contains":{"list":[],"notFound":[]}},"capture":{"s0":"state"}},
-        {"verb":"set","args":{"update":{"club":{"missing/field":1},"ana":{"email/1":{"value":"b@example.org"}},"ground":{"address":{},"address/postalCode":"1"},"juniors":{"roles/0":null},"ana2":{"name":"x"}}},"expect":{"contains":{"updated":{},"newState":{"$ref":"s0"},"notUpdated":{"club":{"type":"invalidPatch"},"ana":{"type":"invalidPatch"},"ground":{"type":"invalidPatch"},"juniors":{"type":"invalidPatch"},"ana2":{"type":"notFound"}}}}},
-        {"verb":"get","args":{"ids":["club","ana","ground","juniors"]},"expect":{"contains":{"list":[{"id":"club","roles":["organization"],"name":"Harbor Rovers","telephone":[{"value":"600 111 222","type":"office"}],"sources":[{"provider":"odoo","ref":"373"}]},{"id":"ana","roles":["person","site"],"name":"Ana","familyName":"Peña","email":[{"value":"ana@example.org","type":"work"}],"lat":41.6,"lon":2.1,"sources":[{"provider":"odoo","ref":"9"},{"provider":"survey"}]},{"id":"ground","roles":["site"],"name":"Harbor Ground","lat":41.5,"lon":2.1,"address":{"addressLocality":"Rivertown","postalCode":"08201"}},{"id":"juniors","roles":["team"],"name":"Juniors","familyName":"C"}]}}}
+        {"verb":"set","args":{"update":{"acme":{"missing/field":1},"ana":{"email/1":{"value":"b@example.org"}},"depot":{"address":{},"address/postalCode":"1"},"sales":{"roles/0":null},"ana2":{"name":"x"}}},"expect":{"contains":{"updated":{},"newState":{"$ref":"s0"},"notUpdated":{"acme":{"type":"invalidPatch"},"ana":{"type":"invalidPatch"},"depot":{"type":"invalidPatch"},"sales":{"type":"invalidPatch"},"ana2":{"type":"notFound"}}}}},
+        {"verb":"get","args":{"ids":["acme","ana","depot","sales"]},"expect":{"contains":{"list":[{"id":"acme","roles":["organization"],"name":"Harbor Mills","telephone":[{"value":"600 111 222","type":"office"}],"sources":[{"provider":"odoo","ref":"373"}]},{"id":"ana","roles":["person","site"],"name":"Ana","familyName":"Peña","email":[{"value":"ana@example.org","type":"work"}],"lat":41.6,"lon":2.1,"sources":[{"provider":"odoo","ref":"9"},{"provider":"survey"}]},{"id":"depot","roles":["site"],"name":"Harbor Depot","lat":41.5,"lon":2.1,"address":{"addressLocality":"Rivertown","postalCode":"08201"}},{"id":"sales","roles":["team"],"name":"Sales","familyName":"C"}]}}}
       ]
     },
     {
@@ -649,8 +649,8 @@
       "conditions": "entries",
       "items": "entries",
       "steps": [
-        {"verb":"set","args":{"update":{"club":{"name":"Changed","nowhere/inside":1}}},"expect":{"contains":{"updated":{},"notUpdated":{"club":{"type":"invalidPatch"}}}}},
-        {"verb":"get","args":{"ids":["club"]},"expect":{"contains":{"list":[{"id":"club","roles":["organization"],"name":"Harbor Rovers","telephone":[{"value":"600 111 222","type":"office"}],"sources":[{"provider":"odoo","ref":"373"}]}]}}}
+        {"verb":"set","args":{"update":{"acme":{"name":"Changed","nowhere/inside":1}}},"expect":{"contains":{"updated":{},"notUpdated":{"acme":{"type":"invalidPatch"}}}}},
+        {"verb":"get","args":{"ids":["acme"]},"expect":{"contains":{"list":[{"id":"acme","roles":["organization"],"name":"Harbor Mills","telephone":[{"value":"600 111 222","type":"office"}],"sources":[{"provider":"odoo","ref":"373"}]}]}}}
       ]
     },
     {
@@ -659,8 +659,8 @@
       "items": "entries",
       "steps": [
         {"verb":"get","args":{"ids":[]},"expect":{"contains":{"list":[],"notFound":[]}},"capture":{"s0":"state"}},
-        {"verb":"set","args":{"update":{"juniors":{"id":"other","name":"Changed"}}},"expect":{"response":{"oldState":{"$ref":"s0"},"newState":{"$ref":"s0"},"created":{},"updated":{},"destroyed":[],"notCreated":{},"notUpdated":{"juniors":{"type":"invalidProperties","properties":["id"]}},"notDestroyed":{}}}},
-        {"verb":"get","args":{"ids":["juniors","other"]},"expect":{"contains":{"list":[{"id":"juniors","roles":["team"],"name":"Juniors","familyName":"C"}],"notFound":["other"]}}}
+        {"verb":"set","args":{"update":{"sales":{"id":"other","name":"Changed"}}},"expect":{"response":{"oldState":{"$ref":"s0"},"newState":{"$ref":"s0"},"created":{},"updated":{},"destroyed":[],"notCreated":{},"notUpdated":{"sales":{"type":"invalidProperties","properties":["id"]}},"notDestroyed":{}}}},
+        {"verb":"get","args":{"ids":["sales","other"]},"expect":{"contains":{"list":[{"id":"sales","roles":["team"],"name":"Sales","familyName":"C"}],"notFound":["other"]}}}
       ]
     },
     {
@@ -677,8 +677,8 @@
       "conditions": "entries",
       "items": "entries",
       "steps": [
-        {"verb":"set","args":{"update":{"club":{"name":"Late"}},"destroy":["club"]},"expect":{"contains":{"updated":{},"notUpdated":{"club":{"type":"willDestroy"}},"destroyed":["club"],"notDestroyed":{}}}},
-        {"verb":"get","args":{"ids":["club"]},"expect":{"contains":{"list":[],"notFound":["club"]}}}
+        {"verb":"set","args":{"update":{"acme":{"name":"Late"}},"destroy":["acme"]},"expect":{"contains":{"updated":{},"notUpdated":{"acme":{"type":"willDestroy"}},"destroyed":["acme"],"notDestroyed":{}}}},
+        {"verb":"get","args":{"ids":["acme"]},"expect":{"contains":{"list":[],"notFound":["acme"]}}}
       ]
     },
     {
@@ -686,7 +686,7 @@
       "conditions": "entries",
       "items": "entries",
       "steps": [
-        {"verb":"set","args":{"update":{"club":{"name":"Late"},"ana":{"name":"Anna"}},"destroy":["club","juniors"]},"expect":{"contains":{"updated":{"ana":null},"notUpdated":{"club":{"type":"willDestroy"}},"destroyed":["club","juniors"],"notDestroyed":{}}}},
+        {"verb":"set","args":{"update":{"acme":{"name":"Late"},"ana":{"name":"Anna"}},"destroy":["acme","sales"]},"expect":{"contains":{"updated":{"ana":null},"notUpdated":{"acme":{"type":"willDestroy"}},"destroyed":["acme","sales"],"notDestroyed":{}}}},
         {"verb":"get","args":{"ids":["ana"],"properties":["name"]},"expect":{"contains":{"list":[{"id":"ana","name":"Anna"}]}}}
       ]
     },
@@ -695,9 +695,9 @@
       "conditions": "entries",
       "items": "entries",
       "steps": [
-        {"verb":"set","args":{"destroy":["juniors","club"]},"expect":{"contains":{"destroyed":["juniors","club"],"notDestroyed":{}}}},
-        {"verb":"get","args":{"ids":["juniors","club","ana"]},"expect":{"contains":{"list":[{"id":"ana","roles":["person","site"],"name":"Ana","familyName":"Peña","email":[{"value":"ana@example.org","type":"work"}],"lat":41.6,"lon":2.1,"sources":[{"provider":"odoo","ref":"9"},{"provider":"survey"}]}],"notFound":["juniors","club"]}}},
-        {"verb":"query","args":{},"expect":{"contains":{"ids":["ground","ana","uma","vic"]}}}
+        {"verb":"set","args":{"destroy":["sales","acme"]},"expect":{"contains":{"destroyed":["sales","acme"],"notDestroyed":{}}}},
+        {"verb":"get","args":{"ids":["sales","acme","ana"]},"expect":{"contains":{"list":[{"id":"ana","roles":["person","site"],"name":"Ana","familyName":"Peña","email":[{"value":"ana@example.org","type":"work"}],"lat":41.6,"lon":2.1,"sources":[{"provider":"odoo","ref":"9"},{"provider":"survey"}]}],"notFound":["sales","acme"]}}},
+        {"verb":"query","args":{},"expect":{"contains":{"ids":["depot","ana","uma","vic"]}}}
       ]
     },
     {
@@ -707,8 +707,8 @@
       "items": "entries",
       "steps": [
         {"verb":"get","args":{"ids":[]},"expect":{"contains":{"list":[],"notFound":[]}},"capture":{"s0":"state"}},
-        {"verb":"set","args":{"create":{"a":{"id":"bea","name":"Bea"},"b":{"id":"club"}},"update":{"ana":{"name":"Anna"},"ghost":{"name":"x"},"club":{"a/b/c":1}},"destroy":["juniors","phantom"]},"expect":{"contains":{"oldState":{"$ref":"s0"},"newState":{"$differs":"s0"},"created":{"a":{"id":"bea"}},"notCreated":{"b":{"type":"invalidProperties","properties":["id"]}},"updated":{"ana":null},"notUpdated":{"ghost":{"type":"notFound"},"club":{"type":"invalidPatch"}},"destroyed":["juniors"],"notDestroyed":{"phantom":{"type":"notFound"}}}}},
-        {"verb":"get","args":{"ids":["bea","ana","club","juniors"],"properties":["name"]},"expect":{"contains":{"list":[{"id":"bea","name":"Bea"},{"id":"ana","name":"Anna"},{"id":"club","name":"Harbor Rovers"}],"notFound":["juniors"]}}}
+        {"verb":"set","args":{"create":{"a":{"id":"bea","name":"Bea"},"b":{"id":"acme"}},"update":{"ana":{"name":"Anna"},"ghost":{"name":"x"},"acme":{"a/b/c":1}},"destroy":["sales","phantom"]},"expect":{"contains":{"oldState":{"$ref":"s0"},"newState":{"$differs":"s0"},"created":{"a":{"id":"bea"}},"notCreated":{"b":{"type":"invalidProperties","properties":["id"]}},"updated":{"ana":null},"notUpdated":{"ghost":{"type":"notFound"},"acme":{"type":"invalidPatch"}},"destroyed":["sales"],"notDestroyed":{"phantom":{"type":"notFound"}}}}},
+        {"verb":"get","args":{"ids":["bea","ana","acme","sales"],"properties":["name"]},"expect":{"contains":{"list":[{"id":"bea","name":"Bea"},{"id":"ana","name":"Anna"},{"id":"acme","name":"Harbor Mills"}],"notFound":["sales"]}}}
       ]
     },
     {
@@ -717,7 +717,7 @@
       "items": "entries",
       "steps": [
         {"verb":"get","args":{"ids":[]},"expect":{"contains":{"list":[],"notFound":[]}},"capture":{"s0":"state"}},
-        {"verb":"set","args":{"ifInState":{"$ref":"s0"},"update":{"club":{"name":"Harbor Rovers B"}}},"expect":{"contains":{"updated":{"club":null},"oldState":{"$ref":"s0"}}}}
+        {"verb":"set","args":{"ifInState":{"$ref":"s0"},"update":{"acme":{"name":"Harbor Mills B"}}},"expect":{"contains":{"updated":{"acme":null},"oldState":{"$ref":"s0"}}}}
       ]
     },
     {
@@ -726,9 +726,9 @@
       "items": "entries",
       "steps": [
         {"verb":"get","args":{"ids":[]},"expect":{"contains":{"list":[],"notFound":[]}},"capture":{"s0":"state"}},
-        {"verb":"set","args":{"update":{"club":{"name":"First"}}},"expect":{"contains":{"updated":{"club":null}}}},
-        {"verb":"set","args":{"ifInState":{"$ref":"s0"},"create":{"a":{"id":"new"}},"update":{"club":{"name":"Late"}},"destroy":["ana"]},"expect":{"error":"stateMismatch"}},
-        {"verb":"get","args":{"ids":["club","new","ana"],"properties":["name"]},"expect":{"contains":{"list":[{"id":"club","name":"First"},{"id":"ana","name":"Ana"}],"notFound":["new"]}}}
+        {"verb":"set","args":{"update":{"acme":{"name":"First"}}},"expect":{"contains":{"updated":{"acme":null}}}},
+        {"verb":"set","args":{"ifInState":{"$ref":"s0"},"create":{"a":{"id":"new"}},"update":{"acme":{"name":"Late"}},"destroy":["ana"]},"expect":{"error":"stateMismatch"}},
+        {"verb":"get","args":{"ids":["acme","new","ana"],"properties":["name"]},"expect":{"contains":{"list":[{"id":"acme","name":"First"},{"id":"ana","name":"Ana"}],"notFound":["new"]}}}
       ]
     },
     {
@@ -746,10 +746,10 @@
       "items": "entries",
       "steps": [
         {"verb":"get","args":{"ids":[]},"expect":{"contains":{"list":[],"notFound":[]}},"capture":{"s0":"state"}},
-        {"verb":"set","args":{"update":{"club":{"name":"One"}}},"expect":{"contains":{"oldState":{"$ref":"s0"},"newState":{"$differs":"s0"}}},"capture":{"s1":"newState"}},
+        {"verb":"set","args":{"update":{"acme":{"name":"One"}}},"expect":{"contains":{"oldState":{"$ref":"s0"},"newState":{"$differs":"s0"}}},"capture":{"s1":"newState"}},
         {"verb":"get","args":{"ids":[]},"expect":{"contains":{"state":{"$ref":"s1"}}}},
-        {"verb":"set","args":{"update":{"club":{"nope/x":1}},"destroy":["ghost"]},"expect":{"contains":{"oldState":{"$ref":"s1"},"newState":{"$ref":"s1"}}}},
-        {"verb":"set","args":{"destroy":["juniors"]},"expect":{"contains":{"oldState":{"$ref":"s1"},"newState":{"$differs":"s1"}}},"capture":{"s2":"newState"}},
+        {"verb":"set","args":{"update":{"acme":{"nope/x":1}},"destroy":["ghost"]},"expect":{"contains":{"oldState":{"$ref":"s1"},"newState":{"$ref":"s1"}}}},
+        {"verb":"set","args":{"destroy":["sales"]},"expect":{"contains":{"oldState":{"$ref":"s1"},"newState":{"$differs":"s1"}}},"capture":{"s2":"newState"}},
         {"verb":"query","args":{},"expect":{"contains":{"queryState":{"$ref":"s2"}}}}
       ]
     },
@@ -758,10 +758,10 @@
       "conditions": "memberships",
       "items": "memberships",
       "steps": [
-        {"verb":"set","args":{"create":{"a":{"member":"carl","memberOf":"juniors","roleName":"keeper"}},"update":{"m2":{"roleName":"captain"}},"destroy":["m3"]},"expect":{"contains":{"updated":{"m2":null},"destroyed":["m3"]}},"capture":{"m9":"created.a.id"}},
-        {"verb":"query","args":{"filter":{"memberOf":"juniors"}},"expect":{"contains":{"ids":["m1","m2","m4",{"$ref":"m9"}]}}},
+        {"verb":"set","args":{"create":{"a":{"member":"carl","memberOf":"sales","roleName":"keeper"}},"update":{"m2":{"roleName":"captain"}},"destroy":["m3"]},"expect":{"contains":{"updated":{"m2":null},"destroyed":["m3"]}},"capture":{"m9":"created.a.id"}},
+        {"verb":"query","args":{"filter":{"memberOf":"sales"}},"expect":{"contains":{"ids":["m1","m2","m4",{"$ref":"m9"}]}}},
         {"verb":"query","args":{"filter":{"roleName":"captain"}},"expect":{"contains":{"ids":["m2"]}}},
-        {"verb":"query","args":{"filter":{"memberOf":"club"}},"expect":{"contains":{"ids":[]}}}
+        {"verb":"query","args":{"filter":{"memberOf":"acme"}},"expect":{"contains":{"ids":[]}}}
       ]
     },
     {
@@ -779,8 +779,8 @@
       "items": "entries",
       "steps": [
         {"verb":"get","args":{"ids":[]},"expect":{"contains":{"list":[],"notFound":[]}},"capture":{"s0":"state"}},
-        {"verb":"set","args":{"create":{"a":{"name":"New"}},"update":{"club":{"name":"Changed"}},"destroy":["juniors"]},"expect":{"contains":{"newState":{"$differs":"s0"}}},"capture":{"s1":"newState","new":"created.a.id"}},
-        {"verb":"changes","args":{"sinceState":{"$ref":"s0"}},"expect":{"contains":{"oldState":{"$ref":"s0"},"newState":{"$ref":"s1"},"hasMoreChanges":false,"created":[{"$ref":"new"}],"updated":["club"],"destroyed":["juniors"]}}},
+        {"verb":"set","args":{"create":{"a":{"name":"New"}},"update":{"acme":{"name":"Changed"}},"destroy":["sales"]},"expect":{"contains":{"newState":{"$differs":"s0"}}},"capture":{"s1":"newState","new":"created.a.id"}},
+        {"verb":"changes","args":{"sinceState":{"$ref":"s0"}},"expect":{"contains":{"oldState":{"$ref":"s0"},"newState":{"$ref":"s1"},"hasMoreChanges":false,"created":[{"$ref":"new"}],"updated":["acme"],"destroyed":["sales"]}}},
         {"verb":"changes","args":{"sinceState":{"$ref":"s1"}},"expect":{"contains":{"oldState":{"$ref":"s1"},"newState":{"$ref":"s1"},"hasMoreChanges":false,"created":[],"updated":[],"destroyed":[]}}}
       ]
     },
@@ -790,10 +790,10 @@
       "items": "entries",
       "steps": [
         {"verb":"get","args":{"ids":[]},"expect":{"contains":{"list":[],"notFound":[]}},"capture":{"s0":"state"}},
-        {"verb":"set","args":{"update":{"club":{"name":"A"}}},"expect":{"contains":{"updated":{"club":null}}}},
-        {"verb":"set","args":{"update":{"club":{"name":"B"},"ana":{"name":"Anna"}}},"expect":{"contains":{"updated":{"club":null,"ana":null}}}},
-        {"verb":"set","args":{"update":{"club":{"name":"C"}}},"expect":{"contains":{"updated":{"club":null}}}},
-        {"verb":"changes","args":{"sinceState":{"$ref":"s0"}},"expect":{"contains":{"hasMoreChanges":false,"created":[],"updated":["club","ana"],"destroyed":[]}}}
+        {"verb":"set","args":{"update":{"acme":{"name":"A"}}},"expect":{"contains":{"updated":{"acme":null}}}},
+        {"verb":"set","args":{"update":{"acme":{"name":"B"},"ana":{"name":"Anna"}}},"expect":{"contains":{"updated":{"acme":null,"ana":null}}}},
+        {"verb":"set","args":{"update":{"acme":{"name":"C"}}},"expect":{"contains":{"updated":{"acme":null}}}},
+        {"verb":"changes","args":{"sinceState":{"$ref":"s0"}},"expect":{"contains":{"hasMoreChanges":false,"created":[],"updated":["acme","ana"],"destroyed":[]}}}
       ]
     },
     {
@@ -825,9 +825,9 @@
       "items": "entries",
       "steps": [
         {"verb":"get","args":{"ids":[]},"expect":{"contains":{"list":[],"notFound":[]}},"capture":{"s0":"state"}},
-        {"verb":"set","args":{"update":{"club":{"name":"A"}}},"expect":{"contains":{"updated":{"club":null}}}},
-        {"verb":"set","args":{"destroy":["club"]},"expect":{"contains":{"destroyed":["club"]}}},
-        {"verb":"changes","args":{"sinceState":{"$ref":"s0"}},"expect":{"contains":{"created":[],"updated":[],"destroyed":["club"]}}}
+        {"verb":"set","args":{"update":{"acme":{"name":"A"}}},"expect":{"contains":{"updated":{"acme":null}}}},
+        {"verb":"set","args":{"destroy":["acme"]},"expect":{"contains":{"destroyed":["acme"]}}},
+        {"verb":"changes","args":{"sinceState":{"$ref":"s0"}},"expect":{"contains":{"created":[],"updated":[],"destroyed":["acme"]}}}
       ]
     },
     {
@@ -837,7 +837,7 @@
       "items": "entries",
       "steps": [
         {"verb":"get","args":{"ids":[]},"expect":{"contains":{"list":[],"notFound":[]}},"capture":{"s0":"state"}},
-        {"verb":"set","args":{"create":{"b":{"id":"club"}},"update":{"ghost":{"name":"x"},"ana":{"a/b/c":1}},"destroy":["phantom"]},"expect":{"contains":{"newState":{"$ref":"s0"}}}},
+        {"verb":"set","args":{"create":{"b":{"id":"acme"}},"update":{"ghost":{"name":"x"},"ana":{"a/b/c":1}},"destroy":["phantom"]},"expect":{"contains":{"newState":{"$ref":"s0"}}}},
         {"verb":"changes","args":{"sinceState":{"$ref":"s0"}},"expect":{"contains":{"hasMoreChanges":false,"created":[],"updated":[],"destroyed":[]}}}
       ]
     },
@@ -847,7 +847,7 @@
       "items": "entries",
       "steps": [
         {"verb":"get","args":{"ids":[]},"expect":{"contains":{"list":[],"notFound":[]}},"capture":{"s0":"state"}},
-        {"verb":"set","args":{"create":{"a":{}},"destroy":["juniors"]},"expect":{"contains":{"notCreated":{}}}},
+        {"verb":"set","args":{"create":{"a":{}},"destroy":["sales"]},"expect":{"contains":{"notCreated":{}}}},
         {"verb":"get","args":{"ids":[]},"expect":{"contains":{"list":[]}},"capture":{"s1":"state"}},
         {"verb":"changes","args":{"sinceState":{"$ref":"s0"}},"expect":{"contains":{"newState":{"$ref":"s1"}}}}
       ]
@@ -872,10 +872,10 @@
       "items": "entries",
       "steps": [
         {"verb":"get","args":{"ids":[]},"expect":{"contains":{"list":[],"notFound":[]}},"capture":{"s0":"state"}},
-        {"verb":"set","args":{"update":{"club":{"name":"A"}}},"expect":{"contains":{"updated":{"club":null}}}},
-        {"verb":"set","args":{"update":{"club":{"name":"B"}}},"expect":{"contains":{"updated":{"club":null}}}},
+        {"verb":"set","args":{"update":{"acme":{"name":"A"}}},"expect":{"contains":{"updated":{"acme":null}}}},
+        {"verb":"set","args":{"update":{"acme":{"name":"B"}}},"expect":{"contains":{"updated":{"acme":null}}}},
         {"verb":"set","args":{"update":{"ana":{"name":"Anna"}}},"expect":{"contains":{"updated":{"ana":null}}}},
-        {"verb":"changes","args":{"sinceState":{"$ref":"s0"},"maxChanges":1},"expect":{"contains":{"hasMoreChanges":true,"updated":["club"]}}},
+        {"verb":"changes","args":{"sinceState":{"$ref":"s0"},"maxChanges":1},"expect":{"contains":{"hasMoreChanges":true,"updated":["acme"]}}},
         {"verb":"changes","args":{"sinceState":{"$ref":"s0"},"maxChanges":1},"expect":{"contains":{"hasMoreChanges":true}},"capture":{"n1":"newState"}},
         {"verb":"changes","args":{"sinceState":{"$ref":"n1"},"maxChanges":1},"expect":{"contains":{"hasMoreChanges":false,"updated":["ana"]}}}
       ]
@@ -905,7 +905,7 @@
       "items": "memberships",
       "steps": [
         {"verb":"get","args":{"ids":[]},"expect":{"contains":{"list":[],"notFound":[]}},"capture":{"s0":"state"}},
-        {"verb":"set","args":{"create":{"a":{"member":"carl","memberOf":"juniors"}},"update":{"m1":{"roleName":"captain"}},"destroy":["m3"]},"expect":{"contains":{"notCreated":{}}},"capture":{"m9":"created.a.id"}},
+        {"verb":"set","args":{"create":{"a":{"member":"carl","memberOf":"sales"}},"update":{"m1":{"roleName":"captain"}},"destroy":["m3"]},"expect":{"contains":{"notCreated":{}}},"capture":{"m9":"created.a.id"}},
         {"verb":"changes","args":{"sinceState":{"$ref":"s0"}},"expect":{"contains":{"created":[{"$ref":"m9"}],"updated":["m1"],"destroyed":["m3"]}}}
       ]
     },
@@ -915,8 +915,8 @@
       "items": "hierarchy",
       "steps": [
         {"verb":"query","args":{"filter":{"memberDeep":"ana"}},"expect":{"contains":{"ids":["h1","h2","h3","h4","h5"]}}},
-        {"verb":"query","args":{"filter":{"memberDeep":"juniors"}},"expect":{"contains":{"ids":["h3","h5"]}}},
-        {"verb":"query","args":{"filter":{"memberDeep":"club"}},"expect":{"contains":{"ids":["h5"]}}},
+        {"verb":"query","args":{"filter":{"memberDeep":"sales"}},"expect":{"contains":{"ids":["h3","h5"]}}},
+        {"verb":"query","args":{"filter":{"memberDeep":"acme"}},"expect":{"contains":{"ids":["h5"]}}},
         {"verb":"query","args":{"filter":{"memberDeep":"bea"}},"expect":{"contains":{"ids":["h3","h5","h7"]}}}
       ]
     },
@@ -925,9 +925,9 @@
       "conditions": "memberships",
       "items": "hierarchy",
       "steps": [
-        {"verb":"query","args":{"filter":{"memberOfDeep":"club"}},"expect":{"contains":{"ids":["h1","h2","h3","h4","h7"]}}},
-        {"verb":"query","args":{"filter":{"memberOfDeep":"juniors"}},"expect":{"contains":{"ids":["h1","h7"]}}},
-        {"verb":"query","args":{"filter":{"memberOfDeep":"league"}},"expect":{"contains":{"ids":["h1","h2","h3","h4","h5","h7","h8"]}}}
+        {"verb":"query","args":{"filter":{"memberOfDeep":"acme"}},"expect":{"contains":{"ids":["h1","h2","h3","h4","h7"]}}},
+        {"verb":"query","args":{"filter":{"memberOfDeep":"sales"}},"expect":{"contains":{"ids":["h1","h7"]}}},
+        {"verb":"query","args":{"filter":{"memberOfDeep":"holding"}},"expect":{"contains":{"ids":["h1","h2","h3","h4","h5","h7","h8"]}}}
       ]
     },
     {
@@ -935,7 +935,7 @@
       "conditions": "memberships",
       "items": "hierarchy",
       "steps": [
-        {"verb":"query","args":{"filter":{"memberDeep":"league"}},"expect":{"contains":{"ids":[]}}},
+        {"verb":"query","args":{"filter":{"memberDeep":"holding"}},"expect":{"contains":{"ids":[]}}},
         {"verb":"query","args":{"filter":{"memberOfDeep":"ana"}},"expect":{"contains":{"ids":[]}}},
         {"verb":"query","args":{"filter":{"memberDeep":"nobody"}},"expect":{"contains":{"ids":[]}}},
         {"verb":"query","args":{"filter":{"memberOfDeep":"nowhere"}},"expect":{"contains":{"ids":[]}}}
@@ -946,12 +946,12 @@
       "conditions": "memberships",
       "items": "hierarchy",
       "steps": [
-        {"verb":"query","args":{"filter":{"memberDeep":"ana","roleName":"player"}},"expect":{"contains":{"ids":["h2"]}}},
-        {"verb":"query","args":{"filter":{"operator":"AND","conditions":[{"memberDeep":"ana"},{"roleName":"coach"}]}},"expect":{"contains":{"ids":["h1"]}}},
-        {"verb":"query","args":{"filter":{"operator":"AND","conditions":[{"memberOfDeep":"club"},{"operator":"NOT","conditions":[{"roleName":"player"}]}]}},"expect":{"contains":{"ids":["h1","h3","h4"]}}},
+        {"verb":"query","args":{"filter":{"memberDeep":"ana","roleName":"worker"}},"expect":{"contains":{"ids":["h2"]}}},
+        {"verb":"query","args":{"filter":{"operator":"AND","conditions":[{"memberDeep":"ana"},{"roleName":"advisor"}]}},"expect":{"contains":{"ids":["h1"]}}},
+        {"verb":"query","args":{"filter":{"operator":"AND","conditions":[{"memberOfDeep":"acme"},{"operator":"NOT","conditions":[{"roleName":"worker"}]}]}},"expect":{"contains":{"ids":["h1","h3","h4"]}}},
         {"verb":"query","args":{"filter":{"operator":"NOT","conditions":[{"memberDeep":"ana"}]}},"expect":{"contains":{"ids":["h6","h7","h8"]}}},
-        {"verb":"query","args":{"filter":{"memberDeep":"ana","memberOfDeep":"club"}},"expect":{"contains":{"ids":["h1","h2","h3","h4"]}}},
-        {"verb":"query","args":{"filter":{"operator":"OR","conditions":[{"memberDeep":"bea"},{"memberOfDeep":"seniors"}]}},"expect":{"contains":{"ids":["h2","h3","h5","h7"]}}}
+        {"verb":"query","args":{"filter":{"memberDeep":"ana","memberOfDeep":"acme"}},"expect":{"contains":{"ids":["h1","h2","h3","h4"]}}},
+        {"verb":"query","args":{"filter":{"operator":"OR","conditions":[{"memberDeep":"bea"},{"memberOfDeep":"support"}]}},"expect":{"contains":{"ids":["h2","h3","h5","h7"]}}}
       ]
     },
     {
@@ -959,10 +959,10 @@
       "conditions": "memberships",
       "items": "hierarchy",
       "steps": [
-        {"verb":"query","args":{"filter":{"memberDeep":"cup"}},"expect":{"contains":{"ids":["h8"]}}},
-        {"verb":"query","args":{"filter":{"memberOfDeep":"cup"}},"expect":{"contains":{"ids":[]}}},
-        {"verb":"query","args":{"filter":{"memberDeep":"ana","roleName":"plays"}},"expect":{"contains":{"ids":[]}}},
-        {"verb":"query","args":{"filter":{"memberOfDeep":"league","member":"ana"}},"expect":{"contains":{"ids":["h1","h2"]}}}
+        {"verb":"query","args":{"filter":{"memberDeep":"consortium"}},"expect":{"contains":{"ids":["h8"]}}},
+        {"verb":"query","args":{"filter":{"memberOfDeep":"consortium"}},"expect":{"contains":{"ids":[]}}},
+        {"verb":"query","args":{"filter":{"memberDeep":"ana","roleName":"attends"}},"expect":{"contains":{"ids":[]}}},
+        {"verb":"query","args":{"filter":{"memberOfDeep":"holding","member":"ana"}},"expect":{"contains":{"ids":["h1","h2"]}}}
       ]
     },
     {
@@ -981,7 +981,7 @@
       "conditions": "memberships",
       "items": "hierarchy",
       "steps": [
-        {"verb":"set","args":{"create":{"a":{"member":"league","memberOf":"federation"}}},"expect":{"contains":{"notCreated":{}}},"capture":{"m9":"created.a.id"}},
+        {"verb":"set","args":{"create":{"a":{"member":"holding","memberOf":"federation"}}},"expect":{"contains":{"notCreated":{}}},"capture":{"m9":"created.a.id"}},
         {"verb":"query","args":{"filter":{"memberDeep":"ana"}},"expect":{"contains":{"ids":["h1","h2","h3","h4","h5",{"$ref":"m9"}]}}}
       ]
     },

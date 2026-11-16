@@ -38,11 +38,11 @@ test('card: what the standard has goes in its place, and the rest with the prefi
 });
 
 test('card: a company is an org, a team a group whose family name travels apart, a site a location; several roles and no role are said', () => {
-  assert.deepEqual(codec.card({ id: 'club', roles: ['organization'], name: 'Cabin Ltd' }), { '@type': 'Card', version: '1.0', uid: 'club', kind: 'org', name: { full: 'Cabin Ltd' } });
-  assert.deepEqual(codec.card({ id: 'alevin', roles: ['team'], name: 'Alevín', familyName: 'C' }, { members: ['ana', 'luis'] }), {
-    '@type': 'Card', version: '1.0', uid: 'alevin', kind: 'group', name: { full: 'Alevín C' }, 'example.com:familyName': 'C', members: { ana: true, luis: true }
+  assert.deepEqual(codec.card({ id: 'acme', roles: ['organization'], name: 'Cabin Ltd' }), { '@type': 'Card', version: '1.0', uid: 'acme', kind: 'org', name: { full: 'Cabin Ltd' } });
+  assert.deepEqual(codec.card({ id: 'accounts', roles: ['team'], name: 'Accounts', familyName: 'C' }, { members: ['ana', 'luis'] }), {
+    '@type': 'Card', version: '1.0', uid: 'accounts', kind: 'group', name: { full: 'Accounts C' }, 'example.com:familyName': 'C', members: { ana: true, luis: true }
   });
-  assert.deepEqual(codec.card({ id: 'campo', roles: ['site'], lat: -0.0000001, lon: 2 }).addresses, { a1: { coordinates: 'geo:-0.0000001,2' } });
+  assert.deepEqual(codec.card({ id: 'depot', roles: ['site'], lat: -0.0000001, lon: 2 }).addresses, { a1: { coordinates: 'geo:-0.0000001,2' } });
   assert.deepEqual(codec.card({ id: 'x', roles: ['site', 'person'], name: 'Bar Ana' }), {
     '@type': 'Card', version: '1.0', uid: 'x', kind: 'location', name: { full: 'Bar Ana' }, 'example.com:roles': ['site', 'person']
   });
@@ -53,10 +53,10 @@ test('card: a company is an org, a team a group whose family name travels apart,
 test('from an entry to a card and back: the same entry, with whatever it carries', () => {
   for (const entry of [
     ANA,
-    { id: 'club', roles: ['organization'], name: 'Cabin Ltd', address: { addressCountry: 'España' } },
-    { id: 'alevin', roles: ['team'], name: 'Alevín', familyName: 'C' },
+    { id: 'acme', roles: ['organization'], name: 'Cabin Ltd', address: { addressCountry: 'España' } },
+    { id: 'accounts', roles: ['team'], name: 'Accounts', familyName: 'C' },
     { id: 'sin-nombre', roles: ['team'], familyName: 'B', duration: 60 },
-    { id: 'campo', roles: ['site'], name: 'Campo', lat: 41.5, lon: -2.1, siteIds: ['a'], anything: { deep: [1, 2] } },
+    { id: 'depot', roles: ['site'], name: 'Depot', lat: 41.5, lon: -2.1, siteIds: ['a'], anything: { deep: [1, 2] } },
     { id: 'x', roles: ['site', 'person'], name: 'Bar', familyName: 'Ana' },
     { id: 'y', roles: ['referee'], name: 'Árbitro' },
     { id: 'z', roles: [] },
