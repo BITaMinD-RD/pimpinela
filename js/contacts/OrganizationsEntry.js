@@ -131,8 +131,18 @@ export class OrganizationsEntry {
     return entry;
   }
 
-  /** Las clases que juntan a varias: la clase `competitors` junta equipos y personas */
-  static GROUPS = /** @type {Record<string, string[]>} */ ({ competitors: ['team', 'person'] });
+  /** Las clases que juntan varios roles, de quien use la libreria (`addGroup`): la libreria no trae ninguna */
+  static GROUPS = /** @type {Record<string, string[]>} */ ({});
+
+  /**
+   * Una clase que junta a varias: sus entradas son las de cualquiera de esos roles, y al guardarlas se quedan con el primero si son nuevas.
+   *
+   * @param {string} kind La clase, en plural
+   * @param {string[]} roles Los roles que la hacen, el primero el de lo nuevo
+   */
+  static addGroup(kind, roles) {
+    OrganizationsEntry.GROUPS[kind] = [...roles];
+  }
 
   /** Como se llama una entrada de los roles de quien use la libreria (`addKind`)
    * @type {Record<string, (entry: any, parentName: string | undefined, parent: any) => string>} */
