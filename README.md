@@ -36,7 +36,7 @@ Cada modulo se prueba solo y lee los casos de `spec/compliance/cases.json` (o de
 - **JavaScript**: la aplicacion lleva una **copia generada** del nucleo, no la edita. Un script de la aplicacion copia solo los
   fuentes de `js/contacts/` (sin pruebas ni casos) y escribe un `MANIFEST.json` con el commit del que sale y la huella de cada
   fichero; una prueba de la aplicacion falla si alguien toca la copia a mano. El script se niega a copiar de un repositorio con
-  cambios sin guardar. El ejemplo es `tools/vendor-rosetta.mjs` de la aplicacion del calendario (que se comparte, no es parte de
+  cambios sin guardar. El ejemplo es el script de una aplicacion que lo usa (`tools/vendor-rosetta.mjs`, que se comparte, no es parte de
   este repositorio todavia).
 
 Se cambia aqui, se guarda aqui, y se vuelve a generar la copia.

@@ -35,7 +35,7 @@ JMAP no tiene filtro para tres cosas que hoy hacemos en memoria:
 
 - **Por id en otro sistema** («la entrada cuyo id en Odoo es 373»). Hoy es `Sources.refsOf`. Es la consulta que más usa un
   sincronizador, y no existe.
-- **Por rol dentro de un grupo** («los entrenadores de este equipo»). No hay rol que filtrar.
+- **Por rol dentro de un grupo** («los jefes de proyecto de este equipo»). No hay rol que filtrar.
 - **Por cercanía** («sedes a menos de 500 m»). No hay nada geográfico.
 
 Además `kind` es un solo valor, y una entrada nuestra puede ser persona y sede a la vez (`roles`).
@@ -137,11 +137,11 @@ Las dos primeras son justo lo que necesita un sincronizador entre Thunderbird, O
 2. ~~¿Un id o dos?~~ **Resuelto: ya está en `Sources`.** JSContact separa el `uid` (el mismo en todas partes) del `id` de cada
    servidor. Aquí el `id` de la entrada hace de `uid`, y el id que le da cada sistema es una fuente: `{ provider: 'odoo', ref: '373' }`.
    Cada adaptador es un proveedor más. Sirve para cualquier número de sistemas a la vez, que es más de lo que da el estándar.
-3. ~~¿Qué es un equipo en JSContact?~~ **Resuelto (2026-11-15): un equipo es un `group` y el club, la `org`.** Una persona es
+3. ~~¿Qué es un equipo en JSContact?~~ **Resuelto (2026-11-15): un equipo es un `group` y la organización de la que cuelga, la `org`.** Una persona es
    `individual` y una sede, `location` (`KIND_OF_ROLE`, en `Conditions.js`).
 4. **El dominio del prefijo de fabricante.** Sigue abierta, pero ya no estorba: `JSContact` lo recibe al crearse (`vendor`) y
    no lleva ninguno puesto. Hará falta el día que una ficha salga de casa.
-5. **¿Libretas ya, o cuando llegue la app de servidor?** El calendario no las necesita.
+5. **¿Libretas ya, o cuando llegue la app de servidor?** Una aplicación que solo lee no las necesita.
 
 ## 6b. Qué es Rosetta (hablado el 2026-11-15)
 
@@ -165,16 +165,16 @@ Las pruebas ya existen: `spec/compliance/cases.json` (los casos, como datos), `s
 
 **El usuario (2026-11-15).** Una persona que puede entrar en algún sitio es una entrada con un rol más, `user` (la clase `users`), y dos campos con el nombre de SCIM (RFC 7643): `userName` (obligatorio, único entre los usuarios sin contar mayúsculas ni espacios) y `active` (sin decirlo, activo). Siempre es también `person`, y sin el rol `user` la entrada no guarda ninguno de los dos. No hay contraseña ni nada secreto en la entrada, ni se exporta a vCard; en JSContact viajan con el prefijo del que lo use, que el estándar no tiene una propiedad para la cuenta de este sistema (`onlineServices` es para las de otros).
 
-**El editor de usuarios (2026-11-15).** Existe en `lib/contacts-ui` (`UsersView`) y no es un editor nuevo: junta el `EntryEditor` de la clase `users`, los grupos de `MembersView` y una línea con los grupos de verdad (`memberDeep`). La contraseña no es de este modelo: la pantalla solo ofrece cambiarla si la aplicación le da un puerto `passwords.set(userId, password)`, y la contraseña es un argumento de esa llamada, sin pasar por ningún editor ni almacén.
+**El editor de usuarios (2026-11-15).** Existe en la pantalla de usuarios de quien use la libreria, y no es un editor nuevo: junta el `EntryEditor` de la clase `users`, los grupos de `MembersView` y una línea con los grupos de verdad (`memberDeep`). La contraseña no es de este modelo: la pantalla solo ofrece cambiarla si la aplicación le da un puerto `passwords.set(userId, password)`, y la contraseña es un argumento de esa llamada, sin pasar por ningún editor ni almacén.
 
-**Los grupos son jerárquicos (2026-11-15).** Ana está en los Juniors y los Juniors en el club; las pertenencias lo dicen una vez cada una, del miembro a su grupo. El contrato lo pregunta en UNA consulta, por toda la cadena, para que un plugin con motor (LDAP, SQL) conteste con el suyo y el de listas lo haga recorriendo la lista: `memberDeep: id` (las de `id` y las de cada grupo en el que está, subiendo todos los niveles: «¿en qué grupos está Ana, pasando por todos?») y `memberOfDeep: id` (las que entran en `id` y en todo lo que cuelga de él: «todo lo del club»). No siguen las pertenencias que solo dicen en qué participa algo (`isLoose`), un círculo no las repite, y `MembershipEditor` no deja cerrar uno. Son condiciones que miran la lista entera (`Filter.Whole`); el recorrido está en `Membership.reach`.
+**Los grupos son jerárquicos (2026-11-15).** Ana está en Ventas y Ventas en Tomates SA; las pertenencias lo dicen una vez cada una, del miembro a su grupo. El contrato lo pregunta en UNA consulta, por toda la cadena, para que un plugin con motor (LDAP, SQL) conteste con el suyo y el de listas lo haga recorriendo la lista: `memberDeep: id` (las de `id` y las de cada grupo en el que está, subiendo todos los niveles: «¿en qué grupos está Ana, pasando por todos?») y `memberOfDeep: id` (las que entran en `id` y en todo lo que cuelga de él: «todo lo de la empresa»). No siguen las pertenencias que solo dicen en qué participa algo (`isLoose`), un círculo no las repite, y `MembershipEditor` no deja cerrar uno. Son condiciones que miran la lista entera (`Filter.Whole`); el recorrido está en `Membership.reach`.
 
 **Tres caras de las mismas entradas:**
 
 | Cara | Qué pide | Estado |
 |---|---|---|
 | La ficha (vCard, contactos de correo) | El modelo y los traductores | Hecho |
-| La estructura (equipos, clubes, quién está dónde) | Las pertenencias, preguntables | Hecho en el modelo; por el contrato, a medias |
+| La estructura (grupos, organizaciones, quién está dónde) | Las pertenencias, preguntables | Hecho en el modelo; por el contrato, a medias |
 | El directorio (LDAP: usuarios, grupos, permisos) | Cuentas, grupos y permisos | Sin empezar |
 
 **Tres tipos de plugin**, que no se fuerzan a una sola interfaz:
