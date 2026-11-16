@@ -15,6 +15,7 @@ este escrito en lo que este escrito.
   `main/lib/contacts/` (`ROSETTA.md`, `compliance/cases.json`).
 - Aqui va lo que no es de esa aplicacion: el lector del contrato en Python y
   los adaptadores (LDAP el primero).
+- El cable: como viajan los cuatro verbos por HTTP (sobre de JMAP, errores, limites) esta en [`WIRE.md`](WIRE.md); `rosetta/wire.py` lo sirve (`handle`) y lo habla (`WireStore`, para pruebas).
 
 ## Reglas
 

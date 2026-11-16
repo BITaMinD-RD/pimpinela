@@ -1,9 +1,11 @@
+import json
 import sqlite3
 import unittest
 
 from rosetta import compliance
 from rosetta.conditions import store_setup
 from rosetta.sql_store import SqlStore
+from rosetta.wire import WireStore, handle
 from rosetta.writable_list_store import WritableListStore
 
 READ_VERBS = {"get", "query"}
@@ -54,6 +56,22 @@ def wrapped(data, wrapper):
     return lambda items, conditions: wrapper(make(items, conditions))
 
 
+CAPABILITY = "urn:example:test:rosetta"
+
+
+def through_the_wire(data):
+    """Almacen -> `handle` -> `WireStore`, con un JSON de ida y otro de vuelta en medio: solo cruza lo que cabe en JSON."""
+    make = make_store(data)
+
+    def build(items, conditions):
+        stores = {"entries": make(items, conditions)}
+
+        def send(request):
+            return json.loads(json.dumps(handle(json.loads(json.dumps(request)), stores, {CAPABILITY})))
+        return WireStore(send, "entries", CAPABILITY)
+    return build
+
+
 def summary(label, results):
     ran = [r for r in results if r["status"] != "skipped"]
     skipped = [r for r in results if r["status"] == "skipped"]
@@ -74,6 +92,13 @@ class ComplianceTest(unittest.TestCase):
         data = compliance.load()
         results = compliance.run(data, make_sql_store(data), features={"clientId"}, verbs=ALL_VERBS)
         ran, skipped, failed = summary("sql", results)
+        self.assertEqual([], failed)
+        self.assertEqual((95, 0), (len(ran), len(skipped)))
+
+    def test_every_case_passes_through_the_wire(self):
+        data = compliance.load()
+        results = compliance.run(data, through_the_wire(data), features={"clientId"}, verbs=ALL_VERBS)
+        ran, skipped, failed = summary("wire", results)
         self.assertEqual([], failed)
         self.assertEqual((95, 0), (len(ran), len(skipped)))
 
