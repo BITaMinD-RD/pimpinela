@@ -29,15 +29,16 @@ class Identity:
         return self.reason is None
 
 
-def _user_named(entries, user_name):
-    """La entrada con rol `user` de ese nombre, o None si no hay o hay mas de una."""
+def user_named(entries, user_name):
+    """La entrada con rol `user` de ese nombre, o None si no hay o hay mas de una. Es lo que usa `identify`, para quien necesita encontrar a un usuario sin entrar."""
     ids = entries.query({"filter": {"userName": user_name}})["ids"]
     found = entries.get({"ids": ids})["list"] if ids else []
     users = [entry for entry in found if USER_ROLE in entry.get("roles", [])]
     return users[0] if len(users) == 1 else None
 
 
-def _groups_of(memberships, user_id):
+def groups_of(memberships, user_id):
+    """Los ids de los grupos de una entrada, subiendo por la jerarquia, sin repetir."""
     ids = memberships.query({"filter": {"memberDeep": user_id}})["ids"]
     found = memberships.get({"ids": ids})["list"] if ids else []
     return tuple(dict.fromkeys(m["memberOf"] for m in found))
@@ -49,11 +50,11 @@ def identify(directory, user_name, password):
         return Identity(reason=UNKNOWN_USER)
     if not isinstance(password, str) or not password:
         return Identity(reason=WRONG_PASSWORD)
-    user = _user_named(directory.entries, user_name)
+    user = user_named(directory.entries, user_name)
     if user is None:
         return Identity(reason=UNKNOWN_USER)
     if not is_active(user):
         return Identity(reason=INACTIVE)
     if not directory.passwords.check(user["id"], password):
         return Identity(reason=WRONG_PASSWORD)
-    return Identity(user=user, groups=_groups_of(directory.memberships, user["id"]))
+    return Identity(user=user, groups=groups_of(directory.memberships, user["id"]))

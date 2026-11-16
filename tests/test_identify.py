@@ -1,7 +1,7 @@
 import unittest
 
 from rosetta.conditions import store_setup
-from rosetta.identify import INACTIVE, UNKNOWN_USER, WRONG_PASSWORD, identify
+from rosetta.identify import INACTIVE, UNKNOWN_USER, WRONG_PASSWORD, groups_of, identify, user_named
 from rosetta.ldap.directory import LdapDirectory
 from rosetta.ldap.lookup import LdapLookup
 from rosetta.ldap.open_as import open_as
@@ -134,6 +134,24 @@ class ListDirectoryTest(IdentifyContract, unittest.TestCase):
         self.sign_in("nobody", SECRET)
         self.sign_in("carla", SECRET)
         self.assertEqual([], self.directory.passwords.calls)
+
+
+class LookupWithoutSigningInTest(unittest.TestCase):
+    """`user_named` y `groups_of`, las dos mitades de `identify` que no piden contrasena."""
+
+    def setUp(self):
+        self.directory = list_directory()
+
+    def test_a_user_is_found_by_name_without_a_password(self):
+        self.assertEqual("ana", user_named(self.directory.entries, " ANA.gil")["id"])
+
+    def test_not_found_when_missing_ambiguous_or_not_a_user(self):
+        for name in ("nobody", "twin", "contact"):
+            self.assertIsNone(user_named(self.directory.entries, name))
+
+    def test_the_groups_of_an_entry_go_up_the_hierarchy(self):
+        self.assertEqual(["all", "team"], sorted(groups_of(self.directory.memberships, "ana")))
+        self.assertEqual((), groups_of(self.directory.memberships, "carla"))
 
 
 class SnapshotDirectoryTest(IdentifyContract, unittest.TestCase):

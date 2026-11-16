@@ -82,7 +82,7 @@ busca la entrada con rol `user` y ese `userName` (si hay mas de una, falla), mir
 activa, comprueba la contrasena y saca sus grupos subiendo por la jerarquia
 (`memberDeep`). Devuelve un `Identity` (`user`, `groups`, `reason`, `ok`); si no entra,
 `reason` es `UNKNOWN_USER`, `INACTIVE` o `WRONG_PASSWORD`, para que quien llama lo anote:
-aqui no se registra nada. Una contrasena o un nombre vacios no llegan al directorio. Que
+aqui no se registra nada. Una contrasena o un nombre vacios no llegan al directorio. Las dos mitades que no piden contrasena son publicas: `user_named(entries, user_name)` (la entrada `user` de ese nombre, o `None`) y `groups_of(memberships, user_id)` (los grupos subiendo por la jerarquia), para quien administra usuarios y necesita leer su rol sin entrar. Que
 puede hacer cada grupo no es de aqui, es de cada aplicacion.
 
 Sin cuenta de servicio, `open_as(connect, dn_template, user_name, password, schema=None)`
