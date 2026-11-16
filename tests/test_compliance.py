@@ -2,29 +2,78 @@ import unittest
 
 from rosetta import compliance
 from rosetta.conditions import store_setup
-from rosetta.list_store import ListStore
+from rosetta.writable_list_store import WritableListStore
 
 READ_VERBS = {"get", "query"}
+ALL_VERBS = {"get", "query", "set", "changes"}
 
 
 def make_store(data):
     def make(items, conditions):
         found, sorts = store_setup(conditions, data["looseRoles"])
-        return ListStore(items, found, sorts)
+        return WritableListStore(items, found, sorts)
     return make
 
 
+class ReadOnly:
+    """Un almacen que solo lee: ni `set` ni `changes`."""
+
+    def __init__(self, store):
+        self.get, self.query = store.get, store.query
+
+
+class IgnoresClientIds:
+    """Uno cuyos ids pone su motor: ignora el `id` que trae un objeto en `create`."""
+
+    def __init__(self, store):
+        self._store = store
+        self.get, self.query, self.changes = store.get, store.query, store.changes
+
+    def set(self, args=None):
+        args = dict(args or {})
+        if args.get("create"):
+            args["create"] = {name: {key: value for key, value in obj.items() if key != "id"} for name, obj in args["create"].items()}
+        return self._store.set(args)
+
+
+def wrapped(data, wrapper):
+    make = make_store(data)
+    return lambda items, conditions: wrapper(make(items, conditions))
+
+
+def summary(label, results):
+    ran = [r for r in results if r["status"] != "skipped"]
+    skipped = [r for r in results if r["status"] == "skipped"]
+    failed = [f"{r['name']}: {r['error']}" for r in ran if r["status"] == "failed"]
+    print(f"\ncompliance ({label}): {len(ran)} ran, {len(ran) - len(failed)} passed, {len(skipped)} skipped (of {len(results)})")
+    return ran, skipped, failed
+
+
 class ComplianceTest(unittest.TestCase):
-    def test_every_read_case_passes(self):
+    def test_every_case_passes_on_the_writing_store(self):
         data = compliance.load()
-        results = compliance.run(data, make_store(data), verbs=READ_VERBS)
-        ran = [r for r in results if r["status"] != "skipped"]
-        skipped = [r for r in results if r["status"] == "skipped"]
-        failed = [f"{r['name']}: {r['error']}" for r in ran if r["status"] == "failed"]
-        print(f"\ncompliance: {len(ran)} ran, {len(ran) - len(failed)} passed, {len(skipped)} skipped (of {len(results)})")
-        self.assertGreater(len(ran), 0)
+        results = compliance.run(data, make_store(data), features={"clientId"}, verbs=ALL_VERBS)
+        ran, skipped, failed = summary("writing", results)
         self.assertEqual([], failed)
+        self.assertEqual((95, 0), (len(ran), len(skipped)))
+
+    def test_a_read_only_store_skips_the_cases_that_write(self):
+        data = compliance.load()
+        results = compliance.run(data, wrapped(data, ReadOnly), verbs=READ_VERBS)
+        ran, skipped, failed = summary("read only", results)
+        self.assertEqual([], failed)
+        self.assertGreater(len(ran), 0)
+        self.assertGreater(len(skipped), 0)
         self.assertEqual(len(results), len(ran) + len(skipped))
+
+    def test_a_store_that_ignores_client_ids_skips_only_the_client_id_cases(self):
+        data = compliance.load()
+        results = compliance.run(data, wrapped(data, IgnoresClientIds), features=set(), verbs=ALL_VERBS)
+        ran, skipped, failed = summary("ignores client ids", results)
+        self.assertEqual([], failed)
+        wanted = [c["name"] for c in data["cases"] if c.get("optional") == "clientId"]
+        self.assertGreater(len(wanted), 0)
+        self.assertEqual(sorted(wanted), sorted(r["name"] for r in skipped))
 
     def test_a_case_with_other_verbs_is_skipped_and_counted(self):
         data = {"cases": [
@@ -38,7 +87,7 @@ class ComplianceTest(unittest.TestCase):
         data = {"cases": [
             {"name": "writes", "conditions": "entries", "items": [], "steps": [{"verb": "set", "args": {}, "expect": {"contains": {}}}]},
         ], "datasets": {}, "looseRoles": []}
-        self.assertEqual("failed", compliance.run(data, make_store(data))[0]["status"])
+        self.assertEqual("failed", compliance.run(data, wrapped(data, ReadOnly))[0]["status"])
 
 
 if __name__ == "__main__":

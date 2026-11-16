@@ -1,6 +1,6 @@
 """Un tipo de cosas (las entradas, las pertenencias) al que se le pregunta con los verbos de JMAP (RFC 8620): `get` y `query`.
 
-Este es el de lo que se lee entero, una lista en memoria. Solo lee: `set` y `changes` no estan todavia, y el almacen no los tiene (quien los llame, falla).
+Este es el de lo que se lee entero, una lista en memoria. Solo lee: el que escribe (`set` y `changes`) es `WritableListStore`, que parte de este.
 Por que se puede ordenar (`sorts`) es un dato, como lo que se puede filtrar (`conditions`): pedir otro es `unsupportedSort` (RFC 8620, 5.5).
 """
 import copy

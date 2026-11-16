@@ -102,14 +102,28 @@ entiende de verdad los filtros (`tests/fake_ldap.py`).
 
 ## Estado
 
-Solo lectura: `get` y `query` en Python (solo biblioteca estandar) sobre una lista
-en memoria, con las condiciones y los campos ordenables de entradas y de
-pertenencias como datos (`rosetta/conditions.py`). `set` y `changes` no estan
-todavia: el lector de casos (`rosetta/compliance.py`) saca de los propios pasos
-de cada caso los verbos que usa, y los que necesitan uno que el almacen no tiene
-salen como saltados y contados, no como pasados.
+`get`, `query`, `set` y `changes` en Python (solo biblioteca estandar) sobre una lista
+en memoria, con las condiciones y los campos ordenables de entradas y de pertenencias como
+datos (`rosetta/conditions.py`):
 
-Pasa los 53 casos de lectura de los 95; los otros 42 usan `set` o `changes`.
+- `ListStore` (`rosetta/list_store.py`) lee: `get` y `query`. Es el que usa el adaptador LDAP,
+  que es de solo lectura y no tiene `set` ni `changes`.
+- `WritableListStore` (`rosetta/writable_list_store.py`) parte de el y escribe: `set` (crear,
+  cambiar campo a campo con `rosetta/patch.py` donde `null` quita, quitar; `ifInState`; un error
+  por objeto en `notCreated`, `notUpdated`, `notDestroyed`) y `changes` (`sinceState`,
+  `maxChanges`). Lo que va cambiando lo lleva `rosetta/journal.py`, que da tambien el estado.
+  Como el de JavaScript, no recuerda los cambios de antes de crearse: un `sinceState` de otra
+  vez es `cannotCalculateChanges`. Copia al entrar y al salir; no toca lo que le pasan.
+
+El lector de casos (`rosetta/compliance.py`) saca de los propios pasos de cada caso los verbos
+que usa, y los que necesitan uno que el almacen no tiene salen como saltados y contados, no
+como pasados.
+
+`WritableListStore` pasa los 95 casos (con lo opcional `clientId`). Un almacen de solo lectura
+pasa los 53 de lectura y salta 42; uno que ignora los ids del cliente pasa 89 y salta 6.
+
+Falta un almacen sobre una base de datos (SQL): este guarda la lista en memoria y no la
+persiste, y no hay `queryChanges` (`canCalculateChanges` es siempre `false`).
 
 ## Pruebas
 
