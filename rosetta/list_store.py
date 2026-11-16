@@ -1,15 +1,15 @@
 """Un tipo de cosas (las entradas, las pertenencias) al que se le pregunta con los verbos de JMAP (RFC 8620): `get` y `query`.
 
-Este es el de lo que se lee entero, una lista en memoria. Solo lee: el que escribe (`set` y `changes`) es `WritableListStore`, que parte de este.
+Este es el de lo que se lee entero, una lista en memoria (o lo que de el `storage`, ver `storage.py`). Solo lee: el que escribe (`set` y `changes`) es `WritableListStore`, que parte de este.
 Por que se puede ordenar (`sorts`) es un dato, como lo que se puede filtrar (`conditions`): pedir otro es `unsupportedSort` (RFC 8620, 5.5).
 """
 import copy
 import functools
-import secrets
 
 from . import collation, filter as filtering, paging
 from .conditions import is_number
 from .errors import StoreError
+from .storage import MemoryStorage
 
 
 def _compare(a, b, sort):
@@ -29,23 +29,23 @@ def _compare(a, b, sort):
 
 
 class ListStore:
-    def __init__(self, items=(), conditions=None, sorts=()):
-        self._items = copy.deepcopy(list(items))
+    def __init__(self, items=(), conditions=None, sorts=(), storage=None):
+        self._storage = MemoryStorage(items) if storage is None else storage
         self._conditions = conditions or {}
         self._sorts = tuple(sorts)
-        self._token = secrets.token_hex(4)
 
     @property
     def state(self):
-        """Por donde va: como no se escribe, nunca cambia."""
-        return f"{self._token}:0"
+        """Por donde va: cambia con cada cosa que se crea, se cambia o se quita."""
+        return self._storage.state
 
     def get(self, args=None):
         """Las que tienen esos ids (o todas), enteras o solo con esos campos; las que no existen, en `notFound`."""
         args = args or {}
         ids, properties = args.get("ids"), args.get("properties")
-        by_id = {item.get("id"): item for item in self._items}
-        found = self._items if ids is None else [by_id[i] for i in ids if i in by_id]
+        state, items = self.state, self._storage.items()
+        by_id = {item.get("id"): item for item in items}
+        found = items if ids is None else [by_id[i] for i in ids if i in by_id]
 
         def pick(item):
             if properties is None:
@@ -53,7 +53,7 @@ class ListStore:
             return {name: item[name] for name in ["id", *properties] if name in item}
 
         return {
-            "state": self.state,
+            "state": state,
             "list": copy.deepcopy([pick(item) for item in found]),
             "notFound": [] if ids is None else [i for i in ids if i not in by_id],
         }
@@ -63,7 +63,8 @@ class ListStore:
         args = args or {}
         filter, sort = args.get("filter"), args.get("sort")
 
-        matches = filtering.matcher(filter, self._conditions, self._items)
+        state, items = self.state, self._storage.items()
+        matches = filtering.matcher(filter, self._conditions, items)
         paging.check(args)
         if sort is not None and not (isinstance(sort, list) and all(isinstance(by, dict) and isinstance(by.get("property"), str) for by in sort)):
             raise StoreError("unsupportedSort")
@@ -71,8 +72,8 @@ class ListStore:
         if unsorted:
             raise StoreError("unsupportedSort", f"property {unsorted['property']}")
 
-        found = [item for item in self._items if matches(item)]
+        found = [item for item in items if matches(item)]
         if sort:
             found.sort(key=functools.cmp_to_key(lambda a, b: _compare(a, b, sort)))
         ids = [item.get("id") for item in found]
-        return paging.page(ids, args, self.state)
+        return paging.page(ids, args, state)
