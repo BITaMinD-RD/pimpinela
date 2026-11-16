@@ -103,7 +103,7 @@ entiende de verdad los filtros (`tests/fake_ldap.py`).
 ## Estado
 
 `get`, `query`, `set` y `changes` en Python (solo biblioteca estandar) sobre una lista
-en memoria, con las condiciones y los campos ordenables de entradas y de pertenencias como
+en memoria (o una base de datos), con las condiciones y los campos ordenables de entradas y de pertenencias como
 datos (`rosetta/conditions.py`):
 
 - `ListStore` (`rosetta/list_store.py`) lee: `get` y `query`. Es el que usa el adaptador LDAP,
@@ -122,8 +122,30 @@ como pasados.
 `WritableListStore` pasa los 95 casos (con lo opcional `clientId`). Un almacen de solo lectura
 pasa los 53 de lectura y salta 42; uno que ignora los ids del cliente pasa 89 y salta 6.
 
-Falta un almacen sobre una base de datos (SQL): este guarda la lista en memoria y no la
-persiste, y no hay `queryChanges` (`canCalculateChanges` es siempre `false`).
+Los dos escriben sobre un puerto de almacenamiento (`rosetta/storage.py`: leer las cosas, y escribir
+juntos lo que deja un `set` y su registro, dentro de una transaccion): la memoria (`MemoryStorage`) o
+SQLite. La logica de `set`, el parche, el filtro, el orden y las paginas esta una sola vez.
+
+### Sobre una base de datos: `SqlStore`
+
+`SqlStore(connection, name, conditions, sorts)` (`rosetta/sql_store.py`) es un `WritableListStore` que
+guarda en SQLite (biblioteca estandar) y sobrevive a un reinicio: las cosas, el registro de cambios y el
+estado van a la base, asi que `changes` y `ifInState` siguen valiendo despues de reabrir el fichero y entre
+dos almacenes sobre el mismo. Es para aplicaciones pequenas.
+
+- La conexion `sqlite3` es de quien llama: la abre, la cierra y elige el fichero. `name` es el tipo que
+  guarda (`entries`, `memberships` u otro: solo letras, cifras y `_`); varios comparten fichero y cada uno
+  tiene sus filas y su estado. Todo valor va como parametro.
+- Un esquema fijo, no uno por campo (`rosetta/sql_storage.py`): `things` (tipo, id y el JSON de la cosa),
+  `journal` (el registro), `kinds` (el `token` de cada tipo) y `meta` (la version del esquema).
+- Un `set` es una transaccion (`BEGIN IMMEDIATE`): el `ifInState`, las escrituras y el registro entran
+  juntos o no entra nada. Lo que se lee, se lee de la base, no de la memoria.
+- Filtrar, ordenar y paginar se hace en Python sobre las filas leidas, con la tabla de condiciones de
+  siempre: no es para millones de filas. SQLite deja escribir a uno cada vez, y el registro solo crece.
+- Sin contrasenas en ningun sitio: no hay columna ni tabla para ellas.
+
+`SqlStore` tambien pasa los 95 casos. Falta `queryChanges` (`canCalculateChanges` es siempre `false`), poder
+podar el registro y pasar el filtro a SQL.
 
 ## Pruebas
 

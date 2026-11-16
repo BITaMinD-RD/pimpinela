@@ -1,7 +1,9 @@
+import sqlite3
 import unittest
 
 from rosetta import compliance
 from rosetta.conditions import store_setup
+from rosetta.sql_store import SqlStore
 from rosetta.writable_list_store import WritableListStore
 
 READ_VERBS = {"get", "query"}
@@ -12,6 +14,17 @@ def make_store(data):
     def make(items, conditions):
         found, sorts = store_setup(conditions, data["looseRoles"])
         return WritableListStore(items, found, sorts)
+    return make
+
+
+def make_sql_store(data):
+    """Una base nueva en memoria por caso, con las cosas del caso ya dentro (sin registro: es como empieza)."""
+    def make(items, conditions):
+        found, sorts = store_setup(conditions, data["looseRoles"])
+        store = SqlStore(sqlite3.connect(":memory:"), "entries", found, sorts)
+        with store._storage.atomic():
+            store._storage.commit({item["id"]: item for item in items}, [], [])
+        return store
     return make
 
 
@@ -54,6 +67,13 @@ class ComplianceTest(unittest.TestCase):
         data = compliance.load()
         results = compliance.run(data, make_store(data), features={"clientId"}, verbs=ALL_VERBS)
         ran, skipped, failed = summary("writing", results)
+        self.assertEqual([], failed)
+        self.assertEqual((95, 0), (len(ran), len(skipped)))
+
+    def test_every_case_passes_on_the_sql_store(self):
+        data = compliance.load()
+        results = compliance.run(data, make_sql_store(data), features={"clientId"}, verbs=ALL_VERBS)
+        ran, skipped, failed = summary("sql", results)
         self.assertEqual([], failed)
         self.assertEqual((95, 0), (len(ran), len(skipped)))
 
