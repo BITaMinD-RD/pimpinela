@@ -10,7 +10,7 @@ import { KIND_OF_ROLE } from './Conditions.js';
  *
  * No se pierde nada en ninguno de los dos sentidos:
  *
- * - De entrada a ficha y vuelta sale la misma entrada. Lo que la ficha no sabe decir (los roles cuando son varios, el apellido de un equipo, el color, las
+ * - De entrada a ficha y vuelta sale la misma entrada. Lo que la ficha no sabe decir (los roles cuando son varios, el apellido de un grupo, el color, las
  *   fuentes, los datos libres y cualquier otro campo) viaja con el prefijo.
  * - De ficha a entrada y vuelta sale la misma ficha. Lo que la entrada no sabe decir (un cargo, una segunda direccion, la fecha de alta) se queda guardado
  *   en ella tal cual, en un dato libre (`JSContact.EXTRA`), y vuelve a su sitio. Si aqui se cambia algo de lo que si se entiende (un telefono), manda lo de

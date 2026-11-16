@@ -1,17 +1,17 @@
 // @ts-check
 
 /**
- * Que una persona forma parte de una organizacion o de un equipo, y con que rol: un portero, un capitan, una cantante, un jefe de proyecto. El rol es
+ * Que una persona forma parte de una organizacion o de un equipo, y con que rol: una cantante, un tesorero, una jefa de proyecto. El rol es
  * un texto que pone quien lo usa: esta libreria no sabe de deporte ni de empresas. Quien tiene dos roles en el mismo sitio tiene dos pertenencias.
  *
  * Los campos se llaman como en schema.org (`member`, `memberOf`, `roleName`, `position`); la clase no, porque alli es `OrganizationRole`.
  *
  * Cada pertenencia se guarda una vez, del miembro a su grupo, y los dos sentidos se leen de ahi. Hay dos ordenes: el de los grupos de un miembro es el de
- * sus `pref` (el 1 es la principal: Pepito, en Tomasa antes que en su club; como en vCard y JSContact), y el de los miembros de un grupo es `position`
+ * sus `pref` (el 1 es la principal: Pepito, en Tomasa antes que en su asociacion; como en vCard y JSContact), y el de los miembros de un grupo es `position`
  * (la sede principal es la 1). Las que no tienen `pref` van detras de las que lo tienen, y entre ellas como esten en la lista (`inMember`). Un alta va al
  * final, una baja deja un hueco que no estorba y reordenar vuelve a numerar el grupo. Ninguno de los dos depende de donde este cada una en la lista.
  *
- * Hay roles que no dicen donde esta un miembro sino en que participa (un equipo en un grupo de una liga, `addLooseRole`): esas pertenencias no cuentan
+ * Hay roles que no dicen donde esta un miembro sino en que participa (una empresa en un consorcio, `addLooseRole`): esas pertenencias no cuentan
  * para su principal ni para estar en un solo sitio.
  */
 export class Membership {
@@ -70,7 +70,7 @@ export class Membership {
   /**
    * @param {{member: string, memberOf: string, roleName?: string, pref?: number}[]} memberships
    * @returns {Map<string, string>} Donde esta cada miembro: un equipo, en su organizacion. Quien esta en varios sitios, en el principal, que es el primero
-   *   de los suyos (`inMember`) (como la primera sede): Pepito, en Tomasa aunque tambien sea de un club. En lo que solo participa no esta (`isLoose`)
+   *   de los suyos (`inMember`) (como la primera sede): Pepito, en Tomasa aunque tambien sea de una asociacion. En lo que solo participa no esta (`isLoose`)
    */
   static groupByMember(memberships) {
     /** @type {Map<string, string>} */
@@ -202,7 +202,7 @@ export class Membership {
   /**
    * @param {Map<string, string>} groups Lo que da `groupByMember`
    * @param {string} id
-   * @returns {string | undefined} Lo mas alto de lo que cuelga: de un piloto, su equipo y de este, `McLaren`
+   * @returns {string | undefined} Lo mas alto de lo que cuelga: de un empleado, su departamento y de este, `Tomates SA`
    */
   static topGroup(groups, id) {
     const path = Membership.pathUp(groups, id);
@@ -212,7 +212,7 @@ export class Membership {
   /**
    * @param {Map<string, string>} groups Lo que da `groupByMember`
    * @param {string} id
-   * @returns {string[]} El y todo lo que tiene encima: de un piloto, el, su equipo y `McLaren`
+   * @returns {string[]} El y todo lo que tiene encima: de un empleado, el, su departamento y `Tomates SA`
    */
   static pathUp(groups, id) {
     const path = [id];

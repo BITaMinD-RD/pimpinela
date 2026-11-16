@@ -13,7 +13,7 @@ import { StoreWrite } from './StoreWrite.js';
  * `teams`...) por la que se le mira. Una entrada puede tener varios roles: quitarle uno no la borra hasta que se queda sin ninguno, y eso lo hace el repositorio.
  *
  * Telefonos, correos y webs son listas de `{value, type}`, y el primero es el principal. Las reglas de cada rol estan en `RULES`, y quien use la
- * libreria puede añadir las de sus roles, con sus textos y lo que hace al guardar (`addRole`: las competiciones y los grupos de `lib/leagues`).
+ * libreria puede añadir las de sus roles, con sus textos y lo que hace al guardar (`addRole`).
  */
 export class EntryEditor extends MasterEditor {
   /** Lo que exige cada rol a una entrada que lo tenga */
@@ -69,7 +69,7 @@ export class EntryEditor extends MasterEditor {
   }
 
   /**
-   * Donde esta es una pertenencia: solo se escribe cuando ya se sabe su id, y solo cambia la de ahora: las de otras temporadas se quedan.
+   * Donde esta es una pertenencia: solo se escribe cuando ya se sabe su id, y solo cambia la de ahora: las de otros periodos se quedan.
    *
    * @param {string} id
    * @param {MasterEditor.Values} values `parentOrganization`: vacia, deja de estar en ninguna. `site`: una sede que se suma
@@ -113,7 +113,7 @@ export class EntryEditor extends MasterEditor {
    */
   async applyOwn(entry, values, options = {}) {
     const parent = String(values.parentOrganization ?? '').trim();
-    // Su padre es otra entrada: una organizacion, un equipo, la competicion de un grupo
+    // Su padre es otra entrada: una organizacion, un equipo, la clase de quien use la libreria
     if (parent && (parent === entry.id || !await StoreQuery.one(this.repo.storeOf('entries'), parent))) throw new Error(`No hay ninguna entrada ${parent}`);
     // Un equipo se llama como su organizacion, asi que puede no tener nombre propio
     const named = entry.name || entry.familyName || Sources.nameOf(/** @type {any} */ (entry)) || parent;

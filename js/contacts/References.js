@@ -455,11 +455,11 @@ export class References {
  * @property {string} [collection] El maestro de donde sale
  * @property {RegExp} [file] O los ficheros de donde sale, si no es un maestro
  * @property {string} path El camino hasta el id: `*.memberOf`
- * @property {string} one Como se dice si es uno («equipo»)
- * @property {string} many Y si son varios («equipos»)
+ * @property {string} one Como se dice si es uno («grupo»)
+ * @property {string} many Y si son varios («grupos»)
  * @property {string} [summary] La cuenta de lo que cambia al fundir
  * @property {boolean | 'row' | 'file'} [cleans] No impide borrar: se quita sola; con `row`, se va la fila entera, y con `file`, el fichero entero
- * @property {string} [takes] No impide borrar: lo que nombra la fila por `via`, de esa clase, se borra con el (los grupos de una competicion), salvo
+ * @property {string} [takes] No impide borrar: lo que nombra la fila por `via`, de esa clase, se borra con el (lo que cuelga de una clase de quien use la libreria), salvo
  *   que cuelgue tambien de otro
  * @property {string} [via] Con `takes`, el campo de la fila que nombra lo que se lleva: `member`
  * @property {(row: any) => boolean} [rows] Solo las filas que cumplan esto: de una lista de campos (`additionalProperty`), los de un tipo

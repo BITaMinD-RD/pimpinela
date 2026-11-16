@@ -170,7 +170,7 @@ export class MasterEditor {
 
   /**
    * @param {MasterEditor.Reference[]} references
-   * @returns {string} «3 partidos, 1 equipo»
+   * @returns {string} «3 pertenencias, 1 sede»
    */
   static describe(references) {
     return references.map(r => `${r.count} ${r.count === 1 ? r.one : r.many}`).join(', ');
@@ -186,8 +186,8 @@ export class MasterEditor {
     if (!await StoreQuery.one(this.repo.storeOf(this.kind), id)) throw new Error('No encuentro esa entrada');
     const blocking = await this.references(id);
     if (blocking.length) throw new Error(`No se puede borrar: ${MasterEditor.describe(blocking)}. Se puede fundir con otra.`);
-    // Lo que se lleva (los grupos de una competicion) tampoco puede tener nada que lo impida: o todo, o nada. Lo que se queda sin nada (sus
-    // equipos, si no estan en otra) se va al final
+    // Lo que se lleva (lo que cuelga de una clase de quien use la libreria) tampoco puede tener nada que lo impida: o todo, o nada. Lo que se queda sin nada (sus
+    // grupos, si no estan en otro) se va al final
     const { taken, orphans } = await this.links.plan(this.repo, this.kind, id);
     for (const child of taken) {
       const stops = await this.links.count(this.repo, child.kind, child.id);

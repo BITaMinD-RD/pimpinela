@@ -3,8 +3,8 @@
 /** @import { OrganizationsEntry } from './OrganizationsEntry.js' */
 
 /**
- * Lo que dicen de una cosa (un campo, un club, un equipo, una competicion) las fuentes que la conocen: cada proveedor (`footballdata`, `osm`,
- * `aemet`...) con su id y lo que cuenta, o `survey`, lo que has visto y apuntado tu, como llama OSM a lo observado en persona.
+ * Lo que dicen de una cosa (una empresa, un departamento, una sede) las fuentes que la conocen: cada proveedor (`odoo`, `osm`,
+ * `ldap`...) con su id y lo que cuenta, o `survey`, lo que has visto y apuntado tu, como llama OSM a lo observado en persona.
  *
  * La cosa lleva lo suyo arriba (su `name`, lo que corriges a mano) y sus fuentes en `sources`: lo que dijo cada una no se toca, asi que
  * corregir lo de arriba no pierde de donde vino. Una fuente tiene siempre `provider`; `ref`, `name` y lo demas (`lat`, `lon`,
@@ -18,7 +18,7 @@ export class Sources {
 
   /**
    * @param {{sources?: Sources.Source[]}} thing
-   * @returns {Record<string, string | string[]>} El id en cada proveedor que la conoce, como `{footballdata: '373', osm: 'way/123'}`; con mas de
+   * @returns {Record<string, string | string[]>} El id en cada proveedor que la conoce, como `{odoo: '373', osm: 'way/123'}`; con mas de
    *   un id, una lista. Las fuentes sin id (`survey`) no cuentan
    */
   static refsOf(thing) {
@@ -99,7 +99,7 @@ export class Sources {
 
 /**
  * @typedef {object} Sources.Source Lo que dijo de una cosa una fuente
- * @property {string} provider Un proveedor (`footballdata`, `osm`, `aemet`...) o `survey`
+ * @property {string} provider Un proveedor (`odoo`, `osm`, `ldap`...) o `survey`
  * @property {string} [ref] El id de la cosa en ese proveedor; `survey` no tiene
  * @property {string} [name]
  * @property {number} [lat]

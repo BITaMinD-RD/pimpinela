@@ -9,7 +9,7 @@ const ANA = {
   telephone: [{ value: '600 111 222', type: 'work' }, { value: '93 111 22 33', type: 'home' }, { value: '700', type: 'guardia' }, { value: '800' }],
   email: [{ value: 'ana@example.org' }],
   url: [{ value: 'https://example.org/ana', type: 'blog' }],
-  address: { streetAddress: 'Camí 1, 3r', addressLocality: 'Sabadell', postalCode: '08201', addressRegion: 'Barcelona', addressCountry: 'ES' },
+  address: { streetAddress: 'Camí 1, 3r', addressLocality: 'Riverton', postalCode: '08201', addressRegion: 'Northshire', addressCountry: 'ES' },
   lat: 41.5, lon: 2.1,
   additionalProperty: [{ value: true, type: 'contacts.pinned' }, { value: '45', type: 'talla' }, { value: 'Cliente, Vip', type: 'keywords' }],
   color: ['#c62828', '#1565c0'],
@@ -27,7 +27,7 @@ test('card: what the standard has goes in its place, and the rest with the prefi
     emails: { e1: { address: 'ana@example.org' } },
     links: { l1: { uri: 'https://example.org/ana', label: 'blog' } },
     addresses: { a1: {
-      components: [{ kind: 'name', value: 'Camí 1, 3r' }, { kind: 'locality', value: 'Sabadell' }, { kind: 'postcode', value: '08201' }, { kind: 'region', value: 'Barcelona' }],
+      components: [{ kind: 'name', value: 'Camí 1, 3r' }, { kind: 'locality', value: 'Riverton' }, { kind: 'postcode', value: '08201' }, { kind: 'region', value: 'Northshire' }],
       countryCode: 'ES', coordinates: 'geo:41.5,2.1'
     } },
     keywords: { Cliente: true, Vip: true },
@@ -37,8 +37,8 @@ test('card: what the standard has goes in its place, and the rest with the prefi
   });
 });
 
-test('card: a club is an org, a team a group whose family name travels apart, a site a location; several roles and no role are said', () => {
-  assert.deepEqual(codec.card({ id: 'club', roles: ['organization'], name: 'C.D. Pinar' }), { '@type': 'Card', version: '1.0', uid: 'club', kind: 'org', name: { full: 'C.D. Pinar' } });
+test('card: a company is an org, a team a group whose family name travels apart, a site a location; several roles and no role are said', () => {
+  assert.deepEqual(codec.card({ id: 'club', roles: ['organization'], name: 'Cabin Ltd' }), { '@type': 'Card', version: '1.0', uid: 'club', kind: 'org', name: { full: 'Cabin Ltd' } });
   assert.deepEqual(codec.card({ id: 'alevin', roles: ['team'], name: 'Alevín', familyName: 'C' }, { members: ['ana', 'luis'] }), {
     '@type': 'Card', version: '1.0', uid: 'alevin', kind: 'group', name: { full: 'Alevín C' }, 'example.com:familyName': 'C', members: { ana: true, luis: true }
   });
@@ -53,7 +53,7 @@ test('card: a club is an org, a team a group whose family name travels apart, a 
 test('from an entry to a card and back: the same entry, with whatever it carries', () => {
   for (const entry of [
     ANA,
-    { id: 'club', roles: ['organization'], name: 'C.D. Pinar', address: { addressCountry: 'España' } },
+    { id: 'club', roles: ['organization'], name: 'Cabin Ltd', address: { addressCountry: 'España' } },
     { id: 'alevin', roles: ['team'], name: 'Alevín', familyName: 'C' },
     { id: 'sin-nombre', roles: ['team'], familyName: 'B', duration: 60 },
     { id: 'campo', roles: ['site'], name: 'Campo', lat: 41.5, lon: -2.1, siteIds: ['a'], anything: { deep: [1, 2] } },

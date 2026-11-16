@@ -17,7 +17,7 @@ import { OrganizationsEntry } from './OrganizationsEntry.js';
  * Una condicion nueva es una linea mas. Un adaptador que conteste una en su motor (una consulta de SQL, un filtro de LDAP) la quita de lo que se mira en memoria.
  */
 
-/** El `kind` de JSContact (RFC 9553, 2.1.4) de cada rol: un club es una organizacion y un equipo, un grupo */
+/** El `kind` de JSContact (RFC 9553, 2.1.4) de cada rol: una empresa es una organizacion y un departamento, un grupo */
 export const KIND_OF_ROLE = /** @type {Record<string, string>} */ ({ person: 'individual', organization: 'org', team: 'group', site: 'location', user: 'individual' });
 
 /** @param {any} entry @param {string} list @returns {unknown[]} Lo que dice una de sus listas (`telephone`, `email`...), con su etiqueta */

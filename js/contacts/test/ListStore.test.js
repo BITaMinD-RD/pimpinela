@@ -8,9 +8,9 @@ import { ENTRY_CONDITIONS, MEMBERSHIP_CONDITIONS, ENTRY_SORTS, MEMBERSHIP_SORTS 
 import { Journal } from '../Journal.js';
 
 const ENTRIES = [
-  { id: 'club', roles: ['organization'], name: 'C.D. Pinar', telephone: [{ value: '600 111 222', type: 'oficina' }], sources: [{ provider: 'odoo', ref: '373' }] },
+  { id: 'club', roles: ['organization'], name: 'Cabin Ltd', telephone: [{ value: '600 111 222', type: 'oficina' }], sources: [{ provider: 'odoo', ref: '373' }] },
   { id: 'alevin', roles: ['team'], name: 'Alevín', familyName: 'C' },
-  { id: 'campo', roles: ['site'], name: 'Campo del Pinar', lat: 41.5, lon: 2.1, address: { addressLocality: 'Sabadell', postalCode: '08201' } },
+  { id: 'campo', roles: ['site'], name: 'Campo del Pinar', lat: 41.5, lon: 2.1, address: { addressLocality: 'Riverton', postalCode: '08201' } },
   { id: 'ana', roles: ['person', 'site'], name: 'Ana', familyName: 'Peña', email: [{ value: 'ana@example.org', type: 'work' }], lat: 41.6, lon: 2.1, sources: [{ provider: 'odoo', ref: '9' }, { provider: 'survey' }] }
 ];
 const store = (items = ENTRIES, options = {}) => new ListStore({ list: ListStore.memory(items), conditions: ENTRY_CONDITIONS, sorts: ENTRY_SORTS, journal: new Journal({ token: 't' }), ...options });
@@ -20,13 +20,13 @@ test('get: by id in the order asked, whole or only some properties, and what is 
   const s = store();
   const { state, list, notFound } = await s.get({ ids: ['ana', 'nadie', 'club'], properties: ['name', 'lat'] });
   assert.equal(state, 't:0');
-  assert.deepEqual(list, [{ id: 'ana', name: 'Ana', lat: 41.6 }, { id: 'club', name: 'C.D. Pinar' }]);
+  assert.deepEqual(list, [{ id: 'ana', name: 'Ana', lat: 41.6 }, { id: 'club', name: 'Cabin Ltd' }]);
   assert.deepEqual(notFound, ['nadie']);
   assert.deepEqual((await s.get()).list, ENTRIES);
 
   // what it gives is a copy
   (await s.get({ ids: ['club'] })).list[0].name = 'otro';
-  assert.equal((await s.get({ ids: ['club'] })).list[0].name, 'C.D. Pinar');
+  assert.equal((await s.get({ ids: ['club'] })).list[0].name, 'Cabin Ltd');
 });
 
 test('query: conditions of one filter all have to hold, and AND, OR and NOT join them; the ids, as stored', async () => {
@@ -44,14 +44,14 @@ test('query: conditions of one filter all have to hold, and AND, OR and NOT join
 test('query: the conditions of JMAP for Contacts mean the same here, without case or accents and with every word', async () => {
   const s = store();
   const ids = async filter => (await s.query({ filter })).ids;
-  // a club is an organization and a team is a group
+  // a company is an organization and a team is a group
   assert.deepEqual(await ids({ kind: 'org' }), ['club']);
   assert.deepEqual(await ids({ kind: 'group' }), ['alevin']);
   assert.deepEqual(await ids({ kind: 'individual' }), ['ana']);
   assert.deepEqual(await ids({ kind: 'location' }), ['campo', 'ana']);
   assert.deepEqual(await ids({ name: 'PENA ana' }), ['ana']);
   assert.deepEqual(await ids({ name: 'ana pinar' }), []);
-  assert.deepEqual(await ids({ text: 'sabadell' }), ['campo']);
+  assert.deepEqual(await ids({ text: 'riverton' }), ['campo']);
   assert.deepEqual(await ids({ text: '600' }), ['club']);
   assert.deepEqual(await ids({ email: 'example.org' }), ['ana']);
   assert.deepEqual(await ids({ phone: 'oficina' }), ['club'], 'the label counts too');
@@ -100,7 +100,7 @@ test('set: creates with its own id or the one given, changes field by field and 
   const r = await s.set({
     create: { a: { roles: ['person'], name: 'Luis' }, b: { id: 'club', name: 'repetido' }, c: { id: 'bea', name: 'Bea' } },
     update: {
-      ana: { familyName: null, 'email/0/value': 'ana@pinar.example', 'address': { addressLocality: 'Terrassa' } },
+      ana: { familyName: null, 'email/0/value': 'ana@pinar.example', 'address': { addressLocality: 'Hilltown' } },
       campo: { 'address/postalCode': '08202', 'address/streetAddress': 'Camí 1' },
       nadie: { name: 'x' },
       club: { 'telephone/3/value': '1' },
@@ -121,8 +121,8 @@ test('set: creates with its own id or the one given, changes field by field and 
 
   const { list } = await s.get({ ids: ['ana', 'campo', 'club', r.created.a.id] });
   const { familyName, ...ana } = ENTRIES[3];
-  assert.deepEqual(list[0], { ...ana, email: [{ value: 'ana@pinar.example', type: 'work' }], address: { addressLocality: 'Terrassa' } });
-  assert.deepEqual(list[1].address, { addressLocality: 'Sabadell', postalCode: '08202', streetAddress: 'Camí 1' });
+  assert.deepEqual(list[0], { ...ana, email: [{ value: 'ana@pinar.example', type: 'work' }], address: { addressLocality: 'Hilltown' } });
+  assert.deepEqual(list[1].address, { addressLocality: 'Riverton', postalCode: '08202', streetAddress: 'Camí 1' });
   assert.deepEqual(list[2], ENTRIES[0], 'the one whose patch was wrong is as it was');
   assert.deepEqual(list[3], { id: r.created.a.id, roles: ['person'], name: 'Luis' });
   assert.deepEqual((await s.query()).ids, ['club', 'campo', 'ana', r.created.a.id, 'bea']);
@@ -131,9 +131,9 @@ test('set: creates with its own id or the one given, changes field by field and 
 test('set: only if the list is still in that state; and a check says which properties are wrong', async () => {
   const s = store(ENTRIES, { check: object => (object.name ? [] : ['name']) });
   const { state } = await s.get({ ids: [] });
-  await s.set({ update: { club: { name: 'C.D. Pinar 2' } } });
+  await s.set({ update: { club: { name: 'Cabin Ltd 2' } } });
   await assert.rejects(s.set({ ifInState: state, update: { club: { name: 'tarde' } } }), fails('stateMismatch'));
-  assert.equal((await s.get({ ids: ['club'] })).list[0].name, 'C.D. Pinar 2');
+  assert.equal((await s.get({ ids: ['club'] })).list[0].name, 'Cabin Ltd 2');
 
   const r = await s.set({ ifInState: s.state, create: { x: { roles: ['site'] } }, update: { ana: { name: null } } });
   assert.deepEqual(r.notCreated.x, { type: 'invalidProperties', properties: ['name'] });
@@ -212,8 +212,8 @@ test('Patch: paths into objects and into an item of a list that is there; null r
 });
 
 test('Filter.hasText: every word, in any order, without case or accents', () => {
-  assert.equal(Filter.hasText(['C.D. Peña', undefined, 7, { x: 'no' }], 'pena 7'), true);
-  assert.equal(Filter.hasText(['C.D. Peña'], 'peña club'), false);
+  assert.equal(Filter.hasText(['Cabin Peña', undefined, 7, { x: 'no' }], 'pena 7'), true);
+  assert.equal(Filter.hasText(['Cabin Peña'], 'peña club'), false);
   assert.equal(Filter.hasText(['algo'], ''), true);
 });
 
@@ -232,6 +232,6 @@ test('MasterStore and ViewStore: any repository that reads and writes whole mast
   assert.deepEqual((await sites.get({ ids: ['club', 'campo'] })).notFound, ['club']);
   const r = await sites.set({ update: { club: { name: 'no' }, campo: { name: 'Campo 2' } } });
   assert.deepEqual([Object.keys(r.updated), r.notUpdated.club.type], [['campo'], 'notFound']);
-  assert.equal(entries.find(e => e.id === 'club').name, 'C.D. Pinar');
+  assert.equal(entries.find(e => e.id === 'club').name, 'Cabin Ltd');
   assert.equal(entries.find(e => e.id === 'campo').name, 'Campo 2');
 });

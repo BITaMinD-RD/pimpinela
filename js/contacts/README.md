@@ -1,14 +1,14 @@
 # contacts
 
 Who and where, with no DOM and no network, and with no football in it: an organization, the teams that belong to it and the sites where
-it works. A club with its teams and grounds fits, and so does a company with its departments and branches.
+it works. A company with its departments and branches fits, and so does an association with its working groups and premises.
 Every entity has its own id, is referenced by it, and carries in `sources` what each provider said about it.
 
 It imports nothing from outside the lib.
 
 | class | what it is | for example |
 |---|---|---|
-| `Sources` | what each provider (`footballdata`, `osm`...) or `survey` said about something: its id and what it tells. Functions over anything with `sources` | |
+| `Sources` | what each provider (`odoo`, `osm`...) or `survey` said about something: its id and what it tells. Functions over anything with `sources` | |
 | `OrganizationsEntry` | any entry, always the same object: a person, an organization, a team, a site or several at once, as its `roles` say. With `lat` and `lon` it works with anything that measures distances. Its colors (`color`, as in schema.org) are a list of `#rrggbb`, the main one first (`colorOf`, `setColor`) | a club, a driver, a pitch, a department |
 | `Membership` | that something belongs to something else, with a role: a person in a team, a team in its organization. Fields as in schema.org; the role is free text. Stored once, from the member to its group; both directions are read from there | a coach, a manager |
 
@@ -50,7 +50,7 @@ await entries.changes({ sinceState });                                    // { c
   sites does not see the rest and cannot touch it.
 - **`MasterStore.of(repo, kind)`** is the store of a master of a repository that reads and writes them whole (`getMaster`, `updateMaster`): what its `storeOf`
   gives when it has nothing better, so any repository of the editors, a test one too, can be asked with one line.
-- **The editors' repository** (`MasterEditor.Repo`) has `storeOf(kind)`: the editors here and in `lib/leagues` ask through it where they looked for one thing
+- **The editors' repository** (`MasterEditor.Repo`) has `storeOf(kind)`: the editors ask through it where they looked for one thing
   (whether an id exists, the members of a group); what works on a whole master (merging, repairing references, lists for the screen) still reads it whole.
 - Not yet: `queryChanges` and permissions.
 
@@ -65,7 +65,7 @@ codec.card(entry, { members });      // { '@type': 'Card', uid, kind, name, phon
 codec.entry(card);                   // the entry; JSContact.membersOf(card) gives the members of a group
 ```
 
-- **In its place**: the id is the `uid`; the roles give the `kind` (a person is `individual`, a club `org`, a team `group`, a site `location`); name and family name
+- **In its place**: the id is the `uid`; the roles give the `kind` (a person is `individual`, a company `org`, a team `group`, a site `location`); name and family name
   of a person are its `given` and `surname`, and of anything else its `full` name; `telephone`, `email` and `url` are `phones`, `emails` and `links`, the first one
   preferred, with the type `work` or `home` as a context and any other as its label; the address and `lat`/`lon` are one address with its coordinates; the
   keywords, `keywords`.
@@ -77,4 +77,4 @@ codec.entry(card);                   // the entry; JSContact.membersOf(card) giv
 - Memberships are not in the card: they are another type. Only the members of a group, which JSContact does carry, are given and read apart.
 - Keywords come back as one row (`Cliente, Vip`) after the other free data.
 
-Tests: `npm test` in this folder for these; the ones of the other classes are still in `engine/test/` (`Sources.test.js`), because they load the whole project.
+Tests: `npm test` in this folder for these; `Sources` has its own test too.

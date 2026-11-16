@@ -8,10 +8,10 @@ import { StoreWrite } from './StoreWrite.js';
  * Una entrada: una persona, una organizacion, un equipo, una sede o varias cosas a la vez. Es siempre el mismo objeto, y lo que es lo dicen sus `roles`. Lleva
  * su id, su nombre, sus datos y lo que dijo de ella cada proveedor que la conoce, con su id: eso esta en `sources` (ver `Sources`) y no se toca nunca.
  *
- * `name` y `familyName` van como en una persona: `Alevín` + `C`. Un equipo sin nombre se llama como su organizacion mas su apellido, asi que arreglar esta arregla
+ * `name` y `familyName` van como en una persona: `Soporte` + `N2`. Un equipo sin nombre se llama como su organizacion mas su apellido, asi que arreglar esta arregla
  * de golpe todos sus equipos. Donde esta alguien es una pertenencia (`Membership`): `parentOrganization` solo la resuelve en memoria. Con `lat` y `lon` cumple el
  * contrato de un lugar (`Place.Contract`, de lib/geo) sin depender de nada mas. Sus colores (`color`, como en schema.org) son una lista de `#rrggbb` y el primero es
- * el principal: los del Barça, azul y grana; un equipo sin los suyos lleva los de su club.
+ * el principal: los de una marca, azul y rojo; un equipo sin los suyos lleva los de su organizacion.
  *
  * @implements {Place.Contract}
  */
@@ -21,7 +21,7 @@ export class OrganizationsEntry {
 
   /**
    * Lo que es una lista en una entrada, de `{value, type}`: el primero es el principal. `additionalProperty` son datos libres, campo = valor: `type` es el campo, que se puede
-   * repetir para dar varios valores. Las etiquetas son uno de esos: `keywords`, separadas por comas. Una jerarquia va en el nombre del campo con puntos (`calendar.before`) y en una etiqueta con `/`.
+   * repetir para dar varios valores. Las etiquetas son uno de esos: `keywords`, separadas por comas. Una jerarquia va en el nombre del campo con puntos (`app.before`) y en una etiqueta con `/`.
    */
   static LISTS = /** @type {const} */ (['telephone', 'email', 'url', 'additionalProperty']);
 
@@ -31,7 +31,7 @@ export class OrganizationsEntry {
     '#00838f', '#827717', '#ad1400', '#4527a0', '#00695c'
   ];
 
-  /** @param {{color?: string[]}} holder Cualquiera que lleve colores: una entrada o una competicion @returns {string | undefined} Su color principal */
+  /** @param {{color?: string[]}} holder Cualquiera que lleve colores: una entrada o una clase de quien use la libreria @returns {string | undefined} Su color principal */
   static colorOf(holder) {
     return holder.color?.[0];
   }
@@ -60,7 +60,7 @@ export class OrganizationsEntry {
     return value === undefined ? undefined : value === true;
   }
 
-  /** @param {{type?: string}} item Un dato libre @returns {boolean} Si es de una aplicacion: su campo lleva punto (`calendar.before`), y no se escribe a mano */
+  /** @param {{type?: string}} item Un dato libre @returns {boolean} Si es de una aplicacion: su campo lleva punto (`app.before`), y no se escribe a mano */
   static isExtension({ type }) {
     return Boolean(type?.includes('.'));
   }
@@ -131,7 +131,7 @@ export class OrganizationsEntry {
     return entry;
   }
 
-  /** Las clases que juntan a varias: quien compite es un equipo o una persona */
+  /** Las clases que juntan a varias: la clase `competitors` junta equipos y personas */
   static GROUPS = /** @type {Record<string, string[]>} */ ({ competitors: ['team', 'person'] });
 
   /** Como se llama una entrada de los roles de quien use la libreria (`addKind`)
@@ -139,7 +139,7 @@ export class OrganizationsEntry {
   static #namers = {};
 
   /**
-   * Una clase mas, de quien use la libreria: sus entradas van en la misma coleccion, con su rol (las competiciones de `lib/leagues`).
+   * Una clase mas, de quien use la libreria: sus entradas van en la misma coleccion, con su rol.
    *
    * @param {string} kind La clase, en plural
    * @param {string} role El rol que la hace
@@ -251,7 +251,7 @@ export class OrganizationsEntry {
 
   /**
    * @param {{name?: string, familyName?: string}} entry
-   * @returns {string} Nombre y apellido: `Ana Gil`, `Alevín C`, `Tomates SA`
+   * @returns {string} Nombre y apellido: `Ana Gil`, `Soporte N2`, `Tomates SA`
    */
   static fullName({ name, familyName }) {
     return [name, familyName].filter(Boolean).join(' ');
@@ -268,7 +268,7 @@ export class OrganizationsEntry {
   }
 
   /**
-   * Como se llama visto desde fuera de su padre: el padre y lo que lo distingue. Un equipo con apellido es `CE Pinar C`; uno sin el, `Tomates SA Ventas`.
+   * Como se llama visto desde fuera de su padre: el padre y lo que lo distingue. Un equipo con apellido es `Tomates SA Soporte N2`; uno sin el, `Tomates SA Ventas`.
    *
    * @param {{name?: string, familyName?: string}} entry
    * @param {string} [parent] El nombre de su padre
@@ -348,7 +348,7 @@ export class OrganizationsEntry {
   /** @type {string[]} */
   siteIds;
 
-  /** Donde esta, ya resuelto: su organizacion o su equipo de esta temporada */
+  /** Donde esta, ya resuelto: su organizacion o su equipo de ahora */
   /** @type {OrganizationsEntry | undefined} */
   parentOrganization;
 
@@ -365,7 +365,7 @@ export class OrganizationsEntry {
     this.parentOrganization = parentOrganization;
   }
 
-  /** @returns {Record<string, string | string[]>} Su id en cada proveedor que la conoce: `{footballdata: '81'}` */
+  /** @returns {Record<string, string | string[]>} Su id en cada proveedor que la conoce: `{odoo: '81'}` */
   get refs() {
     return Sources.refsOf(this);
   }
@@ -395,7 +395,7 @@ export class OrganizationsEntry {
     return this.siteId ?? this.parentOrganization?.mainSiteId;
   }
 
-  /** @returns {OrganizationsEntry | undefined} Lo mas alto de lo que cuelga: de un piloto, `McLaren`, no `McLaren F1 2026` */
+  /** @returns {OrganizationsEntry | undefined} Lo mas alto de lo que cuelga: de un empleado, `Tomates SA`, no `Tomates SA Ventas` */
   get topOrganization() {
     return this.parentOrganization?.topOrganization ?? this.parentOrganization;
   }

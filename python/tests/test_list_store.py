@@ -92,7 +92,7 @@ class SetTest(unittest.TestCase):
 
     def test_update_is_a_patch_where_null_removes(self):
         store = entries()
-        answer = store.set({"update": {"club": {"lat": None, "name": "Club 2"}, "ana": {"address": {"city": "Lugo"}}}})
+        answer = store.set({"update": {"club": {"lat": None, "name": "Club 2"}, "ana": {"address": {"city": "Hilltown"}}}})
         self.assertEqual({"club": None, "ana": None}, answer["updated"])
         self.assertEqual({"id": "club", "roles": ["organization"], "name": "Club 2", "lon": 2}, store.get({"ids": ["club"]})["list"][0])
         store.set({"update": {"ana": {"address/city": "Vigo"}}})
