@@ -116,6 +116,7 @@ test('groupsOf names the groups of an entry, the main one first', () => {
   const entries = [{ id: 'g1', name: 'Club 1' }, { id: 'g2', name: 'Club 2' }, { id: 'g3', name: 'Cup' }];
   const memberships = [{ id: '1', member: 't', memberOf: 'g2', pref: 2 }, { id: '2', member: 't', memberOf: 'g1', pref: 1 }];
   assert.deepEqual(Duplicates.groupsOf('t', entries, memberships), ['Club 1', 'Club 2']);
+  assert.deepEqual(Duplicates.groupsOf('t', entries, memberships, g => g.id), ['g1', 'g2']);
 });
 
 test('mergeAll through EntryEditor: memberships are re-pointed and no row is left twice', async () => {

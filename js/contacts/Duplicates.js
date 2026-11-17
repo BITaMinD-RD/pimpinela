@@ -137,12 +137,13 @@ export class Duplicates {
    * @param {string} id
    * @param {any[]} entries Donde estan los grupos (todas las entradas)
    * @param {any[]} memberships
+   * @param {(group: any) => string} [nameOf] Como se llama cada grupo; por defecto, `OrganizationsEntry.nameOf`
    * @returns {string[]} Sus nombres
    */
-  static groupsOf(id, entries, memberships) {
+  static groupsOf(id, entries, memberships, nameOf = group => OrganizationsEntry.nameOf(group)) {
     const byId = new Map(entries.map(e => [e.id, e]));
     return Membership.inMember(memberships, id).filter(m => !Membership.isLoose(m)).map(m => byId.get(m.memberOf)).filter(Boolean)
-      .map(group => OrganizationsEntry.nameOf(group)).filter(Boolean);
+      .map(nameOf).filter(Boolean);
   }
 
   /**
