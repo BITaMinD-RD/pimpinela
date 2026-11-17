@@ -12,6 +12,8 @@ Tiene tres piezas:
 Alrededor hay plugins que cumplen el contrato: unos **guardan** (ficheros, SQLite), otros **traducen** de otro sistema (LDAP,
 despues CardDAV, Odoo, 365) y otros **traen** datos de fuera. Una aplicacion habla con el almacen y no sabe cual hay debajo.
 
+El modelo completo (datos, contrato, editores, reparto de responsabilidades y lo que falta) esta explicado, en ingles, en [`spec/MODEL.md`](spec/MODEL.md).
+
 ## Los modulos
 
 | carpeta | que es | lenguaje |

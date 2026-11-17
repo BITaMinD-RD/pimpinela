@@ -1,0 +1,608 @@
+# Rosetta: the model
+
+This document describes how Rosetta is built as of the current code: what it is, the data model, the store contract, the
+editors that work without a UI, and who is responsible for what. It is written from the code in `js/contacts/` and
+`python/rosetta/`, and cites the file for each claim. It is the single source for the model: [`ROSETTA.md`](ROSETTA.md) is the
+design note that led to it (comparison with JMAP and JSContact, decisions), [`WIRE.md`](WIRE.md) is the HTTP envelope and
+[`compliance/README.md`](compliance/README.md) explains how the compliance cases are read. Where they differ, the code wins.
+
+The last section (9), **Not done**, lists open design points, not features.
+
+## 1. What Rosetta is, and what it is not
+
+Rosetta is three small things plus adapters:
+
+1. **A contract**: the four JMAP verbs (`get`, `query`, `set`, `changes`, RFC 8620) with their arguments, answers and errors,
+   applied to two collections (entries and memberships). Implemented by `ListStore.js` (JavaScript) and `list_store.py` (Python).
+2. **An exchange model**: how those verbs travel over HTTP (`Wire.js`, `rosetta/wire.py`, described in `WIRE.md`) and how an entry
+   becomes a JSContact card and back (`JSContact.js`).
+3. **Compliance cases**: `spec/compliance/cases.json`, 95 cases as data (question, expected answer). Any store in any language
+   complies with the contract if a reader of that file passes it all. The JavaScript reader is `js/contacts/compliance/Compliance.js`.
+
+Around the contract there are adapters of three kinds: those that **store** (in-memory list, files, SQLite), those that
+**translate** another system (LDAP today; CardDAV, Graph and Odoo are only designed), and those that **bring** data from
+outside (a syncer that reads a provider and writes through the contract).
+
+What it is for: a **local store for small applications** and a **bridge between systems**. The entries of several systems are
+kept in one model, each remembering where it came from (`Sources`), so that a syncer can reconcile them without duplicating.
+
+What it is not:
+
+- **It does not serve outward.** There is no daemon and no public API. `Wire.handle` is a pure function over already-parsed JSON;
+  the HTTP server, the route, the authentication and the capability name belong to the application (`WIRE.md`, "What the
+  application provides").
+- **It does not own passwords.** A password is never in an entry, a patch, a log or a state. It crosses only through a password
+  port (`passwords.check(user_id, password)`) towards whoever verifies it: the LDAP bind or the application's login. See
+  `python/rosetta/identify.py` and `python/rosetta/ldap/passwords.py`.
+- **It does not decide what a group may do.** Who is in which group is Rosetta's; what each group may do is the application's.
+- **It is not a UI.** The editors have no screen.
+
+```mermaid
+flowchart TB
+    app[Application: UI, when and where to sync, providers]
+    editors[Editors without UI: EntryEditor, MembershipEditor, MasterEditor, Duplicates]
+    contract[Contract: get query set changes]
+    stores[Store adapters: ListStore, MasterStore, ViewStore, WireStore, SqlStore, LDAP]
+    storage[(Files, SQLite, memory, a remote server, a directory)]
+
+    app --> editors
+    app --> contract
+    editors --> contract
+    contract --- stores
+    stores --> storage
+```
+
+## 2. The data model
+
+### 2.1 Entries: one collection, several roles
+
+There is **one collection of entries**. An entry is always the same kind of object; what it is comes from its `roles` list, and
+it may have several at once (a company that is also a site). `OrganizationsEntry.js` holds the definitions.
+
+| class (plural) | role | notes |
+|---|---|---|
+| `persons` | `person` | |
+| `organizations` | `organization` | permanent by default (see 5.1) |
+| `teams` | `team` | a unit of an organization; may be unnamed and take its organization's name plus its own `familyName` |
+| `sites` | `site` | needs `name` and `lat` (`EntryEditor.RULES`) |
+| `users` | `user` | always also `person`; carries `userName` and `active` (SCIM names, RFC 7643) |
+
+`OrganizationsEntry.ROLES` maps class to role. A **class is a part of the collection**: the entries that have any of the roles
+of that class (`OrganizationsEntry.filterOf(kind)` is an `OR` of `{role}` conditions). Writing a class goes through
+`OrganizationsEntry.withKind`/`changeKind`: new entries receive the role, and an entry that leaves a class only loses that
+role; it disappears when it has none left.
+
+Applications add their own:
+
+- `OrganizationsEntry.addKind(kind, role, {nameOf})` adds a class with its role (the library ships none beyond the table above).
+- `OrganizationsEntry.addGroup(kind, roles)` adds a class that joins several roles; new entries take the first one. The library
+  registers no group.
+- `Membership.addLooseRole(role)` and `EntryEditor.addRole(role, {texts, apply})` plug in role-specific rules.
+- `OrganizationsEntry.ROLE_FIELDS` lists fields that only exist with a role (`user`: `userName`, `active`); an entry that loses
+  the role loses those fields.
+
+An entry carries: `id`, `roles`, `name`, `familyName`, `telephone`, `email`, `url` (lists of `{value, type}`, the first is the
+main one), `address` (schema.org parts), `lat`/`lon`, `color` (list of `#rrggbb`), `sources`, and `additionalProperty`.
+
+`additionalProperty` is a list of `{value, type}` where `type` is the field name. A field name **with a dot** is an extension of
+an application (`OrganizationsEntry.isExtension`): the forms do not show it, the editors keep it when the user edits the lists
+(`applyLists`), and `EntryEditor.merge` keeps the survivor's value. Inside the library the only such field is
+`contacts.pinned` (`OrganizationsEntry.PINNED`, the pin, see 5.1) and `jscontact.extra` (`JSContact.EXTRA`). The `calendar.*`
+properties used by the calendar application are **not in this repository**: they are one more application extension of this
+kind and Rosetta only guarantees that they are preserved.
+
+`name`, `notes`, `image`, `taxID` and the lists are the common fields; `keywords` is an `additionalProperty` whose value is a comma
+separated list (`OrganizationsEntry.keywordsOf`).
+
+```mermaid
+classDiagram
+    class Entry {
+        id
+        roles
+        name
+        familyName
+        telephone
+        email
+        url
+        address
+        lat
+        lon
+        color
+        sources
+        additionalProperty
+    }
+    class Person
+    class Organization
+    class Team
+    class Site
+    class User {
+        userName
+        active
+    }
+    class Membership {
+        id
+        member
+        memberOf
+        roleName
+        position
+        pref
+    }
+    class Source {
+        provider
+        ref
+        name
+        fetched
+    }
+    class AdditionalProperty {
+        type
+        value
+    }
+
+    Entry <|-- Person : role person
+    Entry <|-- Organization : role organization
+    Entry <|-- Team : role team
+    Entry <|-- Site : role site
+    Person <|-- User : role user
+    Entry "1" *-- "0..*" Source : sources
+    Entry "1" *-- "0..*" AdditionalProperty : extensions with a dot
+    Membership "*" --> "1" Entry : member
+    Membership "*" --> "1" Entry : memberOf
+```
+
+The subclasses in the diagram are not classes in the store: they are roles of the same stored object. An entry may be a Person
+and a Site at once.
+
+### 2.2 Membership
+
+A `Membership` (`Membership.js`) says that an entry is in another one, with a role. It is a **separate collection**, not a field
+of the entry. Field names follow schema.org (`member`, `memberOf`, `roleName`, `position`).
+
+- It is stored once, from the member to its group; both directions are read from that one record. Anyone with two roles in the
+  same place has two memberships.
+- `roleName` is free text chosen by the application. Rosetta knows no domain vocabulary.
+- Two orders, two fields. The groups of a member are ordered by `pref` (1 is the main one, as in vCard and JSContact:
+  `Membership.inMember`, `groupByMember`). The members of a group are ordered by `position` (`inGroup`, `nextPosition`,
+  `reordered`). Records without the field go after those that have it, in list order.
+- **Loose roles** (`Membership.addLooseRole`) say what something takes part in, not where it is (a company in a consortium). A loose
+  membership does not count for the member's main group, nor for the "only one place" rule, nor for `memberDeep`/`memberOfDeep`.
+  The compliance file declares them in `looseRoles`.
+- Groups are hierarchical. The contract asks the whole chain in one query: `memberDeep: id` (all memberships of `id` and of every
+  group it is in, going up) and `memberOfDeep: id` (all that enter `id` and everything hanging below it). They are conditions over
+  the whole list (`Filter.Whole`); the walk is `Membership.reach`; a cycle does not repeat and `MembershipEditor` refuses to close one.
+
+### 2.3 Sources
+
+`Sources.js`. What each provider said about an entry, with its id there: `sources: [{provider, ref, name, lat, lon, address,
+photo, fetched}]`. `provider` is always present (`odoo`, `osm`, `ldap`, or `survey`, what a person typed by hand); `ref` is the id
+in that provider and may be absent (`survey` has none).
+
+- **Several sources per entry.** Two providers know the same thing: two sources. One provider may give two ids to the same thing
+  (duplicates already merged): two sources with the same `provider`.
+- What a source said is never edited. The entry carries what the person corrected on top (`name`...), and the original stays
+  in `sources`, so correcting loses nothing.
+- `Sources.refsOf` gives `{odoo: '373'}`; the condition `source` finds "the entry whose id in Odoo is 373", the query a syncer uses
+  most and which JMAP does not have.
+- `Sources.join` and `Sources.add` merge without repeating the same provider and ref.
+
+The entry's own `id` plays the role of JSContact's `uid`; the id each system gives it is a source. Adapters are providers.
+
+### 2.4 Relation to JSContact and vCard
+
+JSContact (RFC 9553) is the **exchange format**, not the storage format. `JSContact.js` translates an entry to a card and back
+without loss in either direction:
+
+- Entry to card to entry gives the same entry. What the card cannot say (several roles, a group's `familyName`, `color`,
+  `sources`, free data) travels with the owner's vendor prefix (`vendor`, a domain of the application: `example.com:sources`),
+  which is how JSContact carries custom data; a reader that does not understand it must keep it.
+- Card to entry to card gives the same card. What the entry cannot say (a job title, a second address, a creation date) stays in
+  the entry as a free datum `jscontact.extra`.
+- `kind` comes from the role: `person` and `user` are `individual`, `organization` is `org`, `team` is `group`, `site` is
+  `location` (`KIND_OF_ROLE` in `Conditions.js`). JSContact allows one kind; the entry allows several roles.
+- Memberships are not in the card: they are another type. Only the `members` of a group (which JSContact has) are given and read
+  separately.
+- vCard goes through JSContact (RFC 9555). The vCard and map plugins are not in this repository yet.
+
+The vendor prefix is given to `JSContact` at construction and no default is set (see section 8).
+
+## 3. The store contract
+
+### 3.1 The four verbs
+
+Every store answers `get`, `query`, `set` and `changes` with the arguments, answers and errors of RFC 8620. The reference
+implementation is `ListStore.js`; this is what it does, which is the contract the compliance cases check.
+
+| verb | arguments | answer |
+|---|---|---|
+| `get` | `ids`, `properties` (both optional: all, whole) | `state`, `list`, `notFound` |
+| `query` | `filter`, `sort`, `position`, `anchor`, `anchorOffset`, `limit`, `calculateTotal` | `queryState`, `canCalculateChanges` (always `false`), `position`, `ids`, `total?` |
+| `set` | `ifInState`, `create`, `update`, `destroy` | `oldState`, `newState`, `created`, `updated`, `destroyed`, `notCreated`, `notUpdated`, `notDestroyed` |
+| `changes` | `sinceState`, `maxChanges` | `oldState`, `newState`, `hasMoreChanges`, `created`, `updated`, `destroyed` |
+
+Rules worth knowing:
+
+- `query` returns only ids; the objects come from `get`. `StoreQuery.list` does both (it uses only `query` and `get`, so it works
+  with any adapter); `StoreQuery.all`, `ids` and `one` are the other helpers.
+- What can be filtered (`conditions`) and sorted (`sorts`) is **data**, tables in `Conditions.js` (`ENTRY_CONDITIONS`,
+  `MEMBERSHIP_CONDITIONS`, `ENTRY_SORTS`, `MEMBERSHIP_SORTS`). Conditions that exist in JMAP for Contacts have the same name (`uid`,
+  `kind`, `text`, `name`, `email`, `phone`, `address`); Rosetta adds `role`, `source`, `userName`, `active`, `located`, `near`,
+  `member`, `memberOf`, `memberDeep`, `memberOfDeep`. An unknown condition is `unsupportedFilter`; an unknown sort, `unsupportedSort`.
+  Combine with `AND`, `OR`, `NOT`.
+- `set` has **no multi-object transaction**, as in JMAP: each object enters or not by itself. A failed object comes back in
+  `notCreated`, `notUpdated` or `notDestroyed` with a `type` (`invalidProperties`, `notFound`, `invalidPatch`, `willDestroy`...)
+  and the others go on. `update` is a patch by field (`Patch.js`, keys are paths with `/`, `null` removes). An id both in `update`
+  and `destroy`: the change is refused (`willDestroy`) and the delete happens.
+- `create` may carry an `id`. A store *may* respect it (`ListStore` does); a store whose ids come from its engine (Odoo, LDAP)
+  may ignore or refuse it. The caller always uses the id that comes back in `created`. Cases that need it are marked
+  `optional: clientId`. This is a deliberate difference from RFC 8620.
+- `changes` is limited: `queryChanges` is not implemented, and a `sinceState` the store has not seen answers
+  `cannotCalculateChanges` (the client reads everything again, as JMAP says).
+
+### 3.2 State
+
+This changed recently: **the state is a fingerprint of what is stored**, not a counter of what an instance has seen happen.
+
+- `Journal.fingerprint(list)` hashes the JSON of the whole list (53 bits, plus the length) into a short string. Two instances, or
+  two tabs, that read the same list compute the same state, and any change changes it.
+- The state belongs to the **whole list**, not to each object. `ifInState` fails (`stateMismatch`) if anything in the list changed.
+- Every answer carries the state of the list that was **read to answer it** (`get` gives `state`, `query` gives `queryState`).
+  `getState()` asks for it directly.
+- `set` compares `ifInState` against the list as it really is **at write time**, inside the list's single `update` turn, not
+  against what was read earlier.
+- A list may offer a cheap `stamp` (a version stored with the data, a file date). While the stamp is unchanged, `ListStore` reuses
+  the last read and its state instead of reading the whole list on each question. If someone writes between the stamp and the read,
+  the list is newer than its stamp and the next call reads again: the error is always on the safe side.
+- `changes` is answered by a `Journal`, which belongs to the **list**, not to who asks: several stores over the same list share one.
+  It records which ids were created, updated or destroyed, and for each state it has seen (`observe`) where its log stood. If the
+  state moved and nothing was recorded in between, someone wrote without telling (another tab, a store without a feed): nothing is
+  known about the older states and `changes` says `cannotCalculateChanges`. A `Journal` created with `told: {feed, collection}`
+  listens to a `ChangeFeed` and learns by itself what changes, whoever writes. It lives in memory.
+- The Python side has not followed: `rosetta/journal.py` still builds the state as `token:length-of-log` (a counter, `state(log)`),
+  and the examples in `WIRE.md` use that shape (`2e46d73b:0`). A state is an opaque string for the client, so the wire is
+  unaffected, but the two stores do not give equal states for equal data. See section 9.
+
+### 3.3 The write with `ifInState`
+
+All the editors write through `StoreWrite.change(store, change)` (`StoreWrite.js`), the only place with the retry loop:
+
+1. `get()` the list and its state.
+2. Let `change` produce the list it wants.
+3. `StoreWrite.diff` computes the difference: `create`, `update` (a patch by field, from `patchOf`) and `destroy`. The order of the
+   list cannot be set by a `set`; new items go last.
+4. `set` with `ifInState` equal to the state read in step 1.
+5. If the answer is `stateMismatch`, read again and start over (`StoreWrite.TRIES`, 5). If an object did not enter
+   (`notCreated`, `notUpdated`, `notDestroyed`), `StoreWrite.check` throws. If the list never stops changing, it throws.
+
+```mermaid
+sequenceDiagram
+    participant Ed as Editor
+    participant SW as StoreWrite
+    participant St as Store
+    participant Li as List
+
+    Ed->>SW: change(store, fn)
+    SW->>St: get()
+    St->>Li: read
+    Li-->>St: list
+    St-->>SW: state S1 and list
+    SW->>SW: fn(copy of list), diff, patches
+    SW->>St: set ifInState S1
+    St->>Li: update, compare fingerprint at write time
+    alt list is still S1
+        Li-->>St: written
+        St-->>SW: newState S2
+        SW-->>Ed: done
+    else another write happened, state is S1b
+        St-->>SW: error stateMismatch
+        SW->>St: get() again, up to 5 tries
+        SW->>SW: fn on the new list
+        SW->>St: set ifInState S1b
+        St-->>SW: newState S3
+        SW-->>Ed: done
+    end
+```
+
+`MasterEditor.save` has its own loop with the same rule, for one entry (it patches only that id).
+
+### 3.4 The port an application implements
+
+`ListStore` does not know where the list lives. It is given a `List`, which is two or three functions:
+
+```
+read():   Promise<any[]>                     the whole list
+update(change): Promise<void>                read and write in one turn; change gets the current list
+                                             and returns the one that stays (nothing returned: nothing written)
+stamp():  string | Promise<string>           optional, cheap, changes whenever the list changes
+```
+
+`update` is where atomicity of one collection lives: nobody writes between its read and its write. `ListStore.memory(items)`
+is the reference list for tests.
+
+For an application that already has a repository with whole-collection reads and writes, `MasterStore.of(repo, kind, options)`
+wraps it with one line. The repository needs:
+
+- `getMaster(kind)`: the whole collection;
+- `updateMaster(kind, change)`: read, let `change` modify, write what it returns, with nobody writing in between;
+- `masterStamp(kind)` (optional): the cheap stamp for that collection.
+
+`MasterStore.conditionsOf(kind)` and `sortsOf(kind)` choose the tables for entries, a class of entries, or memberships. For another
+kind the only condition is `uid`.
+
+### 3.5 How the stores stack
+
+```mermaid
+flowchart TB
+    subgraph app[Application]
+        repo[Repository: getMaster, updateMaster, masterStamp]
+    end
+    subgraph core[Rosetta core, no UI]
+        master[MasterStore.of repo kind]
+        list[ListStore with a List: read, update, stamp]
+        journal[Journal: fingerprint, observe, changes]
+        view[ViewStore: a part of a store by filter]
+        wirestore[WireStore: the verbs over HTTP]
+        wire[Wire.handle: server side]
+    end
+    editors[Editors and StoreQuery helpers]
+
+    repo --> master
+    master --> list
+    list --- journal
+    list --> view
+    list --> wire
+    wire -. JSON over HTTP .-> wirestore
+    wirestore --> view
+    list --> editors
+    view --> editors
+    wirestore --> editors
+```
+
+- **`ListStore`**: the four verbs over one list. Filters by looking at the list; an engine that can search (SQL, LDAP) answers
+  in its own way.
+- **`MasterStore.of`**: builds a `ListStore` from a repository with `getMaster`/`updateMaster`.
+- **`ViewStore`** (`ViewStore.js`): a part of a store, defined by a filter, with the same verbs. It is how a class
+  (`teams`, `sites`) is a part of the one entries collection. What does not belong to the part does not exist for the caller:
+  `notFound` on get, update and destroy, and `invalidProperties` on create. It works over any adapter because it uses only
+  the verbs. Its `get` takes the list, the state and the membership of the part from **one read** (an older version asked the ids
+  first and the records after, and a write could slip in between); its `getState()` is the whole store's, so it also changes with
+  what is not in the part; in `changes`, destroyed ids cannot be told apart, so all of them come out.
+- **`WireStore`** (`WireStore.js`): a store at the other end of HTTP. Each verb builds a one-call request and sends it with
+  `send`; `WireStore.http(url)` is a `send` over `fetch`. An `error` of the call is thrown as a `StoreError`.
+- **`WireRepository`**: gives the editors `storeOf('entries' | 'memberships' | a class)` over the wire, with classes as
+  `ViewStore`s.
+- **`Wire.handle`** (`Wire.js`): the server side, a pure function over a dictionary of stores.
+
+## 4. Editors without UI
+
+The editors take a `MasterEditor.Stores` (`storeOf(kind)` and optionally a `changes` event target) or a `MasterEditor.Repo`
+(also `getMaster`, `updateMaster`, `updateFile`, `read`, `names`, `remove`), never a file or a screen. They work over the JSON as
+stored, not over a class, so they do not lose fields they do not know.
+
+- **`MasterEditor`** is the base: validates and writes texts (`name`, `notes`), `sources` (whole list, or `refs`, or one `source`
+  to add), the pin (`pinned`), creates an entry by hand (always with a `survey` source), merges two entries (`merge`), and deletes
+  (`remove`). It owns the cascade logic (section 5).
+- **`EntryEditor`** edits any entry; the class chooses the view (`persons`, `teams`...). It adds the role rules (`RULES`), the lists
+  (`applyLists`), `color`, `address`, the coordinates of a site, and the account fields of a `user`. Its `merge` makes the
+  survivor take the roles of the one that leaves, joins sources, fills what is missing, and then collapses memberships: one per member, group and role, and
+  none pointing at itself.
+- **`MembershipEditor`** creates and reorders memberships. Options say which classes can be members, which can be groups and which
+  members are "in one place only" (entering another group makes them leave the previous one, except loose memberships).
+  `reorder(ids, among)` renumbers `position` or `pref`.
+- **`Duplicates`** finds entries that are one (section 6).
+
+All writes go through `StoreWrite.change`, so a concurrent writer causes a retry, not a lost update.
+
+## 5. Deleting and merging: `References`
+
+`References.js` is one table: one line per place where the id of another thing is stored. Merging, deleting and checking
+all come from it, and if the data moves to a database each line is a foreign key. Each `References.Link` says:
+
+- `target`: the class it points to; `collection` (a master) or `file` (files of the application) and `path` (`*.memberOf`, with `*`
+  for each element of a list) for where the id is;
+- what it does when the target is deleted: **blocks** (the default), **cleans** itself (`cleans: true | 'row' | 'file'`: the
+  reference, the whole row, or the whole file goes), or **takes** what it names (`takes: kind`, `via: field`: the child goes with it).
+  `orphans: true` makes it take only what is left with nothing, and `keep(entry)` exempts some;
+- `rows` (only some rows of a list), `unique` (merging may join two rows into one), `summary` (what is counted), `loose` (if it
+  points to nothing it may be removed).
+
+The library's table (`References.ORGANIZATIONS`) is four lines: a membership points to a person or site by `member`, and to an
+organization or team by `memberOf`. An application adds its own lines (`MasterEditor.links`).
+
+### 5.1 Permanent, and the pin
+
+An entry is **permanent** when a cascade must not take it even if it is left with nothing:
+`OrganizationsEntry.pinOf(entry) ?? permanent[kind] ?? false` (`References.isPermanent`). The pin is the free datum
+`contacts.pinned` (set with `pinned: true | false | null` in the editors; `null` goes back to the class). The class default is the table
+`References.PERMANENT` (`organizations` is permanent), which an application replaces with its own.
+
+### 5.2 The delete, step by step
+
+`MasterEditor.remove(id)`:
+
+1. If the entry does not exist, fail.
+2. `references(id)`: what **blocks** it (links without `cleans` or `takes`). If anything, fail with the count and the hint that it can be
+   merged instead.
+3. `plan`: what is **taken** (children that hang only from this entry, and what hangs from them; one that hangs also from another
+   entry, or that is permanent, is not taken, only released), which **files** go with it, and which **orphans** are left with
+   nothing (not in another group, nothing outside the files that go links them, not permanent, not `keep`).
+4. Everything taken must itself be free of blockers: all or nothing, before anything is written.
+5. For each item in order (taken first, the entry, the orphans last): `clean` (remove its rows and files) and then remove the
+   entry itself with `put`.
+
+```mermaid
+sequenceDiagram
+    participant Ed as MasterEditor
+    participant Re as References
+    participant Ent as Entries store
+    participant Mem as Memberships store
+
+    Ed->>Ent: one(id), does it exist
+    Ed->>Re: count blockers for id
+    Re->>Mem: read what points to id
+    Re-->>Ed: none
+    Ed->>Re: plan(id)
+    Re->>Mem: read, who hangs only from id
+    Re->>Ent: read, is each child permanent
+    Re-->>Ed: taken, files, orphans
+    Ed->>Re: count blockers for each taken
+    Re-->>Ed: none
+    loop each taken, then the entry, then the orphans
+        Ed->>Re: clean(kind, each)
+        Re->>Mem: change, cut the rows that point to it
+        Note over Re,Mem: StoreWrite.change on memberships, own ifInState retry
+        Ed->>Ent: put, remove it from its class
+        Note over Ed,Ent: StoreWrite.change on entries, own ifInState retry
+    end
+    Ed-->>Ed: summary with the collections and files touched
+```
+
+Each `Mem` and `Ent` step is a separate, individually safe write. Between two steps of the loop the whole thing is **not** atomic:
+see section 9.
+
+`merge(keepId, dropId)` uses the same table (`References.rename`): what pointed to the entry that leaves now points to the one
+that stays; with `unique`, rows that become equal join into one.
+
+`References.check` and `repair` find ids that point to something that does not exist (a class with no entries is not checked: it is
+not known what is in it).
+
+## 6. Duplicates
+
+`Duplicates.js` is a plugin: it reads a list of entries (of one class) and the memberships, and **proposes**. It reads and writes
+no store. Merging is the editor's `merge`; `Duplicates.mergeAll(editor, groups)` calls it for each group.
+
+`Duplicates.find(entries, memberships)` returns `{auto, proposals}`:
+
+- **`auto`, merged by itself, only two cases:**
+  - `sameSource`: they share a source with the same `provider` and the same `ref` (sources without `ref`, like `survey`, do not count);
+  - `identical`: the same fields (all but `id`) **and** the same memberships: the same groups with the same `roleName`, and the same
+    members with theirs, compared as sets. The ids, `pref` and `position` do not count: they are order, not content.
+- **`proposals`, only proposed, a person decides:** the same shown name (`sameName`, which includes the parent's name) or the same
+  phone or email (`sameValue`). **The same name is never enough**: two units called "B" in different organizations are different
+  things. What already merges by itself is not proposed again.
+- Groups are transitive: if A and B share a source and B and C another, the three are one. Of each group, `keep` is the entry with
+  most memberships pointing to it (its own and its members'), because it breaks most if it goes; on a tie, the first in the list.
+- `Duplicates.rank(entry, others, {shown, similarity})` orders the other entries by similarity to one (most similar first), and
+  **alphabetically by the shown name** on a tie. The default similarity is the share of words they have in common
+  (`Filter.words`); an application can give a more tolerant function.
+- `Duplicates.groupsOf(id, entries, memberships, nameOf)` lists the groups of an entry, with an optional function that names each
+  group.
+
+There is no Python version.
+
+## 7. The wire, and the Python side
+
+### 7.1 The wire
+
+`WIRE.md` is the full text; this is the summary. The four verbs travel as JMAP over HTTP, in JSON:
+
+- One endpoint, `POST <address>`, `application/json`. `{using: [capability], methodCalls: [[name, args, callId]]}` where `name` is
+  `<kind>/<verb>`, for example `entries/query`.
+- The calls run **in order**, each seeing what the previous left. There is no transaction between calls.
+- The answer is `{methodResponses: [...]}`, one per call in the same order. A failed call is `["error", {type}, callId]` and the
+  rest run; a failure of one object inside a `set` is not an error, it is `notCreated`/`notUpdated`/`notDestroyed`.
+- A failure of the whole request is HTTP 400 `application/problem+json` (RFC 7807): `notJSON`, `notRequest`, `unknownCapability`.
+  The application's authorization (401, 403) happens before the envelope.
+- The application provides the address, the authentication, the **capability name** in `using` (Rosetta does not fix it) and the
+  kind names. It may give a `guard(kind, verb, args)` that changes the arguments or throws `forbidden`: the rules of who may touch
+  what are the application's.
+- Deliberate limits: no result references (`#ids`), no `accountId` (ignored), no `createdIds`, session, upload, `copy`,
+  `queryChanges`, push. Passwords do not travel.
+- Servers: `Wire.js` and `rosetta/wire.py`. Clients: `WireStore` in both. The 95 compliance cases also pass through the wire
+  (store, handler and `WireStore`, with a JSON round trip).
+
+### 7.2 Python
+
+`python/rosetta/`, standard library only (real LDAP needs `ldap3`, only for the real reader).
+
+- **Stores**: `list_store.py` and `writable_list_store.py` (the same verbs as `ListStore`), `sql_store.py` over `sql_storage.py`
+  (SQLite: a fixed schema with `things`, `journal`, `kinds`, `meta`; a `set` is one `BEGIN IMMEDIATE` transaction; the journal
+  survives a restart and is never pruned). It is for small applications: it filters, sorts and pages in Python over the rows read,
+  with the same condition tables, so nothing is declared twice. The connection belongs to the caller.
+- **`identify(directory, user_name, password)`** (`identify.py`): finds the entry with role `user` and that `userName` (more than one
+  fails), checks it is active, checks the password through the port `passwords.check`, and returns the groups going up with
+  `memberDeep`. Failure gives a `reason` (`unknownUser`, `inactive`, `wrongPassword`); nothing is logged here. An empty name or
+  password does not reach the directory. `user_named` and `groups_of` are public for administrators who must read without
+  logging in.
+- **LDAP** (`rosetta/ldap/`): a read-only view of a directory as `entries` and `memberships`. Two small ports touch the directory: the
+  reader (`search(base, filter, attributes)`) and the bind. How the directory is read is a table (`schema.py`). `LdapLookup`
+  answers each question with one LDAP search instead of reading everything. `open_as(connect, dn_template, user_name, password)`
+  connects as the user itself; an empty password never reaches `connect` (LDAP would take it as anonymous).
+- **Escaping**: every outside value that enters a filter goes through `escape.filter_value` (RFC 4515) and every name that enters a DN
+  through `escape.dn_value` (RFC 4514), so a name like `x)(uid=*` is only a name.
+
+## 8. Responsibilities
+
+| | Rosetta | The store | The application |
+|---|---|---|---|
+| The contract | defines verbs, answers, errors, condition and sort tables | implements them | uses them |
+| Recognition | `Sources`, the `source` condition, `Duplicates` (what is the same thing) | gives `source` fast if its engine can | chooses which providers exist |
+| Merge rules | `merge`, `References.rename`, `unique`, what is permanent, what blocks or takes | writes the result | decides when and whom to merge (or accepts the proposals) |
+| Sync logic | what a syncer reads and writes through the contract; keeps `sources` | persists what it is given | **when and where** to sync, credentials of providers |
+| What goes together | declares it: the `References` table, `Membership` rules, loose roles, classes (`addKind`, `addGroup`) | does not know | adds its own lines, kinds and roles |
+| Persistence | none | yes: files, SQLite, remote | picks the engine |
+| Caching | only the stamp-based reuse inside `ListStore` today (see section 9) | belongs here | |
+| Notification across tabs or processes | `ChangeFeed` and `Journal` in memory | belongs here | |
+| Atomic writes across collections | cannot (no such verb) | belongs here (see section 9) | |
+| Consistent reads across collections | cannot | belongs here (see section 9) | |
+| UI, forms, routes | none | none | all of it |
+| Passwords | never; only the port | the LDAP bind, or the application's own check | owns login, sessions, what a group may do |
+
+```mermaid
+flowchart LR
+    subgraph R[Rosetta]
+        r1[Contract and condition tables]
+        r2[Recognition: sources, duplicates]
+        r3[Merge and delete rules: References]
+        r4[Sync logic and translators: JSContact]
+        r5[Declaring what goes together]
+    end
+    subgraph S[The store]
+        s1[Persistence]
+        s2[Caching]
+        s3[Cross-tab notification]
+        s4[Atomic multi-collection writes]
+        s5[Consistent multi-collection reads]
+    end
+    subgraph A[The application]
+        a1[When and where to sync]
+        a2[UI and forms]
+        a3[Providers and their credentials]
+        a4[Login, permissions, capability name]
+    end
+    A --> R
+    R --> S
+```
+
+The line is: Rosetta says **what** goes together and **what must hold**; the store says **how** it is made to hold across
+more than one thing; the application says **when** and **for whom**.
+
+## 9. Not done: known gaps and open design points
+
+None of this exists yet. It is written down so nobody assumes it does.
+
+1. **Atomic writes across collections.** A delete or merge touches memberships and entries. Today `MasterEditor.remove` writes
+   one collection at a time (section 5.2), each write safe by itself (`ifInState`, retry) but with no atomicity across them. If the
+   process stops between two writes, a membership may be gone and its entry still there, or the other way round. `References.check` and `repair`
+   find that afterwards, but nothing prevents it. A store that can do it (a SQL transaction, a combined write) should offer a
+   write over several collections, and the editors should use it. JMAP has no such verb, so this is an extension to design. The
+   Python side already has the transaction inside one collection (`BEGIN IMMEDIATE`).
+2. **Consistent reads across collections.** `References.plan` reads memberships and entries in separate calls, so a write
+   between them can give a plan built on two different moments. The two ways considered: a single read transaction over the
+   collections, or an optimistic re-read that compares the stamps (or states) of each collection before and after and repeats if any moved.
+   Neither is built. The delete protects itself only by reading the plan again inside each write of the loop.
+3. **The cache belongs in the store (a `DataStore`), not in Rosetta.** `ListStore` keeps the last read keyed by the list's `stamp`
+   only as a stopgap. Keeping data in memory, deciding when it is stale and telling other tabs belong to the layer that holds the
+   data. Rosetta should ask for a consistent view and not decide how it is cached.
+4. **Batching JMAP calls in `WireStore`.** Each verb sends a one-call request. JMAP allows many calls in one request, and the
+   server (`Wire.handle`) already runs them in order. `WireStore` does not group them, so a plan that needs three reads makes three
+   round trips. Result references (`#ids`) stay out on purpose (`WIRE.md`).
+5. **The vendor domain of the capability is undecided.** The name of Rosetta's own capability in `using` is provisional
+   (a vendor URN with no decided domain), and the application declares the one it accepts. The vendor prefix of `JSContact`
+   (`example.com:sources`...) has no domain either: it is given at construction and none is set. It is needed the day a card leaves the
+   house. No public home, name or maintainer exists yet; the repository is local.
+6. **Python state is a counter.** `rosetta/journal.py` computes the state as `token:length-of-log`, while the JavaScript
+   `ListStore` now computes a fingerprint of what is stored. The compliance cases do not depend on the state's shape, so both pass,
+   but two stores over the same data do not give equal states, and the examples in `WIRE.md` show the old shape.
+7. **`queryChanges`, permissions and libraries.** `canCalculateChanges` is always `false`; there are no address books and no per-book
+   rights; a `changes` from a state the store has not seen is `cannotCalculateChanges`. The CardDAV, Graph and Odoo adapters are
+   only designed (`ROSETTA.md`, section 6b).
+8. **`Duplicates` has no Python version**, and its default similarity is only shared words, with no tolerance for typos.
