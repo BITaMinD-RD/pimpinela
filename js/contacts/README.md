@@ -19,6 +19,24 @@ phone of Tomasa, and nothing is copied.
 
 To write them there is one editor with no DOM, `EntryEditor` over `MasterEditor`: it validates what comes in (lists, address, color) and works on the raw json, so no field is lost; an empty value removes the entry's own one, so it inherits again. `MembershipEditor` writes memberships, gives each new one its `position` and reorders them (`reorder`). Who points to what is in `References`, a table: merge, remove and check come from it.
 
+## Finding duplicates (plugin)
+
+`Duplicates` only reads a list of entries and their memberships and says which are one; merging is done by the editor that already exists (`EntryEditor.merge`).
+
+```js
+const { auto, proposals } = Duplicates.find(entries, memberships);   // groups: { reason, reasons, ids, keep, via }
+await Duplicates.mergeAll(editor, auto);                              // what is merged by itself; or the proposals a person accepted
+Duplicates.rank(entry, others, { similarity });                       // the others, most alike first, then alphabetical
+Duplicates.groupsOf(id, entries, memberships);                        // the names of its groups, to tell homonyms apart
+```
+
+- **Merged by itself, only two cases.** `sameSource`: they share a source with the same `provider` and `ref` (names do not matter; `survey` has no `ref` and does not count). `identical`: the same fields (all but `id`) **and** the same memberships, compared as sets of (group, `roleName`) and (member, `roleName`): their ids, `pref` and `position` are order, not content, and do not count.
+- **Only proposed.** `sameName` (the name as seen, its parent included, ignoring case and accents) and `sameValue` (same mail, or same phone with at least six digits). A name alone never means a duplicate: two teams with the same name in different clubs are two things.
+- **Groups are transitive** (A~B by a source and B~C by another is one). `keep` is the entry with most memberships pointing at it (its own and its members'), the one that breaks most if it goes; on a tie, the first of the list, the oldest (entries carry no date and stores append).
+- **Similarity.** `rank` uses only the library's own normalisation (`Filter.words`); an application with a more tolerant matcher passes its `similarity(a, b)` (higher is more alike).
+- `EntryEditor.merge` leaves no repeated membership (same member, group and role) and none pointing at itself.
+- Python: not ported yet; it is a plugin, the contract does not change.
+
 ## Asking, whatever is underneath
 
 `ListStore` is one type of things (the entries, the memberships) that is asked with the four verbs of JMAP (RFC 8620), with their arguments, answers and errors,

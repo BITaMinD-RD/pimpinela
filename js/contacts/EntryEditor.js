@@ -178,9 +178,16 @@ export class EntryEditor extends MasterEditor {
       return entries;
     });
     const summary = await super.merge(keepId, dropId);
-    // Si los dos tenian lo mismo (una sede con dos equipos fundidos), una sola vez
+    // Si los dos tenian lo mismo (los dos de un mismo grupo, con el mismo rol: una sede con dos equipos fundidos), una sola vez; un rol distinto en el mismo
+    // grupo es otra pertenencia. Y nadie es miembro de si mismo: fundir un equipo con su organizacion no deja una que se apunte a si misma
     await StoreWrite.change(this.repo.storeOf('memberships'), memberships => {
-      const unique = [...new Map(memberships.map(m => [`${m.member}|${m.memberOf}`, m])).values()];
+      const seen = new Set();
+      const unique = memberships.filter(m => {
+        const key = `${m.member}|${m.memberOf}|${m.roleName ?? ''}`;
+        if (m.member === m.memberOf || seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
       return unique.length < memberships.length ? unique : undefined;
     });
     return summary;

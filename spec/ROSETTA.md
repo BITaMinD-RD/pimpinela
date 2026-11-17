@@ -169,6 +169,8 @@ Las pruebas ya existen: `spec/compliance/cases.json` (los casos, como datos), `s
 
 **Los grupos son jerárquicos (2026-11-15).** Ana está en Ventas y Ventas en Tomates SA; las pertenencias lo dicen una vez cada una, del miembro a su grupo. El contrato lo pregunta en UNA consulta, por toda la cadena, para que un plugin con motor (LDAP, SQL) conteste con el suyo y el de listas lo haga recorriendo la lista: `memberDeep: id` (las de `id` y las de cada grupo en el que está, subiendo todos los niveles: «¿en qué grupos está Ana, pasando por todos?») y `memberOfDeep: id` (las que entran en `id` y en todo lo que cuelga de él: «todo lo de la empresa»). No siguen las pertenencias que solo dicen en qué participa algo (`isLoose`), un círculo no las repite, y `MembershipEditor` no deja cerrar uno. Son condiciones que miran la lista entera (`Filter.Whole`); el recorrido está en `Membership.reach`.
 
+**Duplicados (2026-11-17).** Buscar entradas repetidas es un plugin (`Duplicates`, en `js/contacts/`): lee entradas y pertenencias y propone grupos; fundirlos es el `merge` del editor que ya existía, y el contrato no cambia. Solo se funden solas dos cosas: la misma fuente (`provider` y `ref` iguales) y lo idéntico en todo, pertenencias incluidas (como conjuntos de grupo y rol, sin contar ids, `pref` ni `position`). Todo lo demás (mismo nombre, mismo teléfono o correo) se propone y lo decide una persona: un mismo nombre nunca basta. Sin versión Python por ahora.
+
 **Tres caras de las mismas entradas:**
 
 | Cara | Qué pide | Estado |
