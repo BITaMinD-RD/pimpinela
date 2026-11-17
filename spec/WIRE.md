@@ -1,4 +1,4 @@
-# The Rosetta wire (JMAP over HTTP)
+# Rosetta wire protocol (a JMAP profile over HTTP)
 
 A Rosetta store answers four verbs: `get`, `query`, `set` and `changes`, with the shape of JMAP (RFC 8620).
 This file says how they travel over HTTP, in JSON, so that a client (in the browser, in JavaScript) and a server
