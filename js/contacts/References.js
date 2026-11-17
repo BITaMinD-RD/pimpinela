@@ -1,6 +1,7 @@
 // @ts-check
 
 import { OrganizationsEntry } from './OrganizationsEntry.js';
+import { DeletionPolicy } from './DeletionPolicy.js';
 import { StoreQuery } from './StoreQuery.js';
 /** @import { MasterEditor } from './MasterEditor.js' */
 
@@ -9,8 +10,11 @@ import { StoreQuery } from './StoreQuery.js';
  * referencia nueva: fundir, borrar y comprobar salen de aqui, y si un dia los datos van a una base de datos, cada linea es una clave foranea.
  *
  * Cada linea (`References.Link`) dice a que apunta (`target`), de donde sale (`collection`, un maestro, o `file`, ficheros de quien la anade) y por
- * que camino dentro de el (`path`, con `*` para cada elemento de una lista). Al borrar, una linea bloquea, se limpia sola (`cleans`) o se lleva lo
- * que nombra (`takes`). Una aplicacion suma las suyas a `References.ORGANIZATIONS`.
+ * que camino dentro de el (`path`, con `*` para cada elemento de una lista). Al borrar, una linea bloquea o se limpia sola (`cleans`). Una aplicacion suma las
+ * suyas a `References.ORGANIZATIONS`.
+ *
+ * Las pertenencias (`memberships`) tambien estan en la tabla, para fundir y comprobar, pero no al borrar: lo que pasa con lo que hay dentro de una entrada que se
+ * borra lo dice la politica (`policy`, ver `DeletionPolicy`) y lo hace `Deletion`. Aqui queda lo que se nombra desde fuera de ellas: partidos, ficheros.
  */
 export class References {
   /** Las de esta libreria */
@@ -18,41 +22,33 @@ export class References {
   static ORGANIZATIONS = [
     { target: 'persons', collection: 'memberships', path: '*.member', one: 'pertenencia', many: 'pertenencias', summary: 'memberships' },
     { target: 'organizations', collection: 'memberships', path: '*.memberOf', one: 'pertenencia', many: 'pertenencias', summary: 'memberships' },
-    // A site placed in a team goes with the team; what else is in it (people, teams) blocks it
-    { target: 'teams', collection: 'memberships', path: '*.memberOf', one: 'pertenencia', many: 'pertenencias', summary: 'memberships', where: { field: 'member', kind: 'sites', not: true } },
-    { target: 'teams', collection: 'memberships', path: '*.memberOf', one: 'pertenencia', many: 'pertenencias', summary: 'memberships', cleans: 'row', where: { field: 'member', kind: 'sites' } },
+    { target: 'teams', collection: 'memberships', path: '*.memberOf', one: 'pertenencia', many: 'pertenencias', summary: 'memberships' },
     { target: 'sites', collection: 'memberships', path: '*.member', one: 'pertenencia', many: 'pertenencias', summary: 'memberships' }
   ];
 
-  /**
-   * Que clases son permanentes sin chincheta: un borrado en cascada no se las lleva aunque se queden sin nada. Lo de esta libreria; una aplicacion
-   * da su tabla (`permanent`)
-   * @type {Record<string, boolean>}
-   */
-  static PERMANENT = { organizations: true };
 
   /** @type {References.Link[]} */
   links;
 
-  /** @type {Record<string, boolean>} */
-  permanent;
+  /** Que pasa con lo que hay dentro de lo que se borra */
+  /** @type {DeletionPolicy} */
+  policy;
 
   /**
    * @param {References.Link[]} [links]
-   * @param {{permanent?: Record<string, boolean>}} [options] Que clases son permanentes sin chincheta
+   * @param {{policy?: DeletionPolicy | DeletionPolicy.Data}} [options] La politica de borrado de la aplicacion; sin ella, la de la libreria (`DeletionPolicy.DEFAULT`)
    */
-  constructor(links = References.ORGANIZATIONS, { permanent = References.PERMANENT } = {}) {
+  constructor(links = References.ORGANIZATIONS, { policy } = {}) {
     this.links = links;
-    this.permanent = permanent;
+    this.policy = DeletionPolicy.of(policy);
   }
 
   /**
-   * @param {Record<string, any>} entry
-   * @param {string} kind Su clase
-   * @returns {boolean} Si un borrado en cascada no se la lleva: su chincheta o, sin ella, su clase
+   * @param {(link: References.Link) => boolean} [filter]
+   * @returns {References.Link[]} Las que se miran al borrar: todas menos las pertenencias, que son de la politica
    */
-  isPermanent(entry, kind) {
-    return OrganizationsEntry.pinOf(entry) ?? this.permanent[kind] ?? false;
+  #external(filter = () => true) {
+    return this.links.filter(l => l.collection !== 'memberships' && filter(l));
   }
 
   /**
@@ -89,22 +85,6 @@ export class References {
     const spots = References.#spots(json, link.path.split('.'));
     const rows = link.rows;
     return rows ? spots.filter(s => s.row && rows(s.row.item)) : spots;
-  }
-
-  /**
-   * @param {MasterEditor.Repo} repo
-   * @param {References.Link[]} links
-   * @returns {Promise<References.Link[]>} Las mismas, y las que distinguen por la clase de lo que apunta otro campo de la fila (`where`) con `rows` que mira esa
-   *   clase en el almacen de ahora: lo que no se conoce no es de ninguna clase
-   */
-  static async #resolve(repo, links) {
-    return Promise.all(links.map(async link => {
-      if (!link.where) return link;
-      const { field, kind, not = false } = link.where;
-      const ids = await StoreQuery.ids(repo.storeOf(kind));
-      const own = link.rows;
-      return { ...link, rows: (/** @type {any} */ row) => (own?.(row) ?? true) && ids.has(row?.[field]) !== not };
-    }));
   }
 
   /**
@@ -183,7 +163,7 @@ export class References {
   async count(repo, target, id, skip = new Set()) {
     /** @type {Map<string, MasterEditor.Reference>} */
     const counts = new Map();
-    for (const link of await References.#resolve(repo, this.links.filter(l => l.target === target && !l.cleans && !l.takes))) {
+    for (const link of this.#external(l => l.target === target && !l.cleans)) {
       for (const { name, json } of await References.#sources(repo, link)) {
         if (skip.has(name)) continue;
         const hits = References.#on(json, link).filter(s => s.container[s.key] === id).length;
@@ -205,110 +185,23 @@ export class References {
   }
 
   /**
-   * @param {any[]} json
-   * @param {References.Link} link
-   * @param {(id: any) => boolean} gone Si lo que nombra la linea se va
-   * @returns {Map<string, boolean>} Lo que nombran por `via` las filas de lo que se va, y si cuelga tambien de algo que se queda
-   */
-  static #children(json, link, gone) {
-    const key = /** @type {string} */ (link.path.split('.').at(-1));
-    const rows = References.#on(json, link).map(s => s.row?.item ?? s.container);
-    /** @type {Map<string, boolean>} */
-    const children = new Map();
-    for (const row of rows.filter(r => gone(r[key]))) children.set(row[/** @type {string} */ (link.via)], false);
-    for (const row of rows.filter(r => r[key] !== undefined && !gone(r[key]))) {
-      if (children.has(row[/** @type {string} */ (link.via)])) children.set(row[/** @type {string} */ (link.via)], true);
-    }
-    return children;
-  }
-
-  /**
-   * Lo que se lleva consigo al borrarlo (`takes`): las entradas que cuelgan solo de el, y lo que cuelga de ellas. Una que cuelga tambien de otro,
-   * o que es permanente (`isPermanent`), no se va: solo se suelta de este.
+   * Los ficheros que se van con lo que se borra (`cleans: 'file'`).
    *
    * @param {MasterEditor.Repo} repo
-   * @param {string} target
-   * @param {string} id
-   * @returns {Promise<{kind: string, id: string}[]>} Primero las de mas abajo, en el orden en que se borran
+   * @param {{kind: string, id: string}[]} items
+   * @returns {Promise<{link: References.Link, name: string, of: {kind: string, id: string}}[]>}
    */
-  async taken(repo, target, id) {
-    /** @type {{kind: string, id: string}[]} */
-    const found = [];
-    for (const link of await References.#resolve(repo, this.links.filter(l => l.target === target && l.takes && !l.orphans))) {
-      const children = repo.storeOf(/** @type {string} */ (link.takes));
-      for (const { json } of await References.#sources(repo, link)) {
-        for (const [child, elsewhere] of References.#children(json, link, value => value === id)) {
-          // Permanente (su chincheta, o su clase), se queda: solo se suelta
-          const permanent = this.isPermanent(await StoreQuery.one(children, child) ?? {}, /** @type {string} */ (link.takes));
-          if (!elsewhere && !permanent) found.push(...await this.taken(repo, /** @type {string} */ (link.takes), child), { kind: /** @type {string} */ (link.takes), id: child });
-        }
-      }
-    }
-    return found;
-  }
-
-  /**
-   * Todo lo que se va al borrar una entrada: lo que se lleva (`taken`), los ficheros que se van con ella y con eso (`cleans: 'file'`), y lo que se
-   * queda sin nada (`orphans`): lo que solo estaba en lo que se va, sin nada mas que lo enlace fuera de esos ficheros, sin ser permanente y sin
-   * que lo guarde `keep`.
-   *
-   * @param {MasterEditor.Repo} repo
-   * @param {string} target
-   * @param {string} id
-   * @returns {Promise<{taken: {kind: string, id: string}[], files: {link: References.Link, name: string}[], orphans: {kind: string, id: string, link: References.Link}[]}>}
-   */
-  async plan(repo, target, id) {
-    const taken = await this.taken(repo, target, id);
-    const gone = [...taken, { kind: target, id }];
-    const goneIds = new Set(gone.map(g => g.id));
-
-    /** @type {{link: References.Link, name: string}[]} */
+  async files(repo, items) {
+    /** @type {{link: References.Link, name: string, of: {kind: string, id: string}}[]} */
     const files = [];
-    for (const { kind, id: each } of gone) {
-      for (const link of await References.#resolve(repo, this.links.filter(l => l.target === kind && l.cleans === 'file'))) {
+    for (const item of items) {
+      for (const link of this.#external(l => l.target === item.kind && l.cleans === 'file')) {
         for (const { name, json } of await References.#sources(repo, link)) {
-          if (References.#on(json, link).some(s => s.container[s.key] === each)) files.push({ link, name });
+          if (References.#on(json, link).some(s => s.container[s.key] === item.id)) files.push({ link, name, of: item });
         }
       }
     }
-    const skip = new Set(files.map(f => f.name));
-
-    /** @type {{kind: string, id: string, link: References.Link}[]} */
-    const orphans = [];
-    for (const kind of new Set(gone.map(g => g.kind))) {
-      for (const link of await References.#resolve(repo, this.links.filter(l => l.target === kind && l.takes && l.orphans))) {
-        const childKind = /** @type {string} */ (link.takes);
-        const children = repo.storeOf(childKind);
-        for (const { json } of await References.#sources(repo, link)) {
-          for (const [child, elsewhere] of References.#children(json, link, value => goneIds.has(value))) {
-            if (elsewhere || orphans.some(o => o.id === child)) continue;
-            const entry = await StoreQuery.one(children, child);
-            if (!entry || this.isPermanent(entry, childKind) || link.keep?.(entry)) continue;
-            if ((await this.count(repo, childKind, child, skip)).length) continue;
-            orphans.push({ kind: childKind, id: child, link });
-          }
-        }
-      }
-    }
-    return { taken, files, orphans };
-  }
-
-  /**
-   * Lo que se va con el al borrarlo, para decirlo antes: lo de `plan`, contado.
-   *
-   * @param {MasterEditor.Repo} repo
-   * @param {string} target
-   * @param {string} id
-   * @returns {Promise<MasterEditor.Reference[]>}
-   */
-  async carried(repo, target, id) {
-    /** @type {Map<string, MasterEditor.Reference>} */
-    const counts = new Map();
-    const { taken, files, orphans } = await this.plan(repo, target, id);
-    for (const child of taken) References.#add(counts, /** @type {References.Link} */ (this.links.find(l => l.takes === child.kind && !l.orphans)), 1);
-    for (const { link } of files) References.#add(counts, link, 1);
-    for (const { link } of orphans) References.#add(counts, link, 1);
-    return [...counts.values()];
+    return files;
   }
 
   /**
@@ -321,7 +214,7 @@ export class References {
    * @param {Record<string, any> & {files: string[]}} summary Dice cuanto ha cambiado, por el `summary` de cada linea
    */
   async rename(repo, target, keepId, dropId, summary) {
-    const links = await References.#resolve(repo, this.links.filter(l => l.target === target));
+    const links = this.links.filter(l => l.target === target);
     for (const { summary: key } of links) if (key) summary[key] ??= 0;
     for (const link of links) {
       for (const name of await References.#names(repo, link)) {
@@ -346,8 +239,7 @@ export class References {
    * @param {Record<string, any> & {files: string[]}} summary
    */
   async clean(repo, target, id, summary) {
-    // Lo que se lleva ya se ha borrado; lo que queda (lo que cuelga tambien de otro) solo se suelta
-    for (const link of await References.#resolve(repo, this.links.filter(l => l.target === target && (l.cleans || l.takes)))) {
+    for (const link of this.#external(l => l.target === target && l.cleans)) {
       if (link.cleans === 'file') {
         for (const { name, json } of await References.#sources(repo, link)) {
           if (!References.#on(json, link).some(s => s.container[s.key] === id)) continue;
@@ -362,7 +254,7 @@ export class References {
         await References.#edit(repo, link, name, json => {
           const spots = References.#on(json, link).filter(s => s.container[s.key] === id);
           if (!spots.length) return false;
-          for (const spot of spots.reverse()) References.#cut(spot, link.cleans === 'row' || Boolean(link.takes));
+          for (const spot of spots.reverse()) References.#cut(spot, link.cleans === 'row');
           if (link.summary) summary[link.summary] = (summary[link.summary] ?? 0) + spots.length;
           summary.files.push(name);
           return true;
@@ -447,7 +339,7 @@ export class References {
     /** @type {Map<string, any>} Un mismo fichero se lee una vez: varias lineas pueden arreglarlo */
     const read = new Map();
 
-    const links = await References.#resolve(repo, this.links);
+    const links = this.links;
     for (const target of new Set(links.map(l => l.target))) known.set(target, await StoreQuery.ids(repo.storeOf(target)));
     // Una pertenencia apunta a una organizacion o a un equipo: se mira contra las dos
     const targets = (/** @type {References.Link} */ link) => links.filter(l => l.path === link.path && l.collection === link.collection && String(l.file) === String(link.file)).map(l => l.target);
@@ -478,14 +370,7 @@ export class References {
  * @property {string} many Y si son varios («grupos»)
  * @property {string} [summary] La cuenta de lo que cambia al fundir
  * @property {boolean | 'row' | 'file'} [cleans] No impide borrar: se quita sola; con `row`, se va la fila entera, y con `file`, el fichero entero
- * @property {string} [takes] No impide borrar: lo que nombra la fila por `via`, de esa clase, se borra con el (lo que cuelga de una clase de quien use la libreria), salvo
- *   que cuelgue tambien de otro
- * @property {string} [via] Con `takes`, el campo de la fila que nombra lo que se lleva: `member`
  * @property {(row: any) => boolean} [rows] Solo las filas que cumplan esto: de una lista de campos (`additionalProperty`), los de un tipo
- * @property {{field: string, kind: string, not?: boolean}} [where] Solo las filas cuyo campo `field` apunta a algo de esa clase (`sites`); con `not`, las que no.
- *   Para que una misma fila, segun a quien apunte, bloquee o se vaya con lo borrado: se declaran dos lineas, una con `not` y otra con `cleans`
- * @property {boolean} [orphans] Con `takes`, se lleva solo lo que se queda sin nada: lo que no esta en otro, ni lo enlaza nada fuera de lo que se borra
- * @property {(entry: any) => boolean} [keep] Con `orphans`, lo que se queda aunque se quede sin nada (a quien sigues)
  * @property {boolean | ((row: any, other: any) => boolean)} [unique] El id sale una vez entre sus filas: si al fundir quedan dos iguales, se juntan. Una
  *   funcion dice que filas son la misma cosa: solo esas se juntan
  * @property {'remove'} [loose] Si apunta a algo que no existe, se puede quitar

@@ -49,15 +49,14 @@ export class OrganizationsEntry {
   }
 
   /**
-   * El campo de la chincheta, la de cada entrada: fijada, es permanente y un borrado en cascada no se la lleva aunque se quede sin nada; sin fijar,
-   * se va. Sin poner, como su clase (`References.PERMANENT`)
+   * El campo de la chincheta, la de cada entrada: solo la pone y la quita una persona, nada la pone sola. Que protege lo dice la politica de borrado
+   * (`DeletionPolicy`): por defecto, un borrado en cascada no se la lleva aunque se quede sin nada
    */
   static PINNED = 'contacts.pinned';
 
-  /** @param {{additionalProperty?: {value: any, type?: string}[]}} entry @returns {boolean | undefined} Su chincheta: puesta, quitada o, sin decir, undefined */
-  static pinOf(entry) {
-    const [value] = OrganizationsEntry.valuesOf(entry, OrganizationsEntry.PINNED);
-    return value === undefined ? undefined : value === true;
+  /** @param {{additionalProperty?: {value: any, type?: string}[]}} entry @returns {boolean} Si tiene la chincheta puesta */
+  static isPinned(entry) {
+    return OrganizationsEntry.valuesOf(entry, OrganizationsEntry.PINNED)[0] === true;
   }
 
   /** @param {{type?: string}} item Un dato libre @returns {boolean} Si es de una aplicacion: su campo lleva punto (`app.before`), y no se escribe a mano */
@@ -189,6 +188,16 @@ export class OrganizationsEntry {
     };
     for (const e of entries) nameOf(e.id, 0);
     return names;
+  }
+
+  /**
+   * @param {{roles?: string[]}} entry
+   * @returns {string[]} Las clases a las que pertenece, por alguno de sus roles (las que juntan varios roles, tambien)
+   */
+  static kindsOf(entry) {
+    const roles = entry.roles ?? [];
+    return [...new Set([...Object.keys(OrganizationsEntry.ROLES), ...Object.keys(OrganizationsEntry.GROUPS)])]
+      .filter(kind => (OrganizationsEntry.rolesOf(kind) ?? []).some(role => roles.includes(role)));
   }
 
   /**

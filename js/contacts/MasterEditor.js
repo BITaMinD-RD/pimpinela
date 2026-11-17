@@ -2,6 +2,7 @@
 
 import { Sources } from './Sources.js';
 import { OrganizationsEntry } from './OrganizationsEntry.js';
+import { Deletion } from './Deletion.js';
 import { References } from './References.js';
 import { StoreQuery } from './StoreQuery.js';
 import { StoreWrite } from './StoreWrite.js';
@@ -158,15 +159,36 @@ export class MasterEditor {
   }
 
   /**
-   * Lo que enlaza a una entrada y **bloquea** su borrado: sale de `links`.
+   * Lo que impide borrar una entrada desde fuera de las pertenencias (`links`): partidos, ficheros. Una aplicacion suma lo suyo aqui.
    *
    * @param {string} id
-   * @returns {Promise<MasterEditor.Reference[]>} Vacio, se puede borrar
+   * @returns {Promise<MasterEditor.Reference[]>}
    */
-  references(id) {
+  ownBlockers(id) {
     return this.links.count(this.repo, this.kind, id);
   }
 
+  /**
+   * Todo lo que hace falta para confirmar un borrado, segun la politica (`links.policy`): lo que se va, lo que se suelta, lo que lo impide (`blocked`) y lo que
+   * espera una decision (`pending`). No cambia nada.
+   *
+   * @param {string} id
+   * @param {Record<string, boolean>} [decisions] Por id, lo decidido de lo que se pregunta (`Deletion.plan`)
+   * @returns {Promise<Deletion.Plan>}
+   */
+  async plan(id, decisions = {}) {
+    const plan = await new Deletion(this.repo, this.links).plan(this.kind, id, decisions);
+    plan.blocked.unshift(...(await this.ownBlockers(id)).map(b => ({ ...b, reason: 'references' })));
+    return plan;
+  }
+
+  /**
+   * @param {string} id
+   * @returns {Promise<MasterEditor.Reference[]>} Lo que impide borrarla; vacio, se puede
+   */
+  async references(id) {
+    return (await this.plan(id)).blocked;
+  }
 
   /**
    * @param {MasterEditor.Reference[]} references
@@ -177,26 +199,21 @@ export class MasterEditor {
   }
 
   /**
-   * Borra una entrada si nada depende de ella. Si algo la enlaza no se toca nada y el error dice que (y que se puede fundir con otra).
+   * Borra una entrada con lo que su politica manda (`DeletionPolicy`). Si algo lo impide no se toca nada y el error dice que (y que se puede fundir con otra).
    *
    * @param {string} id
+   * @param {Record<string, boolean>} [decisions] Por id, lo decidido de lo que se pregunta: `false` lo deja y `true` lo borra; lo que se pregunta y no se decide, se queda
    * @returns {Promise<Record<string, any> & {files: string[]}>} Lo que se cambio
    */
-  async remove(id) {
+  async remove(id, decisions = {}) {
     if (!await StoreQuery.one(this.repo.storeOf(this.kind), id)) throw new Error('No encuentro esa entrada');
-    const blocking = await this.references(id);
-    if (blocking.length) throw new Error(`No se puede borrar: ${MasterEditor.describe(blocking)}. Se puede fundir con otra.`);
-    // Lo que se lleva (lo que cuelga de una clase de quien use la libreria) tampoco puede tener nada que lo impida: o todo, o nada. Lo que se queda sin nada (sus
-    // grupos, si no estan en otro) se va al final
-    const { taken, orphans } = await this.links.plan(this.repo, this.kind, id);
-    for (const child of taken) {
-      const stops = await this.links.count(this.repo, child.kind, child.id);
-      if (stops.length) throw new Error(`No se puede borrar: lo que se lleva tiene ${MasterEditor.describe(stops)}`);
-    }
+    const plan = await this.plan(id, decisions);
+    if (plan.blocked.length) throw new Error(`No se puede borrar: ${MasterEditor.describe(plan.blocked)}. Se puede fundir con otra.`);
 
     /** @type {Record<string, any> & {files: string[]}} */
     const summary = { files: [] };
-    for (const { kind, id: each } of [...taken, { kind: this.kind, id }, ...orphans]) {
+    await new Deletion(this.repo, this.links).removeRelations(plan, summary);
+    for (const { kind, id: each } of plan.goes) {
       await this.links.clean(this.repo, kind, each, summary);
       await this.put(summary, kind, entries => entries.filter(e => e.id !== each));
     }
@@ -205,25 +222,20 @@ export class MasterEditor {
 
   /**
    * @param {Record<string, any>} entry
-   * @returns {boolean} Si es permanente: por su chincheta o, sin ella, por su clase
+   * @returns {boolean} Si tiene la chincheta puesta
    */
-  isPermanent(entry) {
-    return this.links.isPermanent(entry, this.kind);
-  }
-
-  /** @returns {boolean} Si las de esta clase son permanentes sin chincheta */
-  get permanentKind() {
-    return this.links.permanent[this.kind] ?? false;
+  isPinned(entry) {
+    return OrganizationsEntry.isPinned(entry);
   }
 
   /**
-   * Lo que se va con una entrada al borrarla, para decirlo antes de borrar: lo que se lleva y sus ficheros.
+   * Lo que se va con una entrada al borrarla, para decirlo antes de borrar: lo de dentro, por clase, y sus ficheros.
    *
    * @param {string} id
    * @returns {Promise<MasterEditor.Reference[]>} Vacio, solo se va ella
    */
-  carried(id) {
-    return this.links.carried(this.repo, this.kind, id);
+  async carried(id) {
+    return new Deletion(this.repo, this.links).carried(await this.plan(id));
   }
 
   /**
@@ -288,8 +300,8 @@ export class MasterEditor {
       entry.sources = Sources.add(entry.sources ?? [], { provider, ref: id, ...rest });
     }
 
-    // La chincheta: fijada, sin fijar o, con null, como su clase
-    if ('pinned' in values) OrganizationsEntry.setValues(entry, OrganizationsEntry.PINNED, values.pinned === null || values.pinned === undefined ? [] : [Boolean(values.pinned)]);
+    // La chincheta, solo a mano: puesta, o quitada con false o null
+    if ('pinned' in values) OrganizationsEntry.setValues(entry, OrganizationsEntry.PINNED, values.pinned ? [true] : []);
 
     await this.applyOwn(entry, values, options);
   }
@@ -329,6 +341,7 @@ export class MasterEditor {
 
 /**
  * @typedef {object} MasterEditor.Reference Lo que enlaza a una entrada y bloquea su borrado
+ * @property {string} [reason] Por que bloquea (`Deletion.Blocked`)
  * @property {number} count
  * @property {string} one Como se dice si es uno («equipo»)
  * @property {string} many Y si son varios («equipos»)
@@ -344,7 +357,7 @@ export class MasterEditor {
  * @property {Sources.Source} [source] Lo que ese proveedor dice (`{provider, ref, name...}`)
  * @property {any} [parentOrganization]
  * @property {any} [familyName]
- * @property {boolean | null} [pinned] La chincheta: fijada (permanente), sin fijar o, con null, como su clase (`References.isPermanent`)
+ * @property {boolean | null} [pinned] La chincheta, solo a mano: puesta, o quitada con false o null (`DeletionPolicy`)
  */
 
 /**

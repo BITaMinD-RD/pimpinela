@@ -4,10 +4,11 @@ import { References } from '../References.js';
 import { OrganizationsEntry } from '../OrganizationsEntry.js';
 import { MasterStore } from '../MasterStore.js';
 
-/** A repository with the entries and the memberships as plain lists, and the kinds as parts of the entries */
-const repo = data => {
+/** A repository with the entries and the memberships as plain lists, and files by name */
+const repo = (data, files = {}) => {
   const self = {
     data: structuredClone(data),
+    files: structuredClone(files),
     storeOf: kind => MasterStore.of(self, kind),
     getMaster: async kind => structuredClone(OrganizationsEntry.rolesOf(kind) ? OrganizationsEntry.ofKind(self.data.entries, kind) : self.data[kind] ?? []),
     updateMaster: async (kind, change) => {
@@ -16,9 +17,10 @@ const repo = data => {
       if (OrganizationsEntry.rolesOf(kind)) self.data.entries = OrganizationsEntry.withKind(self.data.entries, kind, list);
       else self.data[kind] = structuredClone(list);
     },
-    updateFile: async () => {},
-    read: async () => null,
-    names: async () => []
+    updateFile: async (name, change) => { const json = await change(structuredClone(self.files[name] ?? null)); if (json !== undefined) self.files[name] = json; },
+    read: async name => structuredClone(self.files[name] ?? null),
+    names: async () => Object.keys(self.files),
+    remove: async name => { delete self.files[name]; }
   };
   return self;
 };
@@ -27,36 +29,41 @@ const DATA = {
   entries: [
     { id: 'ops', roles: ['team'], name: 'Operations' },
     { id: 'depot', roles: ['site'], name: 'Depot' },
-    { id: 'ana', roles: ['person'], name: 'Ana' },
-    { id: 'sales', roles: ['team'], name: 'Sales' }
+    { id: 'ana', roles: ['person'], name: 'Ana' }
   ],
   memberships: [
     { id: 'm1', member: 'depot', memberOf: 'ops' },
-    { id: 'm2', member: 'ana', memberOf: 'ops' },
-    { id: 'm3', member: 'depot', memberOf: 'sales' }
+    { id: 'm2', member: 'ana', memberOf: 'ops' }
   ]
 };
 
-test('a site placed in a team goes with the team, and a person in it still blocks it', async () => {
+const BOOKS = { target: 'teams', file: /^book-.+\.json$/, path: 'rows.*.team', one: 'libro', many: 'libros', summary: 'books' };
+
+test('memberships are in the table to merge and check, but they do not block or get cleaned here: the deletion policy owns them', async () => {
   const links = new References();
   const r = repo(DATA);
-  assert.deepEqual(await links.count(r, 'teams', 'ops'), [{ count: 1, one: 'pertenencia', many: 'pertenencias' }], 'only the person');
-  assert.deepEqual(await links.count(r, 'teams', 'sales'), [], 'only a site: nothing blocks');
-
+  assert.deepEqual(await links.count(r, 'teams', 'ops'), []);
   const summary = { files: [] };
-  await links.clean(r, 'teams', 'sales', summary);
-  assert.deepEqual(r.data.memberships.map(m => m.id), ['m1', 'm2'], 'the placement is gone with the team');
-  assert.equal(summary.memberships, 1);
-  // what is not a site is left alone, and so is the site itself
-  await links.clean(r, 'teams', 'ops', { files: [] });
-  assert.deepEqual(r.data.memberships.map(m => m.id), ['m2']);
-  assert.ok(r.data.entries.some(e => e.id === 'depot'));
+  await links.clean(r, 'teams', 'ops', summary);
+  assert.deepEqual(r.data.memberships.map(m => m.id), ['m1', 'm2'], 'the rows are not touched');
 });
 
-test('where: the kind of what the row points at is looked up in the store of that kind, and what is unknown is of no kind', async () => {
-  const links = new References([
-    { target: 'teams', collection: 'memberships', path: '*.memberOf', one: 'pertenencia', many: 'pertenencias', where: { field: 'member', kind: 'persons' } }
-  ]);
-  const r = repo({ ...DATA, memberships: [...DATA.memberships, { id: 'm4', member: 'ghost', memberOf: 'ops' }] });
-  assert.deepEqual(await links.count(r, 'teams', 'ops'), [{ count: 1, one: 'pertenencia', many: 'pertenencias' }]);
+test('what a file names from outside the memberships blocks, unless that file goes with the deletion; and files lists what a cleans file takes away', async () => {
+  const links = new References([BOOKS, { ...BOOKS, file: /^own-.+\.json$/, cleans: 'file' }]);
+  const r = repo(DATA, { 'book-1.json': { rows: [{ team: 'ops' }] }, 'own-1.json': { rows: [{ team: 'ops' }] } });
+  assert.deepEqual(await links.count(r, 'teams', 'ops'), [{ count: 1, one: 'libro', many: 'libros' }], 'the cleans link does not block');
+  assert.deepEqual(await links.count(r, 'teams', 'ops', new Set(['book-1.json'])), []);
+  assert.deepEqual((await links.files(r, [{ kind: 'teams', id: 'ops' }, { kind: 'teams', id: 'other' }])).map(f => [f.name, f.of.id]), [['own-1.json', 'ops']]);
+  const summary = { files: [] };
+  await links.clean(r, 'teams', 'ops', summary);
+  assert.deepEqual(Object.keys(r.files), ['book-1.json']);
+});
+
+test('merging renames what the memberships name', async () => {
+  const links = new References();
+  const r = repo({ ...DATA, entries: [...DATA.entries, { id: 'ops2', roles: ['team'], name: 'Ops' }] });
+  const summary = { files: [] };
+  await links.rename(r, 'teams', 'ops2', 'ops', summary);
+  assert.deepEqual(r.data.memberships.map(m => m.memberOf), ['ops2', 'ops2']);
+  assert.equal(summary.memberships, 2);
 });
