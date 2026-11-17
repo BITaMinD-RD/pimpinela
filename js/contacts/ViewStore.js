@@ -34,11 +34,6 @@ export class ViewStore {
     Filter.matcher(filter, conditions);
   }
 
-  /** @returns {Promise<Set<string>>} Los ids de la parte: los contesta el almacen, que es quien sabe mirar la lista entera (`Filter.Whole`) */
-  async #ids() {
-    return new Set((await this.#store.query({ filter: this.#filter })).ids);
-  }
-
   /** @returns {Promise<(item: any) => boolean>} Si un objeto, este o por crear, es de la parte, segun la lista de ahora */
   async #belongs() {
     return Filter.matcher(this.#filter, this.#conditions, (await this.#store.get()).list);
@@ -49,14 +44,26 @@ export class ViewStore {
     return this.#store.state;
   }
 
-  /** @param {{ids?: string[] | null, properties?: string[] | null}} [args] @returns {Promise<{state: string, list: any[], notFound: string[]}>} */
+  /**
+   * Una sola lectura del almacen: la lista, su estado y lo que es de la parte salen de la misma foto. Preguntar antes los ids y despues las fichas dejaba
+   * que otra escritura se colara entre las dos, y el estado que volvia era el de una lista que la respuesta no tenia.
+   *
+   * @param {{ids?: string[] | null, properties?: string[] | null}} [args]
+   * @returns {Promise<{state: string, list: any[], notFound: string[]}>}
+   */
   async get({ ids = null, properties = null } = {}) {
-    const inside = await this.#ids();
-    const { state, list, notFound } = await this.#store.get({ ids: ids ?? [...inside] });
-    const mine = list.filter((/** @type {any} */ item) => inside.has(item.id));
+    const { state, list } = await this.#store.get();
+    const belongs = Filter.matcher(this.#filter, this.#conditions, list);
+    const byId = new Map(list.map((/** @type {any} */ item) => [item.id, item]));
+    const mine = new Map(list.filter(belongs).map((/** @type {any} */ item) => [item.id, item]));
+    const asked = ids ?? [...mine.keys()];
     const pick = (/** @type {any} */ item) => (properties === null ? item
       : Object.fromEntries(['id', ...properties].filter(name => Object.hasOwn(item, name)).map(name => [name, item[name]])));
-    return { state, list: mine.map(pick), notFound: [...notFound, ...list.filter((/** @type {any} */ item) => !inside.has(item.id)).map((/** @type {any} */ item) => item.id)] };
+    return {
+      state,
+      list: asked.filter(id => mine.has(id)).map(id => pick(mine.get(id))),
+      notFound: [...asked.filter(id => !byId.has(id)), ...asked.filter(id => byId.has(id) && !mine.has(id))]
+    };
   }
 
   /** @param {Record<string, any>} [args] Como los del almacen @returns {Promise<any>} */

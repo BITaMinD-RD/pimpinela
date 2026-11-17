@@ -235,3 +235,24 @@ test('MasterStore and ViewStore: any repository that reads and writes whole mast
   assert.equal(entries.find(e => e.id === 'acme').name, 'Cabin Ltd');
   assert.equal(entries.find(e => e.id === 'depot').name, 'Cabin Yard 2');
 });
+
+test('ViewStore.get: it reads once, so another write in between cannot give the state of a list that the answer does not have', async () => {
+  const { ViewStore } = await import('../ViewStore.js');
+  const memory = ListStore.memory(ENTRIES);
+  let armed = false;
+  let reads = 0;
+  // someone else writes at the start of the second read of the list, as another tab would
+  const list = { read: async () => {
+    if (armed && ++reads === 2) await all.set({ create: { x: { id: 'late', roles: ['site'], name: 'Late' } } });
+    return memory.read();
+  }, update: memory.update };
+  const all = new ListStore({ list, conditions: ENTRY_CONDITIONS, sorts: ENTRY_SORTS });
+  const sites = new ViewStore({ store: all, filter: { role: 'site' }, conditions: ENTRY_CONDITIONS });
+  const before = (await all.get()).state;
+
+  armed = true;
+  const { state, list: found } = await sites.get();
+  assert.equal(reads, 1, 'one read');
+  // if the answer does not have the new site, its state is the one before it
+  assert.ok(found.some(item => item.id === 'late') || state === before);
+});
