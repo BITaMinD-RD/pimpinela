@@ -401,7 +401,7 @@ Two things decide a delete and a merge, and they are kept apart:
   outside the memberships, what it does when its target is deleted: it **blocks** (the default) or **cleans** itself (`cleans: true | 'row' | 'file'`: the
   reference, the whole row, or the whole file goes). Other options: `rows` (only some rows of a list), `unique` (merging may join two rows
   into one), `summary` (what is counted), `loose` (if it points to nothing it may be removed). The library's table
-  (`References.ORGANIZATIONS`) has the memberships: a person or a site by `member`, an organization or a team by `memberOf`. An application adds its
+  (`References.ORGANIZATIONS`) has the memberships: every class, as the `member` and as the `memberOf` of a row. An application adds its
   own lines (partners, files of matches), and these are the ones that block or clean at delete time.
 - **The deletion policy** (`DeletionPolicy`, `Deletion.js`) says what happens to what is **inside** an entry that is deleted, through
   memberships, whatever the kinds. Rosetta has the mechanism and a default; each application passes its policy as data
