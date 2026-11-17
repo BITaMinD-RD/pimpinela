@@ -19,8 +19,16 @@ import { StoreQuery } from './StoreQuery.js';
 export class References {
   /** Las de esta libreria */
   /** @type {References.Link[]} */
-  static ORGANIZATIONS = ['persons', 'organizations', 'teams', 'sites'].flatMap(target => ['member', 'memberOf'].map(key =>
-    ({ target, collection: 'memberships', path: `*.${key}`, one: 'pertenencia', many: 'pertenencias', summary: 'memberships' })));
+  static ORGANIZATIONS = [
+    { target: 'persons', collection: 'memberships', path: '*.member', one: 'pertenencia', many: 'pertenencias', summary: 'memberships' },
+    { target: 'sites', collection: 'memberships', path: '*.member', one: 'pertenencia', many: 'pertenencias', summary: 'memberships' },
+    { target: 'teams', collection: 'memberships', path: '*.member', one: 'pertenencia', many: 'pertenencias', summary: 'memberships' },
+    { target: 'organizations', collection: 'memberships', path: '*.member', one: 'pertenencia', many: 'pertenencias', summary: 'memberships' },
+    { target: 'organizations', collection: 'memberships', path: '*.memberOf', one: 'pertenencia', many: 'pertenencias', summary: 'memberships' },
+    { target: 'teams', collection: 'memberships', path: '*.memberOf', one: 'pertenencia', many: 'pertenencias', summary: 'memberships' },
+    { target: 'persons', collection: 'memberships', path: '*.memberOf', one: 'pertenencia', many: 'pertenencias', summary: 'memberships' },
+    { target: 'sites', collection: 'memberships', path: '*.memberOf', one: 'pertenencia', many: 'pertenencias', summary: 'memberships' }
+  ];
 
 
 
