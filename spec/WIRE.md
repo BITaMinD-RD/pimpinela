@@ -1,27 +1,32 @@
-# El cable de Rosetta (JMAP sobre HTTP)
+# The Rosetta wire (JMAP over HTTP)
 
-Un almacen de Rosetta contesta cuatro verbos: `get`, `query`, `set` y `changes`, con la forma de JMAP (RFC 8620).
-Este fichero dice como viajan por HTTP, en JSON, para que un cliente (en el navegador, en JavaScript) y un servidor
-(`rosetta/wire.py`, en Python) hablen sin mas papeles. Lo que significa cada verbo y cada campo (condiciones, orden,
-errores de cada verbo) es el contrato de `ROSETTA.md`; aqui solo el sobre.
+A Rosetta store answers four verbs: `get`, `query`, `set` and `changes`, with the shape of JMAP (RFC 8620).
+This file says how they travel over HTTP, in JSON, so that a client (in the browser, in JavaScript) and a server
+(`rosetta/wire.py`, in Python) can talk without more papers. What each verb and each field means (conditions, order,
+the errors of each verb) is the contract of [`ROSETTA.md`](ROSETTA.md); the data model behind the entries and memberships that
+travel here is described in [`MODEL.md`](MODEL.md). Here there is only the envelope.
 
-## Lo que pone la aplicacion y no Rosetta
+**States.** The state strings in the examples (like `"2e46d73b:0"`) are the old style. A state is an opaque string: a client only
+compares it and sends it back (in `ifInState`, `sinceState`), and never parses it. In the JavaScript store it is now a fingerprint
+of what is stored.
 
-- **La direccion** (por ejemplo `POST /admin/directory`) y como se autentica quien llama.
-- **El nombre de la capacidad** (`using`): una cadena que la aplicacion declara una vez y acepta; Rosetta no la fija.
-  En los ejemplos, `urn:example:rosetta`.
-- **Los tipos** (`entries`, `memberships`, o los que la aplicacion sirva): el nombre con que pasa cada almacen.
-- **Las reglas** de quien puede tocar que (`guard`): ver "Vetar una llamada".
+## What the application sets and Rosetta does not
+
+- **The address** (for example `POST /admin/directory`) and how the caller is authenticated.
+- **The capability name** (`using`): a string that the application declares once and accepts; Rosetta does not fix it.
+  In the examples, `urn:example:rosetta`.
+- **The types** (`entries`, `memberships`, or whatever the application serves): the name under which each store goes.
+- **The rules** of who may touch what (`guard`): see "Vetoing a call".
 
 ## HTTP
 
-- Un solo punto: `POST <direccion>`, cuerpo `application/json`, UTF-8, un pedido.
-- Contesta **200** con `application/json` y `{"methodResponses": [...]}`. Un fallo de una llamada tambien es 200
-  (va dentro, en su `error`). Que el cliente no tenga permiso es del HTTP de la aplicacion (401, 403), antes del sobre.
-- Un fallo de todo el pedido es **400** con `application/problem+json` (RFC 7807): ver "Fallos del pedido".
-- Un fallo que no es de Rosetta ni del permiso (un error del servidor) es un 500 normal; el cliente lo trata como fallo de red.
+- A single point: `POST <address>`, body `application/json`, UTF-8, one request.
+- It answers **200** with `application/json` and `{"methodResponses": [...]}`. A failure of one call is also 200
+  (it goes inside, in its `error`). That the client has no permission belongs to the application's HTTP (401, 403), before the envelope.
+- A failure of the whole request is **400** with `application/problem+json` (RFC 7807): see "Request failures".
+- A failure that is neither Rosetta's nor about permission (a server error) is a normal 500; the client treats it as a network failure.
 
-## El pedido
+## The request
 
 ```json
 {
@@ -33,15 +38,15 @@ errores de cada verbo) es el contrato de `ROSETTA.md`; aqui solo el sobre.
 }
 ```
 
-- `using`: lista no vacia de textos; cada uno tiene que ser una capacidad que la aplicacion acepta.
-- `methodCalls`: lista (puede ir vacia) de llamadas `[nombre, argumentos, idDeLlamada]`:
-  - `nombre`: `"<tipo>/<verbo>"`, el verbo uno de `get`, `query`, `set`, `changes`.
-  - `argumentos`: un objeto (`{}` si no hay).
-  - `idDeLlamada`: un texto que elige el cliente; la respuesta lo devuelve para casarlas (no hace falta que sea unico).
-- Las llamadas se ejecutan **en orden**, cada una con lo que dejaron las anteriores (un `set` y luego un `get` ven el cambio).
-  No hay transaccion entre llamadas: lo que una hizo no se deshace si falla la siguiente.
+- `using`: a non-empty list of strings; each one has to be a capability that the application accepts.
+- `methodCalls`: a list (it may be empty) of calls `[name, arguments, callId]`:
+  - `name`: `"<type>/<verb>"`, the verb one of `get`, `query`, `set`, `changes`.
+  - `arguments`: an object (`{}` if there are none).
+  - `callId`: a string chosen by the client; the response returns it to match them up (it need not be unique).
+- The calls run **in order**, each one with what the previous ones left (a `set` and then a `get` see the change).
+  There is no transaction between calls: what one did is not undone if the next one fails.
 
-## La respuesta
+## The response
 
 ```json
 {
@@ -52,12 +57,12 @@ errores de cada verbo) es el contrato de `ROSETTA.md`; aqui solo el sobre.
 }
 ```
 
-Una respuesta por llamada, **en el mismo orden**, con el mismo `idDeLlamada`. O es `["<tipo>/<verbo>", resultado, id]` o es
-un error de esa llamada: `["error", {"type": "..."}, id]`. El resto de llamadas se ejecutan igual. No hay `sessionState`.
+One response per call, **in the same order**, with the same `callId`. It is either `["<type>/<verb>", result, id]` or an error of
+that call: `["error", {"type": "..."}, id]`. The other calls run all the same. There is no `sessionState`.
 
-## Los cuatro verbos
+## The four verbs
 
-El resultado es el del verbo (contrato). Ejemplos con un almacen `entries` inventado.
+The result is the verb's own (the contract). Examples with an invented `entries` store.
 
 ### `get`
 
@@ -67,7 +72,7 @@ El resultado es el del verbo (contrato). Ejemplos con un almacen `entries` inven
 ```json
 ["entries/get", {"state": "2e46d73b:0", "list": [{"id": "u1", "userName": "ana"}], "notFound": ["zz"]}, "c1"]
 ```
-Sin `ids`, todas. Sin `properties`, enteras (`id` siempre va).
+Without `ids`, all of them. Without `properties`, whole (`id` is always present).
 
 ### `query`
 
@@ -77,7 +82,7 @@ Sin `ids`, todas. Sin `properties`, enteras (`id` siempre va).
 ```json
 ["entries/query", {"queryState": "2e46d73b:0", "canCalculateChanges": false, "position": 0, "ids": ["u1"], "total": 1}, "c1"]
 ```
-Solo ids; se piden las entradas con un `get`. Tambien `position`, `anchor`, `anchorOffset`.
+Only ids; the entries are requested with a `get`. Also `position`, `anchor`, `anchorOffset`.
 
 ### `set`
 
@@ -101,12 +106,12 @@ Solo ids; se piden las entradas con un `get`. Tambien `position`, `anchor`, `anc
   "newState": "2e46d73b:2"
 }, "c1"]
 ```
-- `create`: `{claveDelCliente: objeto}`; en `created` la misma clave da el `id` que se uso: quien crea usa **ese**.
-- `update`: `{id: parche}`; el parche es un `PatchObject` (clave = camino con `/`, valor = lo que queda, `null` quita el campo).
-- `destroy`: lista de ids.
-- Cada objeto va por su cuenta: el que no puede vuelve en `notCreated`, `notUpdated` o `notDestroyed` con `{"type": ..., "properties"?: [...], "description"?: "..."}`
-  (`invalidProperties`, `notFound`, `invalidPatch`, `willDestroy`, `forbidden`...) y los demas entran. Es 200 y no un `error`.
-- `ifInState` distinto del estado actual: la llamada falla entera con `["error", {"type": "stateMismatch"}, id]`.
+- `create`: `{clientKey: object}`; in `created` the same key gives the `id` that was used: whoever creates uses **that one**.
+- `update`: `{id: patch}`; the patch is a `PatchObject` (key = path with `/`, value = what remains, `null` removes the field).
+- `destroy`: list of ids.
+- Each object goes on its own: one that cannot go comes back in `notCreated`, `notUpdated` or `notDestroyed` with `{"type": ..., "properties"?: [...], "description"?: "..."}`
+  (`invalidProperties`, `notFound`, `invalidPatch`, `willDestroy`, `forbidden`...) and the others go in. It is a 200 and not an `error`.
+- An `ifInState` different from the current state: the whole call fails with `["error", {"type": "stateMismatch"}, id]`.
 
 ### `changes`
 
@@ -116,25 +121,25 @@ Solo ids; se piden las entradas con un `get`. Tambien `position`, `anchor`, `anc
 ```json
 ["entries/changes", {"oldState": "2e46d73b:0", "newState": "2e46d73b:2", "hasMoreChanges": false, "created": ["f840cdd9-..."], "updated": ["u1"], "destroyed": []}, "c1"]
 ```
-Un `sinceState` que el almacen no puede calcular (de otra vez, por ejemplo) es `["error", {"type": "cannotCalculateChanges"}, id]`.
+A `sinceState` that the store cannot compute (from another run, for example) is `["error", {"type": "cannotCalculateChanges"}, id]`.
 
-## Errores
+## Errors
 
-### De una llamada (200, dentro de `methodResponses`)
+### Of a call (200, inside `methodResponses`)
 
-`["error", {"type": "<tipo>"}, "<idDeLlamada>"]`. Los tipos son los de JMAP y los del contrato:
+`["error", {"type": "<type>"}, "<callId>"]`. The types are JMAP's and the contract's:
 
-| `type` | cuando |
+| `type` | when |
 |---|---|
-| `unknownMethod` | el tipo no existe, el verbo no es uno de los cuatro, el nombre no es `tipo/verbo`, o ese almacen no tiene ese verbo (uno de solo lectura no tiene `set` ni `changes`) |
-| `invalidArguments` | la llamada no es `[texto, objeto, texto]` (se contesta con el `idDeLlamada` si se puede leer y, si no, con `""`), o un argumento esta mal (`limit`...) |
-| `forbidden` | la aplicacion veto la llamada (`guard`) |
-| `stateMismatch`, `unsupportedFilter`, `unsupportedSort`, `anchorNotFound`, `cannotCalculateChanges`... | los del almacen |
+| `unknownMethod` | the type does not exist, the verb is not one of the four, the name is not `type/verb`, or that store does not have that verb (a read-only one has neither `set` nor `changes`) |
+| `invalidArguments` | the call is not `[string, object, string]` (it is answered with the `callId` if it can be read and, if not, with `""`), or an argument is wrong (`limit`...) |
+| `forbidden` | the application vetoed the call (`guard`) |
+| `stateMismatch`, `unsupportedFilter`, `unsupportedSort`, `anchorNotFound`, `cannotCalculateChanges`... | the store's own |
 
-Un fallo **de un objeto** dentro de un `set` no es esto: va en `notCreated`/`notUpdated`/`notDestroyed`.
-`description` no se manda en los `error`: solo `type`.
+A failure **of one object** inside a `set` is not this: it goes in `notCreated`/`notUpdated`/`notDestroyed`.
+`description` is not sent in an `error`: only `type`.
 
-Ejemplos:
+Examples:
 
 ```json
 {"methodResponses": [
@@ -146,43 +151,43 @@ Ejemplos:
 {"methodResponses": [["error", {"type": "unknownMethod"}, "c1"]]}
 ```
 
-### Del pedido (400, `application/problem+json`)
+### Of the request (400, `application/problem+json`)
 
-Si el pedido entero no vale, no se ejecuta ninguna llamada y el cuerpo es un objeto de detalles del problema (RFC 7807) con el `type` de JMAP,
-`status` 400 y, a veces, `detail` (texto para personas; no se depende de el):
+If the whole request is not valid, no call runs and the body is a problem details object (RFC 7807) with the JMAP `type`,
+`status` 400 and, sometimes, `detail` (text for people; nothing depends on it):
 
-| `type` | cuando |
+| `type` | when |
 |---|---|
-| `urn:ietf:params:jmap:error:notJSON` | el cuerpo no es JSON valido (ni UTF-8) |
-| `urn:ietf:params:jmap:error:notRequest` | es JSON pero no un pedido: no es un objeto, o `using` no es una lista no vacia de textos, o `methodCalls` no es una lista |
-| `urn:ietf:params:jmap:error:unknownCapability` | algun texto de `using` no es una capacidad que la aplicacion acepta |
+| `urn:ietf:params:jmap:error:notJSON` | the body is not valid JSON (nor UTF-8) |
+| `urn:ietf:params:jmap:error:notRequest` | it is JSON but not a request: it is not an object, or `using` is not a non-empty list of strings, or `methodCalls` is not a list |
+| `urn:ietf:params:jmap:error:unknownCapability` | some string in `using` is not a capability that the application accepts |
 
 ```json
 {"type": "urn:ietf:params:jmap:error:unknownCapability", "status": 400, "detail": "not accepted: urn:other"}
 ```
 
-## Vetar una llamada (`guard`)
+## Vetoing a call (`guard`)
 
-La aplicacion puede dar `guard(tipo, verbo, argumentos) -> argumentos`. Se llama antes de cada llamada ya entendida (no para un metodo desconocido), con los
-argumentos sin `accountId`. Puede devolverlos cambiados o lanzar `StoreError("forbidden")` (u otro tipo): esa llamada vuelve como error y las demas siguen.
-Que reglas hay (no tocar a uno mismo, grupos fijos...) es de la aplicacion; Rosetta no sabe de ellas.
+The application may give `guard(type, verb, arguments) -> arguments`. It is called before each call that was understood (not for an unknown method), with the
+arguments without `accountId`. It may return them changed or raise `StoreError("forbidden")` (or another type): that call comes back as an error and the others go on.
+Which rules there are (do not touch oneself, fixed groups...) belongs to the application; Rosetta does not know about them.
 
-## Limites a proposito
+## Limits, on purpose
 
-- **Sin referencias a resultados** (`#ids`, `resultOf`): un argumento que empiece por `#` no se interpreta. Para encadenar, el cliente manda otro pedido.
-- **Sin `accountId`**: si viene en los argumentos se ignora y no llega al almacen. La respuesta no lo lleva.
-- **Sin `createdIds`**, ni `sessionState`, ni objeto de sesion (`/.well-known/jmap`), ni subida, bajada, `Foo/copy`, `queryChanges`, push ni eventos.
-- Los valores que cruzan son JSON: nada mas.
-- Contrasenas: **no pasan por aqui**. Ni en un objeto, ni en un parche, ni en un estado; las cambia quien tiene el puerto de contrasenas.
+- **No result references** (`#ids`, `resultOf`): an argument that starts with `#` is not interpreted. To chain, the client sends another request.
+- **No `accountId`**: if it comes in the arguments it is ignored and does not reach the store. The response does not carry it.
+- **No `createdIds`**, nor `sessionState`, nor a session object (`/.well-known/jmap`), nor upload, download, `Foo/copy`, `queryChanges`, push or events.
+- The values that cross are JSON: nothing else.
+- Passwords: **they do not pass through here**. Not in an object, not in a patch, not in a state; whoever has the passwords port changes them.
 
-## Lado cliente en Python (pruebas)
+## Python client side (tests)
 
-`WireStore(send, tipo, capacidad)` (`rosetta/wire.py`) es un almacen que habla por el cable: `get`, `query`, `set` y `changes` arman un pedido de una
-llamada con `idDeLlamada` `"0"`, lo mandan con `send(pedido) -> respuesta` y devuelven el resultado; un `error` es `StoreError(type)`. Los 95 casos de
-cumplimiento pasan por el (almacen, `handle`, `WireStore`, con JSON de ida y vuelta). Un cliente de JavaScript hace lo mismo con `fetch`: igual
-resultado, y `throw` de un error con `type` para un `error`; un 400 es un error de todo el pedido (con su `type` del cuerpo).
+`WireStore(send, type, capability)` (`rosetta/wire.py`) is a store that talks over the wire: `get`, `query`, `set` and `changes` build a one-call request with
+`callId` `"0"`, send it with `send(request) -> response` and return the result; an `error` is `StoreError(type)`. The 95 compliance cases go through it
+(store, `handle`, `WireStore`, with JSON there and back). A JavaScript client does the same with `fetch`: the same
+result, and a `throw` of an error with `type` for an `error`; a 400 is an error of the whole request (with its `type` from the body).
 
-## Lado servidor en Python
+## Python server side
 
     from rosetta import wire
     try:
@@ -190,5 +195,5 @@ resultado, y `throw` de un error con `type` para un `error`; un 400 es un error 
     except wire.RequestError as error:
         status, body = 400, wire.problem_details(error)
 
-`handle` es una funcion pura sobre JSON ya leido; `loads` pone el `notJSON`. Un error que no sea `StoreError` (un fallo de la aplicacion) sale tal cual de
-`handle`: la capa HTTP lo vuelve en un 500.
+`handle` is a pure function over already-read JSON; `loads` raises the `notJSON`. An error that is not a `StoreError` (an application failure) comes out as it is from
+`handle`: the HTTP layer turns it into a 500.
