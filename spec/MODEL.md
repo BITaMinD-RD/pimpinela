@@ -448,7 +448,7 @@ Only what is deleted directly, or a pinned or kept entry with `blocks`, refuses 
 
 - `goes`: what goes, per entry `{kind, id, depth}`, the deepest first and the entry last;
 - `detached`: what was inside and stays, with `from` and `why`;
-- `blocked`: what prevents the delete and why (`references`, `contents`, `within`, `pinned`, `kept`, `pinnedSelf`), each with a count and a label;
+- `blocked`: what prevents the delete and why (the application's own blockers first, without a reason, then `contents`, `within`, `pinned`, `kept`, `pinnedSelf`), each with a count and a label;
 - `pending`: what waits for a decision (`ask`, a pin with `pinned: 'ask'`, a kept entry with `kept: 'ask'`). The application asks, then calls `plan` again with
   `decisions` (`{id: true | false}`): the deeper ones appear once the one above is decided. What is not decided stays;
 - `files` (the files that go with it, `cleans: 'file'`), `relations` (the membership rows that go) and `confirm` (`once` or `each`).

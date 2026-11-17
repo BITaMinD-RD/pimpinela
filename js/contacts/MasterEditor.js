@@ -178,7 +178,7 @@ export class MasterEditor {
    */
   async plan(id, decisions = {}) {
     const plan = await new Deletion(this.repo, this.links).plan(this.kind, id, decisions);
-    plan.blocked.unshift(...(await this.ownBlockers(id)).map(b => ({ ...b, reason: 'references' })));
+    plan.blocked.unshift(...await this.ownBlockers(id));
     return plan;
   }
 
@@ -341,7 +341,7 @@ export class MasterEditor {
 
 /**
  * @typedef {object} MasterEditor.Reference Lo que enlaza a una entrada y bloquea su borrado
- * @property {string} [reason] Por que bloquea (`Deletion.Blocked`)
+ * @property {string} [reason] Si lo da la politica, por que bloquea (`Deletion.Blocked`); lo de fuera de las pertenencias no lo dice
  * @property {number} count
  * @property {string} one Como se dice si es uno («equipo»)
  * @property {string} many Y si son varios («equipos»)
