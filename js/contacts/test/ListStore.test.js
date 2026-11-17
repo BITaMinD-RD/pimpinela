@@ -19,7 +19,7 @@ const fails = type => error => error instanceof StoreError && error.type === typ
 test('get: by id in the order asked, whole or only some properties, and what is not there in notFound; with no ids, all', async () => {
   const s = store();
   const { state, list, notFound } = await s.get({ ids: ['ana', 'nadie', 'acme'], properties: ['name', 'lat'] });
-  assert.equal(state, 't:0');
+  assert.equal(state, await s.getState());
   assert.deepEqual(list, [{ id: 'ana', name: 'Ana', lat: 41.6 }, { id: 'acme', name: 'Cabin Ltd' }]);
   assert.deepEqual(notFound, ['nadie']);
   assert.deepEqual((await s.get()).list, ENTRIES);
@@ -88,7 +88,7 @@ test('query: sorted, in pieces, from an anchor, and how many there are in all', 
   assert.deepEqual((await s.query({ sort: [{ property: 'lat' }, { property: 'name' }] })).ids, ['depot', 'ana', 'accounts', 'acme']);
 
   assert.deepEqual(await s.query({ sort: byName, position: 1, limit: 2, calculateTotal: true }),
-    { queryState: 't:0', canCalculateChanges: false, position: 1, ids: ['ana', 'acme'], total: 4 });
+    { queryState: await s.getState(), canCalculateChanges: false, position: 1, ids: ['ana', 'acme'], total: 4 });
   assert.deepEqual((await s.query({ sort: byName, position: -1 })).ids, ['depot']);
   assert.deepEqual((await s.query({ sort: byName, position: 9 })).ids, []);
   assert.deepEqual((await s.query({ sort: byName, anchor: 'acme', anchorOffset: -1, limit: 2 })).ids, ['ana', 'acme']);
@@ -97,6 +97,7 @@ test('query: sorted, in pieces, from an anchor, and how many there are in all', 
 
 test('set: creates with its own id or the one given, changes field by field and removes; each object on its own', async () => {
   const s = store();
+  const before = await s.getState();
   const r = await s.set({
     create: { a: { roles: ['person'], name: 'Luis' }, b: { id: 'acme', name: 'repetido' }, c: { id: 'bea', name: 'Bea' } },
     update: {
@@ -109,7 +110,7 @@ test('set: creates with its own id or the one given, changes field by field and 
     destroy: ['accounts', 'fantasma']
   });
 
-  assert.equal(r.oldState, 't:0');
+  assert.equal(r.oldState, before);
   assert.match(r.created.a.id, /^[0-9a-f-]{36}$/);
   assert.deepEqual(r.created.c, { id: 'bea' });
   assert.deepEqual(r.notCreated, { b: { type: 'invalidProperties', properties: ['id'] } });
@@ -117,7 +118,8 @@ test('set: creates with its own id or the one given, changes field by field and 
   assert.deepEqual(Object.fromEntries(Object.entries(r.notUpdated).map(([id, e]) => [id, e.type])), { nadie: 'notFound', acme: 'invalidPatch', accounts: 'willDestroy' });
   assert.deepEqual(r.destroyed, ['accounts']);
   assert.deepEqual(r.notDestroyed, { fantasma: { type: 'notFound' } });
-  assert.equal(r.newState, 't:5');
+  assert.equal(r.newState, await s.getState());
+  assert.notEqual(r.newState, before);
 
   const { list } = await s.get({ ids: ['ana', 'depot', 'acme', r.created.a.id] });
   const { familyName, ...ana } = ENTRIES[3];
@@ -135,32 +137,35 @@ test('set: only if the list is still in that state; and a check says which prope
   await assert.rejects(s.set({ ifInState: state, update: { acme: { name: 'tarde' } } }), fails('stateMismatch'));
   assert.equal((await s.get({ ids: ['acme'] })).list[0].name, 'Cabin Ltd 2');
 
-  const r = await s.set({ ifInState: s.state, create: { x: { roles: ['site'] } }, update: { ana: { name: null } } });
+  const r = await s.set({ ifInState: await s.getState(), create: { x: { roles: ['site'] } }, update: { ana: { name: null } } });
   assert.deepEqual(r.notCreated.x, { type: 'invalidProperties', properties: ['name'] });
   assert.deepEqual(r.notUpdated.ana, { type: 'invalidProperties', properties: ['name'] });
   assert.equal(r.newState, r.oldState, 'nothing changed, so the state is the same');
 });
 
-test('changes: each id once, by how it was and how it is; in pieces with maxChanges; and a state of another time cannot be told', async () => {
+test('changes: each id once, by how it was and how it is; in pieces with maxChanges; and a state that was never seen cannot be told', async () => {
   const s = store();
-  const start = s.state;
+  const start = await s.getState();
   const { created } = await s.set({ create: { a: { name: 'Uno' }, b: { name: 'Dos' } }, update: { acme: { name: 'X' } } });
   await s.set({ update: { acme: { name: 'Y' }, [created.a.id]: { name: 'Uno bis' } }, destroy: [created.b.id, 'depot'] });
+  const now = await s.getState();
+  assert.notEqual(now, start);
 
   const all = await s.changes({ sinceState: start });
-  assert.deepEqual({ ...all, created: all.created, updated: all.updated }, {
-    oldState: 't:0', newState: 't:7', hasMoreChanges: false, created: [created.a.id], updated: ['acme'], destroyed: ['depot']
-  }, 'what was created and removed in between is not there');
-  assert.deepEqual(await s.changes({ sinceState: s.state }), { oldState: 't:7', newState: 't:7', hasMoreChanges: false, created: [], updated: [], destroyed: [] });
+  assert.deepEqual(all, { oldState: start, newState: now, hasMoreChanges: false, created: [created.a.id], updated: ['acme'], destroyed: ['depot'] },
+    'what was created and removed in between is not there');
+  assert.deepEqual(await s.changes({ sinceState: now }), { oldState: now, newState: now, hasMoreChanges: false, created: [], updated: [], destroyed: [] });
 
   const first = await s.changes({ sinceState: start, maxChanges: 2 });
   assert.equal(first.hasMoreChanges, true);
+  assert.match(first.newState, /^@t:\d+$/);
   const rest = await s.changes({ sinceState: first.newState });
   assert.equal(rest.hasMoreChanges, false);
-  assert.equal(rest.newState, 't:7');
+  assert.equal(rest.newState, now);
 
   await assert.rejects(s.changes({ sinceState: 'otro:0' }), fails('cannotCalculateChanges'));
-  await assert.rejects(s.changes({ sinceState: 't:99' }), fails('cannotCalculateChanges'));
+  await assert.rejects(s.changes({ sinceState: '@otro:0' }), fails('cannotCalculateChanges'));
+  await assert.rejects(s.changes({ sinceState: '@t:99' }), fails('cannotCalculateChanges'));
   await assert.rejects(s.changes({ sinceState: start, maxChanges: 0 }), fails('invalidArguments'));
 });
 
@@ -181,14 +186,59 @@ test('changes: with something that tells what changes in the list, it counts wha
   const s = new ListStore({ list: telling, journal });
   const other = new ListStore({ list: telling, journal });
 
+  const start = await s.getState();
   await s.set({ update: { acme: { name: 'X' } } });
-  assert.equal(s.state, 't:1');
+  const afterFirst = await s.getState();
   await telling.update(items => items.filter(i => i.id !== 'depot'));
   feed.dispatchEvent(new CustomEvent('change', { detail: { collection: 'memberships', added: ['m1'], changed: [], removed: [] } }));
-  assert.deepEqual(await s.changes({ sinceState: 't:0' }), { oldState: 't:0', newState: 't:2', hasMoreChanges: false, created: [], updated: ['acme'], destroyed: ['depot'] });
-  // another store over the same list, with the same journal, is in the same state
-  assert.equal(other.state, 't:2');
-  await assert.rejects(other.set({ ifInState: 't:1', destroy: ['ana'] }), fails('stateMismatch'));
+  assert.deepEqual(await s.changes({ sinceState: start }), { oldState: start, newState: await s.getState(), hasMoreChanges: false, created: [], updated: ['acme'], destroyed: ['depot'] });
+  // another store over the same list is in the same state
+  assert.equal(await other.getState(), await s.getState());
+  await assert.rejects(other.set({ ifInState: afterFirst, destroy: ['ana'] }), fails('stateMismatch'));
+});
+
+test('state: it comes from what is stored, so another instance over the same list sees the same one, and ifInState is checked against the list that is there', async () => {
+  const list = ListStore.memory(ENTRIES);
+  const [a, b] = [new ListStore({ list }), new ListStore({ list })];
+  const start = await a.getState();
+  assert.equal(await b.getState(), start);
+  assert.equal((await a.get()).state, start);
+  assert.equal((await a.query()).queryState, start);
+
+  // b writes, and a, which knew nothing, finds it at once: in its state and in a write that expected the old one
+  const { newState } = await b.set({ update: { acme: { name: 'Otro' } } });
+  assert.notEqual(newState, start);
+  assert.equal(await a.getState(), newState);
+  await assert.rejects(a.set({ ifInState: start, destroy: ['ana'] }), fails('stateMismatch'));
+  // and from a state it never saw it cannot tell what changed
+  await assert.rejects(a.changes({ sinceState: start }), fails('cannotCalculateChanges'));
+  assert.deepEqual(await a.changes({ sinceState: newState }), { oldState: newState, newState, hasMoreChanges: false, created: [], updated: [], destroyed: [] });
+});
+
+test('stamp: while the cheap stamp of the list is the same the list is not read again, and when it changes (or a write goes through here) it is', async () => {
+  const memory = ListStore.memory(ENTRIES);
+  let reads = 0;
+  let stamp = 1;
+  const list = { read: () => { reads++; return memory.read(); }, update: memory.update, stamp: () => String(stamp) };
+  const s = new ListStore({ list, conditions: ENTRY_CONDITIONS });
+  const first = await s.getState();
+  await s.query({ filter: { role: 'site' } });
+  await s.get({ ids: ['ana'] });
+  assert.equal(reads, 1);
+  assert.equal(await s.getState(), first);
+
+  stamp = 2;
+  await s.query();
+  assert.equal(reads, 2);
+  await s.set({ update: { acme: { name: 'Z' } } });
+  stamp = 3;
+  assert.equal((await s.get({ ids: ['acme'] })).list[0].name, 'Z');
+  assert.equal(reads, 3);
+  assert.notEqual(await s.getState(), first);
+
+  // what a caller does with an answer does not reach the list that is kept
+  (await s.get({ ids: ['acme'] })).list[0].name = 'cambiado';
+  assert.equal((await s.get({ ids: ['acme'] })).list[0].name, 'Z');
 });
 
 test('memberships are one more type, with the same verbs: who is in a group, where someone is, with what role', async () => {

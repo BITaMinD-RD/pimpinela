@@ -7,7 +7,7 @@ import { Filter } from './Filter.js';
  * Una parte de un almacen como si fuera un almacen entero: lo que cumple un filtro (las sedes entre las entradas), con los mismos verbos. Quien pregunta
  * por las sedes no ve lo demas ni puede tocarlo: lo que no cumple, para el no existe (`notFound`), y lo que crea tiene que cumplir.
  *
- * Sirve con cualquier adaptador, porque solo usa sus verbos. El estado es el del almacen entero, asi que cambia tambien con lo que no es de la parte; y en
+ * Sirve con cualquier adaptador, porque solo usa sus verbos. El estado es el del almacen entero (`getState`), asi que cambia tambien con lo que no es de la parte; y en
  * `changes`, de lo quitado no se puede saber si era de la parte: sale todo lo quitado.
  */
 export class ViewStore {
@@ -39,9 +39,9 @@ export class ViewStore {
     return Filter.matcher(this.#filter, this.#conditions, (await this.#store.get()).list);
   }
 
-  /** @returns {string} */
-  get state() {
-    return this.#store.state;
+  /** @returns {Promise<string>} */
+  getState() {
+    return this.#store.getState();
   }
 
   /**

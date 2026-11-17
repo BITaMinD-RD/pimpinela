@@ -20,10 +20,10 @@ test('StoreWrite.diff: what is new, the fields that change (null the ones remove
 
 test('StoreWrite.change: writes only the difference, and not at all if there is none', async () => {
   const store = new ListStore({ list: ListStore.memory([{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }]) });
-  const state = store.state;
+  const state = await store.getState();
   await StoreWrite.change(store, list => list);
   await StoreWrite.change(store, () => undefined);
-  assert.equal(store.state, state);
+  assert.equal(await store.getState(), state);
 
   await StoreWrite.change(store, list => [{ ...list[0], name: 'AA' }, { id: 'c' }]);
   assert.deepEqual((await store.get()).list, [{ id: 'a', name: 'AA' }, { id: 'c' }]);

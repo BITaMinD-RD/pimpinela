@@ -58,9 +58,12 @@ await entries.changes({ sinceState });                                    // { c
   `located` and `near` are from here. `OrganizationsEntry.filterOf('sites')` is the filter of a class. A condition that is not in the table is not ignored: `unsupportedFilter`.
 - **Changes** go field by field (`Patch`, the PatchObject of JMAP): two that change different fields of one entry do not step on each other.
 - **No transaction of several objects**: in a `set` each one goes in or not on its own (`notCreated`, `notUpdated`, `notDestroyed` say why).
-- **The state** is of the whole list, and it is kept by its `Journal`: what was created, changed and removed, in order. Several stores over the same list share
-  one. `changes` answers since a state of this run; to one of another run, `cannotCalculateChanges`, and whoever asks reads it all again. Given a `ChangeFeed`
-  (`told`), the journal counts what others write on the same list too.
+- **The state** is of the whole list and comes from what is stored (a fingerprint of it, `getState()`), so any instance or tab that reads the same list sees the same
+  one, every answer carries the state of the list it was made from, and `ifInState` is checked against the list that is there when writing. A list can give a cheap
+  `stamp` so that the store keeps the list it read while the stamp does not change, instead of reading it all on each question.
+- **`changes`** is kept by the `Journal`: what was created, changed and removed, in order. Several stores over the same list share one. It answers since a state it has
+  seen; to any other (another tab, another run), `cannotCalculateChanges`, and whoever asks reads it all again. Given a `ChangeFeed` (`told`), the journal counts what
+  others write on the same list too; without it, a write nobody told it about makes the states before it unanswerable.
 - **`StoreQuery`** is what is asked most, made with those verbs: `list(store, query, properties)` searches and brings what it finds, and `one(store, id, filter)`
   brings one. It is not part of the contract: it works with any adapter.
 - **What fails** in a whole call is a `StoreError` with the `type` of JMAP (`stateMismatch`, `unsupportedFilter`, `anchorNotFound`...).

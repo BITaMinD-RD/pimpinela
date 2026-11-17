@@ -41,7 +41,7 @@ for (const [storeName, makeStore] of Object.entries(STORES)) {
 test('a store that ignores the ids of create passes every case that is not clientId', async () => {
   const engine = ({ items, conditions }) => {
     const store = new ListStore({ list: ListStore.memory(items), conditions: CONDITIONS[/** @type {'entries'} */ (conditions)], sorts: SORTS[/** @type {'entries'} */ (conditions)] });
-    return { get: a => store.get(a), query: a => store.query(a), changes: a => store.changes(a), get state() { return store.state; },
+    return { get: a => store.get(a), query: a => store.query(a), changes: a => store.changes(a), getState: () => store.getState(),
       set: ({ create, ...rest } = {}) => store.set({ ...rest, create: create && Object.fromEntries(Object.entries(create).map(([name, { id, ...object }]) => [name, object])) }) };
   };
   const failed = (await Compliance.run(DATA, engine, [])).filter(result => result.error);
