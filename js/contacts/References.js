@@ -18,7 +18,9 @@ export class References {
   static ORGANIZATIONS = [
     { target: 'persons', collection: 'memberships', path: '*.member', one: 'pertenencia', many: 'pertenencias', summary: 'memberships' },
     { target: 'organizations', collection: 'memberships', path: '*.memberOf', one: 'pertenencia', many: 'pertenencias', summary: 'memberships' },
-    { target: 'teams', collection: 'memberships', path: '*.memberOf', one: 'pertenencia', many: 'pertenencias', summary: 'memberships' },
+    // A site placed in a team goes with the team; what else is in it (people, teams) blocks it
+    { target: 'teams', collection: 'memberships', path: '*.memberOf', one: 'pertenencia', many: 'pertenencias', summary: 'memberships', where: { field: 'member', kind: 'sites', not: true } },
+    { target: 'teams', collection: 'memberships', path: '*.memberOf', one: 'pertenencia', many: 'pertenencias', summary: 'memberships', cleans: 'row', where: { field: 'member', kind: 'sites' } },
     { target: 'sites', collection: 'memberships', path: '*.member', one: 'pertenencia', many: 'pertenencias', summary: 'memberships' }
   ];
 
@@ -87,6 +89,22 @@ export class References {
     const spots = References.#spots(json, link.path.split('.'));
     const rows = link.rows;
     return rows ? spots.filter(s => s.row && rows(s.row.item)) : spots;
+  }
+
+  /**
+   * @param {MasterEditor.Repo} repo
+   * @param {References.Link[]} links
+   * @returns {Promise<References.Link[]>} Las mismas, y las que distinguen por la clase de lo que apunta otro campo de la fila (`where`) con `rows` que mira esa
+   *   clase en el almacen de ahora: lo que no se conoce no es de ninguna clase
+   */
+  static async #resolve(repo, links) {
+    return Promise.all(links.map(async link => {
+      if (!link.where) return link;
+      const { field, kind, not = false } = link.where;
+      const ids = await StoreQuery.ids(repo.storeOf(kind));
+      const own = link.rows;
+      return { ...link, rows: (/** @type {any} */ row) => (own?.(row) ?? true) && ids.has(row?.[field]) !== not };
+    }));
   }
 
   /**
@@ -165,7 +183,7 @@ export class References {
   async count(repo, target, id, skip = new Set()) {
     /** @type {Map<string, MasterEditor.Reference>} */
     const counts = new Map();
-    for (const link of this.links.filter(l => l.target === target && !l.cleans && !l.takes)) {
+    for (const link of await References.#resolve(repo, this.links.filter(l => l.target === target && !l.cleans && !l.takes))) {
       for (const { name, json } of await References.#sources(repo, link)) {
         if (skip.has(name)) continue;
         const hits = References.#on(json, link).filter(s => s.container[s.key] === id).length;
@@ -216,7 +234,7 @@ export class References {
   async taken(repo, target, id) {
     /** @type {{kind: string, id: string}[]} */
     const found = [];
-    for (const link of this.links.filter(l => l.target === target && l.takes && !l.orphans)) {
+    for (const link of await References.#resolve(repo, this.links.filter(l => l.target === target && l.takes && !l.orphans))) {
       const children = repo.storeOf(/** @type {string} */ (link.takes));
       for (const { json } of await References.#sources(repo, link)) {
         for (const [child, elsewhere] of References.#children(json, link, value => value === id)) {
@@ -247,7 +265,7 @@ export class References {
     /** @type {{link: References.Link, name: string}[]} */
     const files = [];
     for (const { kind, id: each } of gone) {
-      for (const link of this.links.filter(l => l.target === kind && l.cleans === 'file')) {
+      for (const link of await References.#resolve(repo, this.links.filter(l => l.target === kind && l.cleans === 'file'))) {
         for (const { name, json } of await References.#sources(repo, link)) {
           if (References.#on(json, link).some(s => s.container[s.key] === each)) files.push({ link, name });
         }
@@ -258,7 +276,7 @@ export class References {
     /** @type {{kind: string, id: string, link: References.Link}[]} */
     const orphans = [];
     for (const kind of new Set(gone.map(g => g.kind))) {
-      for (const link of this.links.filter(l => l.target === kind && l.takes && l.orphans)) {
+      for (const link of await References.#resolve(repo, this.links.filter(l => l.target === kind && l.takes && l.orphans))) {
         const childKind = /** @type {string} */ (link.takes);
         const children = repo.storeOf(childKind);
         for (const { json } of await References.#sources(repo, link)) {
@@ -303,7 +321,7 @@ export class References {
    * @param {Record<string, any> & {files: string[]}} summary Dice cuanto ha cambiado, por el `summary` de cada linea
    */
   async rename(repo, target, keepId, dropId, summary) {
-    const links = this.links.filter(l => l.target === target);
+    const links = await References.#resolve(repo, this.links.filter(l => l.target === target));
     for (const { summary: key } of links) if (key) summary[key] ??= 0;
     for (const link of links) {
       for (const name of await References.#names(repo, link)) {
@@ -329,7 +347,7 @@ export class References {
    */
   async clean(repo, target, id, summary) {
     // Lo que se lleva ya se ha borrado; lo que queda (lo que cuelga tambien de otro) solo se suelta
-    for (const link of this.links.filter(l => l.target === target && (l.cleans || l.takes))) {
+    for (const link of await References.#resolve(repo, this.links.filter(l => l.target === target && (l.cleans || l.takes)))) {
       if (link.cleans === 'file') {
         for (const { name, json } of await References.#sources(repo, link)) {
           if (!References.#on(json, link).some(s => s.container[s.key] === id)) continue;
@@ -429,11 +447,12 @@ export class References {
     /** @type {Map<string, any>} Un mismo fichero se lee una vez: varias lineas pueden arreglarlo */
     const read = new Map();
 
-    for (const target of new Set(this.links.map(l => l.target))) known.set(target, await StoreQuery.ids(repo.storeOf(target)));
+    const links = await References.#resolve(repo, this.links);
+    for (const target of new Set(links.map(l => l.target))) known.set(target, await StoreQuery.ids(repo.storeOf(target)));
     // Una pertenencia apunta a una organizacion o a un equipo: se mira contra las dos
-    const targets = (/** @type {References.Link} */ link) => this.links.filter(l => l.path === link.path && l.collection === link.collection && String(l.file) === String(link.file)).map(l => l.target);
+    const targets = (/** @type {References.Link} */ link) => links.filter(l => l.path === link.path && l.collection === link.collection && String(l.file) === String(link.file)).map(l => l.target);
 
-    for (const link of this.links) {
+    for (const link of links) {
       if (!targets(link).some(t => known.get(t)?.size) || targets(link)[0] !== link.target) continue;
       for (const { name, json: fresh } of await References.#sources(repo, link)) {
         const key = `${link.collection ?? ''}|${name}`;
@@ -463,6 +482,8 @@ export class References {
  *   que cuelgue tambien de otro
  * @property {string} [via] Con `takes`, el campo de la fila que nombra lo que se lleva: `member`
  * @property {(row: any) => boolean} [rows] Solo las filas que cumplan esto: de una lista de campos (`additionalProperty`), los de un tipo
+ * @property {{field: string, kind: string, not?: boolean}} [where] Solo las filas cuyo campo `field` apunta a algo de esa clase (`sites`); con `not`, las que no.
+ *   Para que una misma fila, segun a quien apunte, bloquee o se vaya con lo borrado: se declaran dos lineas, una con `not` y otra con `cleans`
  * @property {boolean} [orphans] Con `takes`, se lleva solo lo que se queda sin nada: lo que no esta en otro, ni lo enlaza nada fuera de lo que se borra
  * @property {(entry: any) => boolean} [keep] Con `orphans`, lo que se queda aunque se quede sin nada (a quien sigues)
  * @property {boolean | ((row: any, other: any) => boolean)} [unique] El id sale una vez entre sus filas: si al fundir quedan dos iguales, se juntan. Una
