@@ -17,7 +17,7 @@ A member in several groups has a main one: the first of its memberships in the l
 from above, going up `memberOf` through the main group (`valueUp`, `pathUp`): Pepito, in Sales inside Tomasa, shows the color of Sales and the
 phone of Tomasa, and nothing is copied.
 
-To write them there is one editor with no DOM, `EntryEditor` over `MasterEditor`: it validates what comes in (lists, address, color) and works on the raw json, so no field is lost; an empty value removes the entry's own one, so it inherits again. `MembershipEditor` writes memberships, gives each new one its `position` and reorders them (`reorder`). Who points to what is in `References`, a table: merge, remove and check come from it.
+To write them there is one editor with no DOM, `EntryEditor` over `MasterEditor`: it validates what comes in (lists, address, color) and works on the raw json, so no field is lost; an empty value removes the entry's own one, so it inherits again. `MembershipEditor` writes memberships, gives each new one its `position` and reorders them (`reorder`). Who points to what is in `References`, a table: merge and check come from it, and what outside the memberships blocks or cleans a delete. What happens to what is inside a deleted entry is a policy each application passes as data (`DeletionPolicy`, applied by `Deletion`): block, detach, cascade or ask, with the pin and the application's own keep.
 
 ## Finding duplicates (plugin)
 

@@ -103,7 +103,7 @@ You need a domain that you control for that prefix. It is a pending decision.
 - **Memberships with role and position**, stored once and read in both directions.
 - **Sources**: where each piece of data came from and with which id. It is the basis for syncing without duplicating.
 - **One entry with several roles.**
-- **References with cascade deletion and a pin** (`References`).
+- **A deletion policy**, passed by each application as data: what happens to what is inside an entry (block, detach, cascade, ask), and what the pin and the application's own keep protect (`DeletionPolicy`, `Deletion`, `References`).
 
 The first two are exactly what a syncer between Thunderbird, Odoo and Microsoft 365 needs. It is the module's own value.
 

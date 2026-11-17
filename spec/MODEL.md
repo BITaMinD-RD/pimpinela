@@ -62,7 +62,7 @@ it may have several at once (a company that is also a site). `OrganizationsEntry
 | class (plural) | role | notes |
 |---|---|---|
 | `persons` | `person` | |
-| `organizations` | `organization` | permanent by default (see 5.1) |
+| `organizations` | `organization` | |
 | `teams` | `team` | a unit of an organization; may be unnamed and take its organization's name plus its own `familyName` |
 | `sites` | `site` | needs `name` and `lat` (`EntryEditor.RULES`) |
 | `users` | `user` | always also `person`; carries `userName` and `active` (SCIM names, RFC 7643) |
@@ -379,7 +379,7 @@ stored, not over a class, so they do not lose fields they do not know.
 
 - **`MasterEditor`** is the base: validates and writes texts (`name`, `notes`), `sources` (whole list, or `refs`, or one `source`
   to add), the pin (`pinned`), creates an entry by hand (always with a `survey` source), merges two entries (`merge`), and deletes
-  (`remove`). It owns the cascade logic (section 5).
+  (`remove`, `plan`). It asks `Deletion` for the plan (section 5).
 - **`EntryEditor`** edits any entry; the class chooses the view (`persons`, `teams`...). It adds the role rules (`RULES`), the lists
   (`applyLists`), `color`, `address`, the coordinates of a site, and the account fields of a `user`. Its `merge` makes the
   survivor take the roles of the one that leaves, joins sources, fills what is missing, and then collapses memberships: one per member, group and role, and
@@ -391,74 +391,107 @@ stored, not over a class, so they do not lose fields they do not know.
 
 All writes go through `StoreWrite.change`, so a concurrent writer causes a retry, not a lost update.
 
-## 5. Deleting and merging: `References`
+## 5. Deleting and merging: the policy and `References`
 
-`References.js` is one table: one line per place where the id of another thing is stored. Merging, deleting and checking
-all come from it, and if the data moves to a database each line is a foreign key. Each `References.Link` says:
+Two things decide a delete and a merge, and they are kept apart:
 
-- `target`: the class it points to; `collection` (a master) or `file` (files of the application) and `path` (`*.memberOf`, with `*`
-  for each element of a list) for where the id is;
-- what it does when the target is deleted: **blocks** (the default), **cleans** itself (`cleans: true | 'row' | 'file'`: the
-  reference, the whole row, or the whole file goes), or **takes** what it names (`takes: kind`, `via: field`: the child goes with it).
-  `orphans: true` makes it take only what is left with nothing, and `keep(entry)` exempts some;
-- `rows` (only some rows of a list), `unique` (merging may join two rows into one), `summary` (what is counted), `loose` (if it
-  points to nothing it may be removed).
+- **`References.js`** is one table: one line per place where the id of another thing is stored. Merging (`rename`) and checking (`check`,
+  `repair`) come from all of it, and if the data moves to a database each line is a foreign key. Each `References.Link` says `target`
+  (the class it points to), where the id is (`collection` or `file`, and `path`, with `*` for each element of a list), and, for a link
+  outside the memberships, what it does when its target is deleted: it **blocks** (the default) or **cleans** itself (`cleans: true | 'row' | 'file'`: the
+  reference, the whole row, or the whole file goes). Other options: `rows` (only some rows of a list), `unique` (merging may join two rows
+  into one), `summary` (what is counted), `loose` (if it points to nothing it may be removed). The library's table
+  (`References.ORGANIZATIONS`) has the memberships: a person or a site by `member`, an organization or a team by `memberOf`. An application adds its
+  own lines (partners, files of matches), and these are the ones that block or clean at delete time.
+- **The deletion policy** (`DeletionPolicy`, `Deletion.js`) says what happens to what is **inside** an entry that is deleted, through
+  memberships, whatever the kinds. Rosetta has the mechanism and a default; each application passes its policy as data
+  (`new References(links, { policy })`). The memberships are not in the blocking or cleaning of `References`: a membership whose end is deleted
+  always goes, and what is on the other side of it is the policy's.
 
-The library's table (`References.ORGANIZATIONS`) is four lines: a membership points to a person or site by `member`, and to an
-organization or team by `memberOf`. An application adds its own lines (`MasterEditor.links`).
+### 5.1 The policy
 
-### 5.1 Permanent, and the pin
+```js
+{ default: { contents: 'detach', confirm: 'once', pinned: 'survives', pinnedSelf: 'allow' },
+  except: [{ from: 'competitions', to: 'groups', contents: 'cascade' }],
+  labels: { groups: { one: 'grupo', many: 'grupos' } } }
+```
 
-An entry is **permanent** when a cascade must not take it even if it is left with nothing:
-`OrganizationsEntry.pinOf(entry) ?? permanent[kind] ?? false` (`References.isPermanent`). The pin is the free datum
-`contacts.pinned` (set with `pinned: true | false | null` in the editors; `null` goes back to the class). The class default is the table
-`References.PERMANENT` (`organizations` is permanent), which an application replaces with its own.
+`default` holds for every relation (a container and what is inside it, by a membership). Each `except` overrides it for the relations that
+match its `from` (the class of the entry that is deleted), `to` (the class of what is inside) and `role` (the `roleName` of the membership), all optional,
+each a class or a list; the first that fits wins, and what it does not say comes from `default`. The options:
 
-### 5.2 The delete, step by step
+| option | values | meaning |
+|---|---|---|
+| `contents` | `block` | refuse deleting while there is anything inside |
+| | `detach` | delete the entry and its relation rows; what was inside stays, even orphaned |
+| | `cascade` | recursive: also take what was **only** inside it, and so on down. What is also inside something that stays (by another `cascade` or `ask` relation) is only let go. A cycle ends: it all goes or all stays |
+| | `ask` | like `cascade`, but each entry that would go is left to the application to decide (`pending`) |
+| `confirm` | `once`, `each` | one summary ("3 equipos, 12 relaciones") or one by one. Rosetta only says it in the plan; the UI asks |
+| `pinned` | `survives` | a pinned entry is not taken along, only let go (the default) |
+| | `blocks` | a pinned entry that would go prevents deleting what is above it |
+| | `ask` | it is asked about even when the rest goes in bulk |
+| | `ignored` | the pin does not count |
+| `pinnedSelf` (only in `default`) | `protect`, `allow` | a pinned entry cannot be deleted directly (unpin first), or can |
+| `keep` + `kept` | function, `survives` \| `blocks` \| `ask` | the application's own predicate (`entry => boolean`, in a calendar, "followed"), apart from the pin, with the same three behaviours |
+| `within` | `detach`, `block` | what happens to an entry that is *inside* something when it is deleted itself: its row goes, or it cannot be deleted while it is placed |
 
-`MasterEditor.remove(id)`:
+The **pin** (`contacts.pinned`, `OrganizationsEntry.PINNED`) is manual only: a person sets and removes it (`pinned: true | false | null` in the
+editors) and nothing sets it. What it protects is the policy's. An entry that is not reached by a `cascade` or `ask` is never touched by `pinned` or `keep`.
+
+An entry that a cascade would take but cannot (it is pinned or kept with `survives`, has something inside that blocks, is placed with `within: 'block'`,
+is named from outside the memberships by a link that blocks, or was declined) is not refused: it stays, and the plan says why (`detached[].why`).
+Only what is deleted directly, or a pinned or kept entry with `blocks`, refuses the whole delete.
+
+### 5.2 The plan and the delete, step by step
+
+`MasterEditor.plan(id, decisions)` reads and decides everything; it changes nothing. It returns:
+
+- `goes`: what goes, per entry `{kind, id, depth}`, the deepest first and the entry last;
+- `detached`: what was inside and stays, with `from` and `why`;
+- `blocked`: what prevents the delete and why (`references`, `contents`, `within`, `pinned`, `kept`, `pinnedSelf`), each with a count and a label;
+- `pending`: what waits for a decision (`ask`, a pin with `pinned: 'ask'`, a kept entry with `kept: 'ask'`). The application asks, then calls `plan` again with
+  `decisions` (`{id: true | false}`): the deeper ones appear once the one above is decided. What is not decided stays;
+- `files` (the files that go with it, `cleans: 'file'`), `relations` (the membership rows that go) and `confirm` (`once` or `each`).
+
+`MasterEditor.remove(id, decisions)`:
 
 1. If the entry does not exist, fail.
-2. `references(id)`: what **blocks** it (links without `cleans` or `takes`). If anything, fail with the count and the hint that it can be
-   merged instead.
-3. `plan`: what is **taken** (children that hang only from this entry, and what hangs from them; one that hangs also from another
-   entry, or that is permanent, is not taken, only released), which **files** go with it, and which **orphans** are left with
-   nothing (not in another group, nothing outside the files that go links them, not permanent, not `keep`).
-4. Everything taken must itself be free of blockers: all or nothing, before anything is written.
-5. For each item in order (taken first, the entry, the orphans last): `clean` (remove its rows and files) and then remove the
-   entry itself with `put`.
+2. `plan`: if anything is `blocked` (the application's own blockers, `ownBlockers`, plus the policy's), fail with the count and the hint that it can be merged instead.
+3. Remove the membership rows of everything that goes, in both directions, in one write.
+4. For each item of `goes`, deepest first: `clean` (what `References` cleans outside the memberships: rows and files) and remove the entry from its class with `put`.
 
 ```mermaid
 sequenceDiagram
     participant Ed as MasterEditor
+    participant De as Deletion
     participant Re as References
     participant Ent as Entries store
     participant Mem as Memberships store
 
     Ed->>Ent: one(id), does it exist
-    Ed->>Re: count blockers for id
-    Re->>Mem: read what points to id
+    Ed->>De: plan(kind, id, decisions)
+    De->>Ent: read the entries
+    De->>Mem: read the memberships
+    De->>Re: count what names each candidate from outside, files that go
+    De-->>Ed: goes, detached, blocked, pending, files
+    Ed->>Re: ownBlockers(id)
     Re-->>Ed: none
-    Ed->>Re: plan(id)
-    Re->>Mem: read, who hangs only from id
-    Re->>Ent: read, is each child permanent
-    Re-->>Ed: taken, files, orphans
-    Ed->>Re: count blockers for each taken
-    Re-->>Ed: none
-    loop each taken, then the entry, then the orphans
+    Ed->>De: removeRelations(plan)
+    De->>Mem: change, drop every row of what goes
+    Note over De,Mem: StoreWrite.change on memberships, own ifInState retry
+    loop each item of goes, deepest first
         Ed->>Re: clean(kind, each)
-        Re->>Mem: change, cut the rows that point to it
-        Note over Re,Mem: StoreWrite.change on memberships, own ifInState retry
         Ed->>Ent: put, remove it from its class
         Note over Ed,Ent: StoreWrite.change on entries, own ifInState retry
     end
     Ed-->>Ed: summary with the collections and files touched
 ```
 
-Each `Mem` and `Ent` step is a separate, individually safe write. Between two steps of the loop the whole thing is **not** atomic:
-see section 9.
+Each `Mem` and `Ent` step is a separate, individually safe write. Between two steps the whole thing is **not** atomic:
+see section 9. The decision logic is what is tested (`Deletion.test.js`): each `contents` value, each `pinned` value and `pinnedSelf`, `keep`, `except`,
+a cycle, a cascade three levels deep and a person who is also in another team that stays.
 
-`merge(keepId, dropId)` uses the same table (`References.rename`): what pointed to the entry that leaves now points to the one
+`merge(keepId, dropId)` uses the table (`References.rename`): what pointed to the entry that leaves now points to the one
 that stays; with `unique`, rows that become equal join into one.
 
 `References.check` and `repair` find ids that point to something that does not exist (a class with no entries is not checked: it is
@@ -535,9 +568,9 @@ There is no Python version.
 |---|---|---|---|
 | The contract | defines verbs, answers, errors, condition and sort tables | implements them | uses them |
 | Recognition | `Sources`, the `source` condition, `Duplicates` (what is the same thing) | gives `source` fast if its engine can | chooses which providers exist |
-| Merge rules | `merge`, `References.rename`, `unique`, what is permanent, what blocks or takes | writes the result | decides when and whom to merge (or accepts the proposals) |
+| Merge rules | `merge`, `References.rename`, `unique`, the mechanism of delete (`Deletion`) and its default policy | writes the result | decides when and whom to merge (or accepts the proposals) |
 | Sync logic | what a syncer reads and writes through the contract; keeps `sources` | persists what it is given | **when and where** to sync, credentials of providers |
-| What goes together | declares it: the `References` table, `Membership` rules, loose roles, classes (`addKind`, `addGroup`) | does not know | adds its own lines, kinds and roles |
+| What goes together and what a delete takes | declares it: the `References` table, the deletion policy (`DeletionPolicy`), `Membership` rules, loose roles, classes (`addKind`, `addGroup`) | does not know | adds its own lines, kinds and roles |
 | Persistence | none | yes: files, SQLite, remote | picks the engine |
 | Caching | only the stamp-based reuse inside `ListStore` today (see section 9) | belongs here | |
 | Notification across tabs or processes | `ChangeFeed` and `Journal` in memory | belongs here | |
@@ -551,7 +584,7 @@ flowchart LR
     subgraph R[Rosetta]
         r1[Contract and condition tables]
         r2[Recognition: sources, duplicates]
-        r3[Merge and delete rules: References]
+        r3[Merge and delete: References, Deletion, policy]
         r4[Sync logic and translators: JSContact]
         r5[Declaring what goes together]
     end
@@ -585,10 +618,10 @@ None of this exists yet. It is written down so nobody assumes it does.
    find that afterwards, but nothing prevents it. A store that can do it (a SQL transaction, a combined write) should offer a
    write over several collections, and the editors should use it. JMAP has no such verb, so this is an extension to design. The
    Python side already has the transaction inside one collection (`BEGIN IMMEDIATE`).
-2. **Consistent reads across collections.** `References.plan` reads memberships and entries in separate calls, so a write
+2. **Consistent reads across collections.** `Deletion.plan` reads memberships and entries in separate calls, so a write
    between them can give a plan built on two different moments. The two ways considered: a single read transaction over the
    collections, or an optimistic re-read that compares the stamps (or states) of each collection before and after and repeats if any moved.
-   Neither is built. The delete protects itself only by reading the plan again inside each write of the loop.
+   Neither is built. The delete protects itself only by each write being safe by itself.
 3. **The cache belongs in the store (a `DataStore`), not in Rosetta.** `ListStore` keeps the last read keyed by the list's `stamp`
    only as a stopgap. Keeping data in memory, deciding when it is stale and telling other tabs belong to the layer that holds the
    data. Rosetta should ask for a consistent view and not decide how it is cached.
