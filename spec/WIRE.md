@@ -3,7 +3,7 @@
 A Rosetta store answers four verbs: `get`, `query`, `set` and `changes`, with the shape of JMAP (RFC 8620).
 This file says how they travel over HTTP, in JSON, so that a client (in the browser, in JavaScript) and a server
 (`rosetta/wire.py`, in Python) can talk without more papers. What each verb and each field means (conditions, order,
-the errors of each verb) is the contract of [`ROSETTA.md`](ROSETTA.md); the data model behind the entries and memberships that
+the errors of each verb) is the contract of [`MODEL.md`](MODEL.md), section 3; its comparison with JMAP is in [`ROSETTA.md`](ROSETTA.md); the data model behind the entries and memberships that
 travel here is described in [`MODEL.md`](MODEL.md). Here there is only the envelope.
 
 **States.** The state strings in the examples (like `"2e46d73b:0"`) are the old style. A state is an opaque string: a client only
