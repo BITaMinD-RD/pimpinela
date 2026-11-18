@@ -1,0 +1,7 @@
+{
+  "name": "rosetta-js",
+  "private": true,
+  "type": "module",
+  "description": "The JavaScript side of Rosetta: the core (contacts), its screens (contacts-ui) and the generated copies of webutils that the screens import",
+  "license": "GPL-3.0-or-later"
+}

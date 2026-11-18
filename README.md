@@ -21,6 +21,7 @@ The full model (data, contract, editors, deletion policy, who does what) is expl
 | [`spec/`](spec/) | the model and the contract ([`MODEL.md`](spec/MODEL.md)), the comparison with the standards ([`ROSETTA.md`](spec/ROSETTA.md)), the wire protocol ([`WIRE.md`](spec/WIRE.md)) and the cases ([`compliance/`](spec/compliance/): `cases.json` and how to read it). It is the source; it depends on no language | none |
 | [`python/`](python/) | the `rosetta` package: list and SQLite stores, the wire protocol, sign-in and the LDAP adapter. Standard library only | Python >= 3.10 |
 | [`js/contacts/`](js/contacts/) | the JavaScript core: stores, headless editors, the wire protocol, JSContact and the case reader. No dependencies | ES modules |
+| `js/vendor/`, `js/controls-ui/`, `js/text/` | **generated copies** of modules of [webutils](../webutils) (see below); not edited here | ES modules |
 
 ## Tests
 
@@ -28,6 +29,7 @@ Each module is tested on its own and reads the cases from `spec/compliance/cases
 
     cd python && python3 -m unittest                 # Python
     cd js/contacts && node --test test/*.test.js     # JavaScript
+    cd js && node --test tools/test/*.test.js        # the generated copies are untouched
 
 (`npm test` in `js/contacts/` does the same.) No network is needed.
 
@@ -38,10 +40,24 @@ Each module is tested on its own and reads the cases from `spec/compliance/cases
 - **JavaScript**: the application carries a **generated copy** of the core and never edits it. A script in the application copies only the
   sources of `js/contacts/` (no tests or cases) and writes a `MANIFEST.json` with the commit it comes from and the hash of each
   file; a test in the application fails if someone edits the copy by hand. The script refuses to copy from a repository with
-  uncommitted changes. The example is the script of an application that uses it (`tools/vendor-rosetta.mjs`, which is shared and is not part of
-  this repository yet).
+  uncommitted changes. The script is `js/vendor/Vendor.js` of [webutils](../webutils), which is where it lives; the application only lists
+  what it takes (`tools/vendor.mjs` in the calendar application).
 
 Change it here, commit it here, and regenerate the copy.
+
+### What is generated here, and from where
+
+Every file lives in exactly one repository. Rosetta itself carries generated copies of three modules of the sibling repository `webutils`
+(general browser libraries), with a `MANIFEST.json` each (repository, commit, hash of every file):
+
+| folder | comes from | why it is here |
+|---|---|---|
+| `js/controls-ui/`, `js/text/` | `webutils/js/controls-ui`, `webutils/js/text` | the screens in `js/contacts-ui/` import them as `../controls-ui/` and `../text/`, the same relative paths they have in every application, where all the libraries sit side by side under `lib/` |
+| `js/vendor/` | `webutils/js/vendor` | the tool that makes and checks these copies |
+
+They are not edited by hand: change them in `webutils`, commit there, and run `node js/tools/vendor.mjs` (it looks for `../webutils`; another
+path with `webutils=/path` or `VENDOR_WEBUTILS`). It refuses to copy from a webutils with uncommitted changes. `js/tools/test/Manifest.test.js` fails if a
+copy differs from its manifest.
 
 ## Rules
 

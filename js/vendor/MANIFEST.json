@@ -1,0 +1,9 @@
+{
+  "source": "webutils",
+  "path": "js/vendor",
+  "commit": "27b96a2057d38893dbcbd91feeeb3a4ed78dc864",
+  "files": {
+    "Vendor.js": "7f38603018ca31761b3edf5a46c676d75826d13db20a2cee0a2bff2e45b437b6",
+    "package.json": "23e11f557a1f0673c46b33490516930a0bdb4dc9a9b08946c61f716c0628a8cc"
+  }
+}
