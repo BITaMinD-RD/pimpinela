@@ -8,7 +8,8 @@ Design note, dated 2026-11-15. It compares the contract we want for `contacts-ro
 - **JMAP Sharing**, RFC 9670: who asks and what they may do.
 
 It changes no code. It is for deciding before writing. The model as it is built today is described in [`MODEL.md`](MODEL.md);
-this note is the comparison that led to it, and where they differ, `MODEL.md` and the code win. The HTTP envelope is in
+this note is the comparison that led to it plus a short record of the decisions, and where they differ, `MODEL.md` and the code win.
+Open points are only in `MODEL.md`, section 9. The HTTP envelope is in
 [`WIRE.md`](WIRE.md).
 
 ## In one sentence
@@ -90,13 +91,11 @@ You need a domain that you control for that prefix. It is a pending decision.
 ## 3. What the standard has and we do not
 
 - **Address books** (`AddressBook`): a card is in one or several. Today we have a single collection. It is where permissions
-  hang, so the server application needs them.
-- **Per-field patches** when changing. Today `updateMaster` receives a function that changes the whole list.
-- **Pagination** of searches (`position`, `anchor`, `limit`, `total`). Today the whole master is fetched: 61 calls to
-  `getMaster` in our own code, 11 of them with `find` or `filter` on the same line.
-- **State** of the collection as text, to ask "what changed since then". `ChangeFeed` reports live, but cannot answer someone
-  who was offline.
-- **Limits and capabilities declared** per account.
+  hang, so the server application needs them (open: [`MODEL.md`](MODEL.md), section 9).
+- **Limits and capabilities declared** per account (open: same section).
+
+Done since this note was first written: per-field patches (`Patch.js`), pagination of searches (`position`, `anchor`, `limit`,
+`total`), and the state of the collection with `changes` (`MODEL.md`, section 3).
 
 ## 4. What we have and the standard does not
 
@@ -122,109 +121,30 @@ The first two are exactly what a syncer between Thunderbird, Odoo and Microsoft 
 5. **Permissions per address book first**, like the standard. Per card and per field later, and only if really needed.
 6. **Reading what you may not see answers "does not exist"**, and the contract says so in writing, because the standard does not.
 
-### Order of work that follows
+## 6. Decisions
 
-1. Write the interface (the four verbs, for entries and for memberships) and the files adapter under it, without migrating
-   anything stored.
-2. Turn the 61 calls to `getMaster` into queries, starting with the 11 that already filter.
-3. Entry ↔ JSContact translation, with round-trip tests.
-4. Second adapter (the one that teaches most: CardDAV or Odoo), with the same contract tests as the files one.
+Each line is a decision, its date and where it lives now. Open decisions are in [`MODEL.md`](MODEL.md), section 9.
 
-## 6. Open decisions
-
-1. ~~JMAP verbs as they are, or only inspired by them?~~ **Resolved (2026-11-15): as they are.** "If it is already invented, better
-   to use it." First step done: `ListStore` (the four verbs over a list), `Filter`, `Patch`, `Conditions` and `StoreError`.
-   Second step, done: `Repository.storeOf('entries')` gives that store over the same file and the same queue, and the
-   application calls that used to bring a whole master to look for one thing now ask it. The libs' calls too (fourth step): their
-   repository has `storeOf(kind)`, a class of entries is a part of the store (`ViewStore`) and any repository satisfies it with one
-   line (`MasterStore.of`). What works on a whole master still reads it whole. Third step, done: `JSContact` translates an entry
-   to a card and back without losing anything in either direction (what the card cannot say travels with the prefix; what the
-   entry cannot say stays stored in it and comes back).
-2. ~~One id or two?~~ **Resolved: it is already in `Sources`.** JSContact separates the `uid` (the same everywhere) from the `id` of
-   each server. Here the entry's `id` plays the `uid`, and the id that each system gives it is a source:
-   `{ provider: 'odoo', ref: '373' }`. Each adapter is one more provider. It works for any number of systems at once, which is
-   more than the standard gives.
-3. ~~What is a team in JSContact?~~ **Resolved (2026-11-15): a team is a `group` and the organization it hangs from is the `org`.**
-   A person is `individual` and a site is `location` (`KIND_OF_ROLE`, in `Conditions.js`).
-4. **The domain of the vendor prefix.** Still open, but no longer in the way: `JSContact` receives it when created (`vendor`) and
-   has none set. It will be needed the day a card leaves home.
-5. **Address books now, or when the server application arrives?** An application that only reads does not need them.
-
-## 6b. What Rosetta is (decided 2026-11-15)
-
-**Rosetta is almost only a contract.** Three small things, and the rest are plugins that live outside:
-
-1. **The contract**: the four verbs, their answers and their errors.
-2. **The model of an entry** and the format in which it travels (JSContact, with sources for the outside ids).
-3. **The compliance tests**: what is handed to a plugin to find out whether it complies.
-
-Plus a reference plugin (the list one: memory or files), to test with nothing installed.
-
-**The contract does not belong to a language.** It is the interface and the exchange of data; whether underneath there is
-JavaScript or Python does not matter. That is why the compliance tests have to be data (question and expected answer), not code
-in one language.
-
-**The id of a `create` (decided 2026-11-15, a conscious difference from RFC 8620).** In JMAP the key of `create` is a provisional id
-that the server replaces with its own, and an object carries no `id`. Here a store MAY accept the `id` that the object carries (the
-list store does, and what is created without an `id` gets one); one that has the ids of its engine (Odoo, LDAP) may ignore or reject
-it. Nobody can count on it: whoever creates always uses the id that comes back in `created`. The compliance tests that need it
-accepted are marked `optional: clientId`.
-
-The tests already exist: `spec/compliance/cases.json` (the cases, as data), `spec/compliance/README.md` (how they are read, for
-writing another reader in another language) and `Compliance.js` (the JavaScript reader, in `js/contacts/compliance/`, which
-`js/contacts/test/Compliance.test.js` runs against `ListStore`, `MasterStore` and `ViewStore`).
-
-**The user (2026-11-15).** A person who can log in somewhere is an entry with one more role, `user` (the class `users`), and two
-fields named after SCIM (RFC 7643): `userName` (required, unique among users ignoring case and spaces) and `active` (active if not
-said). It is always also `person`, and without the `user` role the entry keeps neither of the two. There is no password or anything
-secret in the entry, and it is not exported to vCard; in JSContact they travel with the prefix of whoever uses it, since the
-standard has no property for this system's own account (`onlineServices` is for those of other systems).
-
-**The user editor (2026-11-15).** It exists in the users screen of whoever uses the library, and it is not a new editor: it joins
-the `EntryEditor` of the class `users`, the groups of `MembersView` and a line with the real groups (`memberDeep`). The password
-is not part of this model: the screen only offers to change it if the application gives it a port `passwords.set(userId, password)`,
-and the password is an argument of that call, without going through any editor or store.
-
-**Groups are hierarchical (2026-11-15).** Ana is in Sales and Sales in Tomatoes Inc.; the memberships say it once each, from the
-member to its group. The contract asks it in ONE query, through the whole chain, so that a plugin with an engine (LDAP, SQL) answers
-with its own and the list one does it by walking the list: `memberDeep: id` (those of `id` and those of each group it is in,
-going up all levels: "in which groups is Ana, going through all of them?") and `memberOfDeep: id` (those that go into `id` and into
-everything that hangs from it: "everything in the company"). They do not follow memberships that only say what something takes
-part in (`isLoose`), a cycle does not repeat them, and `MembershipEditor` does not let one be closed. They are conditions that look
-at the whole list (`Filter.Whole`); the walk is in `Membership.reach`.
-
-**Duplicates (2026-11-17).** Looking for repeated entries is a plugin (`Duplicates`, in `js/contacts/`): it reads entries and
-memberships and proposes groups; merging them is the `merge` of the editor that already existed, and the contract does not
-change. Only two things merge by themselves: the same source (equal `provider` and `ref`) and what is identical in everything,
-memberships included (as sets of group and role, not counting ids, `pref` or `position`). Everything else (same name, same
-phone or email) is proposed and a person decides: the same name is never enough. No Python version for now.
-
-**Three faces of the same entries:**
-
-| Face | What it asks for | State |
-|---|---|---|
-| The card (vCard, mail contacts) | The model and the translators | Done |
-| The structure (groups, organizations, who is where) | The memberships, queryable | Done in the model; through the contract, half way |
-| The directory (LDAP: users, groups, permissions) | Accounts, groups and permissions | Not started |
-
-**Three kinds of plugin**, which are not forced into a single interface:
-
-- those that **store** (files, SQL, CardDAV, LDAP, Odoo, 365): they comply with the whole contract;
-- those that **translate** a card (vCard, JSContact): they only convert;
-- those that **bring** data (sports engines, the extension): they read from outside and write through the contract.
-
-**The directory already has someone asking for it: a server application** (Python and React). Today it solves users and permissions
-on its own, with three modes (no users, own table, LDAP) and a scale of roles. The split:
-
-- **Checking the password** is not Rosetta's: LDAP or whoever runs the login does it. Rosetta neither stores nor sees passwords.
-- **Which users exist and in which groups they are** is: a user is a person with an account and a group is a group with its memberships.
-- **What each group may do** belongs to each application (its scale of roles); Rosetta says who is in which group.
-- **Who may see or change a contacts address book** is Rosetta's: the sharing part of JMAP (section 1, point 7).
-
-The user editor, with its roles and permissions, is a piece of JavaScript that plugs into any application, like the entries
-one and the memberships one.
-
-With this, decision 5 changes: the directory is not for later.
+- **JMAP verbs as they are, not only inspired by them** (2026-11-15): "if it is already invented, better to use it". The verbs, their
+  arguments and errors: [MODEL.md section 3](MODEL.md#3-the-store-contract). JSContact translation: [section 2.4](MODEL.md#24-relation-to-jscontact-and-vcard).
+- **One id plus sources** (2026-11-15): the entry's `id` plays JSContact's `uid`; the id each system gives it is a source
+  `{provider, ref}`. [MODEL.md section 2.3](MODEL.md#23-sources).
+- **A team is a `group`, its organization the `org`** (2026-11-15); a person is `individual`, a site `location`.
+  [MODEL.md section 2.4](MODEL.md#24-relation-to-jscontact-and-vcard).
+- **The id of a `create`** (2026-11-15): a store may accept the id the object carries (a conscious difference from RFC 8620); the caller
+  always uses the id that comes back in `created`; cases that need it are `optional: clientId`.
+  [MODEL.md section 3.1](MODEL.md#31-the-four-verbs).
+- **Users** (2026-11-15): a user is a `person` with the role `user` and the SCIM fields `userName` and `active`; no secret in the
+  entry. [MODEL.md section 2.1](MODEL.md#21-entries-one-collection-several-roles), editor in [section 4](MODEL.md#4-editors-without-ui).
+- **Hierarchical groups** (2026-11-15): `memberDeep` and `memberOfDeep` ask the whole chain in one query.
+  [MODEL.md section 2.2](MODEL.md#22-membership).
+- **Duplicates** (2026-11-17): a plugin that proposes; only the same source and identical entries merge by themselves.
+  [MODEL.md section 6](MODEL.md#6-duplicates).
+- **Three kinds of plugin** (2026-11-15): those that store, those that translate a card and those that bring data, not forced into one
+  interface; the contract is data (the compliance cases), not code in a language.
+  [MODEL.md section 1](MODEL.md#1-what-rosetta-is-and-what-it-is-not).
+- **The directory split** (2026-11-15): checking the password is not Rosetta's; which users exist and in which groups is; what each
+  group may do belongs to each application. [MODEL.md sections 1 and 8](MODEL.md#8-responsibilities).
 
 ## 7. What has been read and what has not
 
