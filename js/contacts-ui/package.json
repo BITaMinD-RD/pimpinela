@@ -1,0 +1,11 @@
+{
+  "name": "contacts-ui",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "The screens of the contacts core (entries, memberships, users, sites) as themeable widgets",
+  "license": "GPL-3.0-or-later",
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  }
+}

@@ -21,6 +21,7 @@ The full model (data, contract, editors, deletion policy, who does what) is expl
 | [`spec/`](spec/) | the model and the contract ([`MODEL.md`](spec/MODEL.md)), the comparison with the standards ([`ROSETTA.md`](spec/ROSETTA.md)), the wire protocol ([`WIRE.md`](spec/WIRE.md)) and the cases ([`compliance/`](spec/compliance/): `cases.json` and how to read it). It is the source; it depends on no language | none |
 | [`python/`](python/) | the `rosetta` package: list and SQLite stores, the wire protocol, sign-in and the LDAP adapter. Standard library only | Python >= 3.10 |
 | [`js/contacts/`](js/contacts/) | the JavaScript core: stores, headless editors, the wire protocol, JSContact and the case reader. No dependencies | ES modules |
+| [`js/contacts-ui/`](js/contacts-ui/) | the screens of the core: master editor view, members, users, details, sources. Imports `../contacts/`, `../controls-ui/` and `../text/`; needs Web Awesome loaded by the page | ES modules |
 | `js/vendor/`, `js/controls-ui/`, `js/text/` | **generated copies** of modules of [webutils](../webutils) (see below); not edited here | ES modules |
 
 ## Tests
@@ -29,6 +30,7 @@ Each module is tested on its own and reads the cases from `spec/compliance/cases
 
     cd python && python3 -m unittest                 # Python
     cd js/contacts && node --test test/*.test.js     # JavaScript
+    cd js/contacts-ui && node --test test/*.test.js  # the screens
     cd js && node --test tools/test/*.test.js        # the generated copies are untouched
 
 (`npm test` in `js/contacts/` does the same.) No network is needed.
