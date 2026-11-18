@@ -20,30 +20,35 @@ what makes `js/contacts` different, which is memberships with a role, sources, a
 
 ## 1. The contract, point by point
 
-The seven points are the ones that came out of the discussion. "Fits" means JMAP already defines it and there is nothing to invent.
+The seven points are the ones that came out of the discussion; a point that only partly fits is split into rows.
 
-| # | What we want | What JMAP has | Verdict |
-|---|---|---|---|
-| 1 | Read an entry by id | `ContactCard/get` with `ids`; `properties` chooses which fields come back; what does not exist comes back in `notFound` | Fits |
-| 2 | Search by kind, text and relation, with a limit | `ContactCard/query`: filters `kind`, `text`, `name`, `email`, `phone`, `address`, `organization`, `note`, `hasMember`, dates; combined with `AND`/`OR`/`NOT`; `limit`, `position`, `anchor`; returns ids | Fits, with gaps (below) |
-| 3 | Create (the server may choose the id), change with a version, remove | `ContactCard/set`: `create` with a provisional id that the server replaces with its own, `update` as a per-field patch, `destroy`; `ifInState` rejects if anything changed | Fits, with a caveat on the version (below) |
-| 4 | Relations as a query; what an engine cannot do, declared | `hasMember` gives "which groups X belongs to"; the members of a group are read from its card. What is not supported is declared: errors `unsupportedFilter` and `unsupportedSort`, and a capabilities object per account | The mechanism fits; relations with a role do not exist |
-| 5 | Report what changed, by id | `ContactCard/changes` since a state: `created`, `updated`, `destroyed`; if the server cannot compute it, `cannotCalculateChanges` and the client rereads everything | Fits: it is the same as what `ChangeFeed` gives (`added`, `changed`, `removed`) |
-| 6 | Do not assume a transaction over several entries | "Each creation, modification or deletion of an object is an atomic unit": some may go in and others not, and none is left half done. There is no transaction over the whole request | Fits exactly |
-| 7 | Permissions: know who is asking, and tell "does not exist" from "you are not allowed" | `Principal` is who asks. Rights are per address book: `mayRead`, `mayWrite`, `mayShare`, `mayDelete`. When writing, `notFound` and `forbidden` are different errors | Fits half way (below) |
+- **Fits**: JMAP already defines it and there is nothing to invent.
+- **Does not fit** (in bold): JMAP has nothing for it, or says something else.
+- *Extends* (in italics): what Rosetta adds on top, under its own name, so that a plain JMAP client is not broken by it.
 
-### The gaps in point 2 (search)
+| # | What we want | What JMAP has | Verdict | What Rosetta adds |
+|---|---|---|---|---|
+| 1 | Read an entry by id | `ContactCard/get` with `ids`; `properties` chooses which fields come back; what does not exist comes back in `notFound` | Fits | |
+| 2a | Search by kind, text, name, email, phone, address, combined, with a limit | `ContactCard/query`: those filters, `AND`/`OR`/`NOT`; `limit`, `position`, `anchor`; returns ids | Fits | |
+| 2b | **One entry of several kinds at once** (a company that is also a site) | `kind` is a single value | **Does not fit** | *`roles` (a list) and the `role` condition; `kind` is still answered, through `KIND_OF_ROLE`* |
+| 2c | **Search by id in another system** ("the entry whose id in Odoo is 373") | Nothing | **Does not fit** | *`source` condition: `{provider, ref}`* |
+| 2d | **Search by proximity** ("sites within 500 m") | Nothing geographic | **Does not fit** | *`near` condition: `{lat, lon, meters}`* |
+| 3a | Create, change as a per-field patch, remove, reject if something changed | `ContactCard/set`: `create`, `update` as a patch, `destroy`, `ifInState` | Fits | |
+| 3b | **The client may bring the id of what it creates** | The key of `create` is provisional and the object carries no `id` | **Does not fit** (a conscious difference) | *Optional `clientId`: a store MAY accept the `id`; whoever creates always uses the one in `created`* |
+| 3c | **A version per entry** (CardDAV ETag, Odoo `write_date`) | The state belongs to the whole collection | **Does not fit** | Not built: the adapter would say which granularity it has (below) |
+| 4a | Which groups X belongs to; what an engine cannot do, declared | `hasMember`; `unsupportedFilter`, `unsupportedSort`, capabilities per account | Fits | |
+| 4b | **Relations with a role and a position**, asked from either side | `members` only lists `uid`s in a `group` card, with no role or order | **Does not fit** | *`Membership` as a type of its own with the same four verbs; `roleName` condition* |
+| 4c | **Through the whole chain of groups** ("every group Ana is in, going up") | Nothing | **Does not fit** | *`memberDeep` and `memberOfDeep` conditions* |
+| 5 | Report what changed, by id | `ContactCard/changes` since a state; `cannotCalculateChanges` makes the client reread everything | Fits | |
+| 6a | Each object written whole or not at all | "Each creation, modification or deletion of an object is an atomic unit" | Fits | |
+| 6b | **Several collections written together** (an entry and its memberships) | No transaction over the request | **Does not fit** | Not built ([`MODEL.md`](MODEL.md), section 9) |
+| 7a | Know who asks; tell "does not exist" from "you are not allowed" when writing | `Principal`; rights per address book; `notFound` and `forbidden` are different errors | Fits | Not built yet: there are no address books |
+| 7b | **Rights per entry or per field** | Only per address book | **Does not fit** | Not built, and only if really needed |
+| 7c | **Reading what you may not see** | The RFCs leave it undefined | **Does not fit** | *Decided: it answers as if it did not exist* |
 
-JMAP has no filter for three things that we do in memory today:
+The conditions marked *Extends* are in `Conditions.js`; [`MODEL.md`](MODEL.md), section 3, describes them as built.
 
-- **By id in another system** ("the entry whose id in Odoo is 373"). Today it is `Sources.refsOf`. It is the query a syncer uses
-  most, and it does not exist.
-- **By role inside a group** ("the project managers of this team"). There is no role to filter on.
-- **By proximity** ("sites within 500 m"). There is nothing geographic.
-
-Also, `kind` is a single value, and one entry of ours can be a person and a site at the same time (`roles`).
-
-### The caveat on point 3 (version)
+### The caveat on point 3c (version)
 
 In JMAP the version belongs to **the whole collection**, not to each card: `ifInState` fails if *any* contact changed. What makes up
 for it is that a change is a per-field patch, so two people touching different fields of the same card do not step on each other.
@@ -53,8 +58,6 @@ but they write the whole card. The contract has to allow both forms: the adapter
 
 ### Point 7 (permissions), in more detail
 
-- Rights are **per address book** (`AddressBook`), not per card or per field. What we noted ("per entry and maybe per field") goes
-  beyond the standard.
 - Sharing is a map on the address book: with whom and with which rights (`shareWith`). Nobody can grant a right they do not have.
 - When **reading**, the RFCs do not say what happens with a card that exists and that you may not see: neither whether it goes to
   `notFound` nor whether it is an error. That is exactly the distinction we ask for, and it is left undefined. The usual security
