@@ -1,0 +1,27 @@
+{
+  "entries": [
+    { "id": "acme", "roles": ["organization"], "name": "Acme" },
+    { "id": "sales", "roles": ["team"], "name": "Sales" },
+    {
+      "id": "ana",
+      "roles": ["person"],
+      "name": "Ana",
+      "familyName": "Vega",
+      "telephone": [{ "value": "+1 555 0101", "type": "work" }],
+      "email": [{ "value": "ana.vega@acme.example", "type": "work" }],
+      "sources": [{ "provider": "odoo", "ref": "373", "name": "Ana Vega" }]
+    },
+    {
+      "id": "north-depot",
+      "roles": ["organization", "site"],
+      "name": "North Depot",
+      "lat": 10.0,
+      "lon": 20.0
+    }
+  ],
+  "memberships": [
+    { "id": "m1", "member": "ana", "memberOf": "sales", "roleName": "manager", "position": 1 },
+    { "id": "m2", "member": "sales", "memberOf": "acme", "position": 1 },
+    { "id": "m3", "member": "north-depot", "memberOf": "acme", "position": 2 }
+  ]
+}

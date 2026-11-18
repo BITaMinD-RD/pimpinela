@@ -1,0 +1,649 @@
+{
+  "sources": {
+    "args": {
+      "source": {
+        "provider": "carddav",
+        "ref": "/books/main/ana.vcf",
+        "name": "Ana Vega"
+      }
+    },
+    "answer": {
+      "id": "ana",
+      "roles": [
+        "person"
+      ],
+      "name": "Ana",
+      "familyName": "Vega",
+      "telephone": [
+        {
+          "value": "+1 555 0101",
+          "type": "work"
+        }
+      ],
+      "email": [
+        {
+          "value": "ana.vega@acme.example",
+          "type": "work"
+        }
+      ],
+      "sources": [
+        {
+          "provider": "odoo",
+          "ref": "373",
+          "name": "Ana Vega"
+        },
+        {
+          "provider": "carddav",
+          "ref": "/books/main/ana.vcf",
+          "name": "Ana Vega"
+        }
+      ]
+    },
+    "refs": {
+      "odoo": "373",
+      "carddav": "/books/main/ana.vcf"
+    }
+  },
+  "memberDeep": {
+    "query": {
+      "args": {
+        "filter": {
+          "memberDeep": "ana"
+        }
+      },
+      "answer": {
+        "queryState": "<state-1>",
+        "canCalculateChanges": false,
+        "position": 0,
+        "ids": [
+          "m1",
+          "m2"
+        ]
+      }
+    },
+    "get": {
+      "args": {
+        "ids": [
+          "m1",
+          "m2"
+        ],
+        "properties": [
+          "member",
+          "memberOf"
+        ]
+      },
+      "answer": {
+        "state": "<state-1>",
+        "list": [
+          {
+            "id": "m1",
+            "member": "ana",
+            "memberOf": "sales"
+          },
+          {
+            "id": "m2",
+            "member": "sales",
+            "memberOf": "acme"
+          }
+        ],
+        "notFound": []
+      }
+    }
+  },
+  "source": {
+    "query": {
+      "args": {
+        "filter": {
+          "source": {
+            "provider": "odoo",
+            "ref": "373"
+          }
+        }
+      },
+      "answer": {
+        "queryState": "<state-2>",
+        "canCalculateChanges": false,
+        "position": 0,
+        "ids": [
+          "ana"
+        ]
+      }
+    },
+    "get": {
+      "args": {
+        "ids": [
+          "ana"
+        ],
+        "properties": [
+          "name",
+          "familyName",
+          "sources"
+        ]
+      },
+      "answer": {
+        "state": "<state-2>",
+        "list": [
+          {
+            "id": "ana",
+            "name": "Ana",
+            "familyName": "Vega",
+            "sources": [
+              {
+                "provider": "odoo",
+                "ref": "373",
+                "name": "Ana Vega"
+              },
+              {
+                "provider": "carddav",
+                "ref": "/books/main/ana.vcf",
+                "name": "Ana Vega"
+              }
+            ]
+          }
+        ],
+        "notFound": []
+      }
+    }
+  },
+  "near": {
+    "close": {
+      "args": {
+        "filter": {
+          "near": {
+            "lat": 10.0003,
+            "lon": 20,
+            "meters": 500
+          }
+        }
+      },
+      "answer": {
+        "queryState": "<state-2>",
+        "canCalculateChanges": false,
+        "position": 0,
+        "ids": [
+          "north-depot"
+        ]
+      }
+    },
+    "far": {
+      "args": {
+        "filter": {
+          "near": {
+            "lat": 10.05,
+            "lon": 20,
+            "meters": 500
+          }
+        }
+      },
+      "answer": {
+        "queryState": "<state-2>",
+        "canCalculateChanges": false,
+        "position": 0,
+        "ids": []
+      }
+    }
+  },
+  "roleName": {
+    "query": {
+      "args": {
+        "filter": {
+          "operator": "AND",
+          "conditions": [
+            {
+              "memberOf": "sales"
+            },
+            {
+              "roleName": "manager"
+            }
+          ]
+        }
+      },
+      "answer": {
+        "queryState": "<state-1>",
+        "canCalculateChanges": false,
+        "position": 0,
+        "ids": [
+          "m1"
+        ]
+      }
+    },
+    "get": {
+      "args": {
+        "ids": [
+          "m1"
+        ],
+        "properties": [
+          "member",
+          "roleName"
+        ]
+      },
+      "answer": {
+        "state": "<state-1>",
+        "list": [
+          {
+            "id": "m1",
+            "member": "ana",
+            "roleName": "manager"
+          }
+        ],
+        "notFound": []
+      }
+    }
+  },
+  "write": {
+    "set": {
+      "args": {
+        "ifInState": "<state-2>",
+        "update": {
+          "ana": {
+            "telephone/0/value": "+1 555 0102"
+          }
+        }
+      },
+      "answer": {
+        "created": {},
+        "updated": {
+          "ana": null
+        },
+        "destroyed": [],
+        "notCreated": {},
+        "notUpdated": {},
+        "notDestroyed": {},
+        "oldState": "<state-2>",
+        "newState": "<state-3>"
+      }
+    },
+    "stale": {
+      "args": {
+        "ifInState": "<state-2>",
+        "update": {
+          "ana": {
+            "telephone/0/value": "+1 555 0199"
+          }
+        }
+      },
+      "error": "stateMismatch"
+    },
+    "retry": {
+      "runs": 2,
+      "log": [
+        {
+          "writer": "A",
+          "call": "get",
+          "state": "<state-3>"
+        },
+        {
+          "writer": "B",
+          "call": "set",
+          "update": {
+            "ana": {
+              "email/0/value": "ana@acme.example"
+            }
+          },
+          "newState": "<state-4>"
+        },
+        {
+          "writer": "A",
+          "call": "set",
+          "ifInState": "<state-3>",
+          "update": {
+            "ana": {
+              "url": [
+                {
+                  "value": "https://acme.example/people/ana",
+                  "type": "work"
+                }
+              ]
+            }
+          },
+          "error": "stateMismatch"
+        },
+        {
+          "writer": "A",
+          "call": "get",
+          "state": "<state-4>"
+        },
+        {
+          "writer": "A",
+          "call": "set",
+          "ifInState": "<state-4>",
+          "update": {
+            "ana": {
+              "url": [
+                {
+                  "value": "https://acme.example/people/ana",
+                  "type": "work"
+                }
+              ]
+            }
+          },
+          "newState": "<state-5>"
+        }
+      ],
+      "ana": {
+        "args": {
+          "ids": [
+            "ana"
+          ],
+          "properties": [
+            "telephone",
+            "email",
+            "url"
+          ]
+        },
+        "answer": {
+          "state": "<state-5>",
+          "list": [
+            {
+              "id": "ana",
+              "telephone": [
+                {
+                  "value": "+1 555 0102",
+                  "type": "work"
+                }
+              ],
+              "email": [
+                {
+                  "value": "ana@acme.example",
+                  "type": "work"
+                }
+              ],
+              "url": [
+                {
+                  "value": "https://acme.example/people/ana",
+                  "type": "work"
+                }
+              ]
+            }
+          ],
+          "notFound": []
+        }
+      }
+    }
+  },
+  "wire": {
+    "query": {
+      "request": {
+        "using": [
+          "urn:example:rosetta"
+        ],
+        "methodCalls": [
+          [
+            "entries/query",
+            {
+              "filter": {
+                "source": {
+                  "provider": "odoo",
+                  "ref": "373"
+                }
+              }
+            },
+            "0"
+          ]
+        ]
+      },
+      "response": {
+        "methodResponses": [
+          [
+            "entries/query",
+            {
+              "queryState": "<state-5>",
+              "canCalculateChanges": false,
+              "position": 0,
+              "ids": [
+                "ana"
+              ]
+            },
+            "0"
+          ]
+        ]
+      }
+    },
+    "stale": {
+      "request": {
+        "using": [
+          "urn:example:rosetta"
+        ],
+        "methodCalls": [
+          [
+            "entries/set",
+            {
+              "ifInState": "<state-2>",
+              "update": {
+                "ana": {
+                  "telephone/0/value": "+1 555 0199"
+                }
+              }
+            },
+            "0"
+          ]
+        ]
+      },
+      "response": {
+        "methodResponses": [
+          [
+            "error",
+            {
+              "type": "stateMismatch"
+            },
+            "0"
+          ]
+        ]
+      }
+    }
+  },
+  "card": {
+    "ana": {
+      "@type": "Card",
+      "version": "1.0",
+      "uid": "ana",
+      "kind": "individual",
+      "name": {
+        "components": [
+          {
+            "kind": "given",
+            "value": "Ana"
+          },
+          {
+            "kind": "surname",
+            "value": "Vega"
+          }
+        ]
+      },
+      "phones": {
+        "p1": {
+          "number": "+1 555 0102",
+          "contexts": {
+            "work": true
+          }
+        }
+      },
+      "emails": {
+        "e1": {
+          "address": "ana@acme.example",
+          "contexts": {
+            "work": true
+          }
+        }
+      },
+      "links": {
+        "l1": {
+          "uri": "https://acme.example/people/ana",
+          "contexts": {
+            "work": true
+          }
+        }
+      },
+      "acme.example:sources": [
+        {
+          "provider": "odoo",
+          "ref": "373",
+          "name": "Ana Vega"
+        },
+        {
+          "provider": "carddav",
+          "ref": "/books/main/ana.vcf",
+          "name": "Ana Vega"
+        }
+      ]
+    },
+    "northDepot": {
+      "@type": "Card",
+      "version": "1.0",
+      "uid": "north-depot",
+      "kind": "org",
+      "acme.example:roles": [
+        "organization",
+        "site"
+      ],
+      "name": {
+        "full": "North Depot"
+      },
+      "addresses": {
+        "a1": {
+          "coordinates": "geo:10,20"
+        }
+      }
+    }
+  },
+  "delete": {
+    "detach": {
+      "policy": {
+        "default": {
+          "contents": "detach"
+        }
+      },
+      "plan": {
+        "root": {
+          "kind": "teams",
+          "id": "sales"
+        },
+        "confirm": "once",
+        "goes": [
+          {
+            "kind": "teams",
+            "id": "sales",
+            "name": "Sales",
+            "depth": 0
+          }
+        ],
+        "detached": [
+          {
+            "kind": "persons",
+            "id": "ana",
+            "name": "Ana",
+            "from": "sales",
+            "why": "detach"
+          }
+        ],
+        "blocked": [],
+        "pending": [],
+        "files": [],
+        "relations": 2
+      },
+      "summary": {
+        "files": [
+          "teams"
+        ],
+        "memberships": 2
+      },
+      "left": {
+        "entries": [
+          "acme",
+          "ana",
+          "north-depot"
+        ],
+        "memberships": [
+          "m3"
+        ]
+      }
+    },
+    "cascade": {
+      "policy": {
+        "except": [
+          {
+            "from": "teams",
+            "to": "persons",
+            "contents": "cascade"
+          }
+        ]
+      },
+      "planUnpinned": {
+        "root": {
+          "kind": "teams",
+          "id": "sales"
+        },
+        "confirm": "once",
+        "goes": [
+          {
+            "kind": "persons",
+            "id": "ana",
+            "name": "Ana",
+            "depth": 1
+          },
+          {
+            "kind": "teams",
+            "id": "sales",
+            "name": "Sales",
+            "depth": 0
+          }
+        ],
+        "detached": [],
+        "blocked": [],
+        "pending": [],
+        "files": [],
+        "relations": 2
+      },
+      "pinned": [
+        {
+          "value": true,
+          "type": "contacts.pinned"
+        }
+      ],
+      "plan": {
+        "root": {
+          "kind": "teams",
+          "id": "sales"
+        },
+        "confirm": "once",
+        "goes": [
+          {
+            "kind": "teams",
+            "id": "sales",
+            "name": "Sales",
+            "depth": 0
+          }
+        ],
+        "detached": [
+          {
+            "kind": "persons",
+            "id": "ana",
+            "name": "Ana",
+            "from": "sales",
+            "why": "pinned"
+          }
+        ],
+        "blocked": [],
+        "pending": [],
+        "files": [],
+        "relations": 2
+      },
+      "summary": {
+        "files": [
+          "teams"
+        ],
+        "memberships": 2
+      },
+      "left": {
+        "entries": [
+          "acme",
+          "ana",
+          "north-depot"
+        ],
+        "memberships": [
+          "m3"
+        ]
+      }
+    }
+  }
+}

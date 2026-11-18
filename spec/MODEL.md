@@ -6,6 +6,8 @@ editors that work without a UI, and who is responsible for what. It is written f
 design note that led to it (comparison with JMAP and JSContact, decisions), [`WIRE.md`](WIRE.md) is the HTTP envelope and
 [`compliance/README.md`](compliance/README.md) explains how the compliance cases are read. Where they differ, the code wins.
 
+If you prefer to see it work first, start with [`EXAMPLE.md`](EXAMPLE.md): one case followed step by step, with the real JSON, tested against the code.
+
 The last section (9), **Not done**, lists open design points, not features.
 
 ## 1. What Rosetta is, and what it is not

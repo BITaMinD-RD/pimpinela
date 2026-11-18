@@ -12,6 +12,8 @@ It has three parts:
 Around it there are plugins that fulfil the contract: some **store** (files, SQLite), some **translate** from another system (LDAP,
 later CardDAV, Odoo, 365) and some **bring** data in from outside. An application talks to the store and does not know which one is underneath.
 
+**Start here:** [`spec/EXAMPLE.md`](spec/EXAMPLE.md) follows one small case (a company, a department, a person and a site) from the first entry to the JSContact card, with the real JSON of every call. It is tested, so it cannot drift from the code.
+
 The full model (data, contract, editors, deletion policy, who does what) is explained in [`spec/MODEL.md`](spec/MODEL.md).
 
 ## Modules
