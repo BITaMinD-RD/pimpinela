@@ -39,17 +39,39 @@ What it is not:
 
 ```mermaid
 flowchart TB
-    app[Application: UI, when and where to sync, providers]
-    editors[Editors without UI: EntryEditor, MembershipEditor, MasterEditor, Duplicates]
-    contract[Contract: get query set changes]
-    stores[Store adapters: ListStore, MasterStore, ViewStore, WireStore, SqlStore, LDAP]
-    storage[(Files, SQLite, memory, a remote server, a directory)]
+    subgraph App["The application (not Rosetta)"]
+        ui["UI, login, capability name"]
+        sync["When and where to sync, provider credentials"]
+        http["HTTP server and route"]
+        port["Port: Repository (getMaster, updateMaster)"]
+    end
+    subgraph Rosetta["Rosetta (this repository)"]
+        editors["Editors: EntryEditor, MembershipEditor, MasterEditor"]
+        policy["References, Deletion, DeletionPolicy"]
+        plugins["Duplicates, Sources, JSContact"]
+        contract["Contract and condition tables"]
+        stores["Stores: ListStore, MasterStore, ViewStore, WireStore, SqlStore"]
+        wire["Wire.handle"]
+        ldap["Adapter that lives here: the LDAP view"]
+    end
+    subgraph Storage["Storage underneath (not Rosetta)"]
+        disk[("IndexedDB via the app DataStore, files, SQLite, a remote server")]
+    end
+    subgraph External["External systems (not Rosetta)"]
+        ext["LDAP directory, CardDAV, Graph, Odoo, providers"]
+    end
 
-    app --> editors
-    app --> contract
+    ui --> editors
+    sync --> editors
+    http --> wire
+    editors --> policy
+    editors --> plugins
     editors --> contract
     contract --- stores
-    stores --> storage
+    stores --> port
+    port --> disk
+    stores --> disk
+    ldap --> ext
 ```
 
 ## 2. The data model
@@ -66,6 +88,9 @@ it may have several at once (a company that is also a site). `OrganizationsEntry
 | `teams` | `team` | a unit of an organization; may be unnamed and take its organization's name plus its own `familyName` |
 | `sites` | `site` | needs `name` and `lat` (`EntryEditor.RULES`) |
 | `users` | `user` | always also `person`; carries `userName` and `active` (SCIM names, RFC 7643) |
+
+A user has no password or anything secret in the entry (see section 1), and without the `user` role the entry keeps neither
+`userName` (required, unique among users ignoring case and spaces) nor `active` (active if not said).
 
 `OrganizationsEntry.ROLES` maps class to role. A **class is a part of the collection**: the entries that have any of the roles
 of that class (`OrganizationsEntry.filterOf(kind)` is an `OR` of `{role}` conditions). Writing a class goes through
@@ -200,9 +225,11 @@ without loss in either direction:
   `location` (`KIND_OF_ROLE` in `Conditions.js`). JSContact allows one kind; the entry allows several roles.
 - Memberships are not in the card: they are another type. Only the `members` of a group (which JSContact has) are given and read
   separately.
-- vCard goes through JSContact (RFC 9555). The vCard and map plugins are not in this repository yet.
+- vCard goes through JSContact (RFC 9555). A user is not exported to vCard; in JSContact `userName` and `active` travel with the
+  vendor prefix, because the standard has no property for this system's own account (`onlineServices` is for those of other
+  systems). The vCard and map plugins are not in this repository yet (section 9).
 
-The vendor prefix is given to `JSContact` at construction and no default is set (see section 8).
+The vendor prefix is given to `JSContact` at construction and no default is set (see section 9).
 
 ## 3. The store contract
 
@@ -274,10 +301,14 @@ All the editors write through `StoreWrite.change(store, change)` (`StoreWrite.js
 
 ```mermaid
 sequenceDiagram
+    box Rosetta
     participant Ed as Editor
     participant SW as StoreWrite
     participant St as Store
+    end
+    box The application and its storage
     participant Li as List
+    end
 
     Ed->>SW: change(store, fn)
     SW->>St: get()
@@ -331,24 +362,26 @@ kind the only condition is `uid`.
 
 ```mermaid
 flowchart TB
-    subgraph app[Application]
-        repo[Repository: getMaster, updateMaster, masterStamp]
+    subgraph app["The application (not Rosetta)"]
+        repo["Repository: getMaster, updateMaster, masterStamp"]
+        server["HTTP server and route"]
     end
-    subgraph core[Rosetta core, no UI]
-        master[MasterStore.of repo kind]
-        list[ListStore with a List: read, update, stamp]
-        journal[Journal: fingerprint, observe, changes]
-        view[ViewStore: a part of a store by filter]
-        wirestore[WireStore: the verbs over HTTP]
-        wire[Wire.handle: server side]
+    subgraph core["Rosetta, no UI"]
+        master["MasterStore.of repo kind"]
+        list["ListStore with a List: read, update, stamp"]
+        journal["Journal: fingerprint, observe, changes"]
+        view["ViewStore: a part of a store by filter"]
+        wirestore["WireStore: the verbs over HTTP"]
+        wire["Wire.handle: server side"]
+        editors["Editors and StoreQuery helpers"]
     end
-    editors[Editors and StoreQuery helpers]
 
-    repo --> master
+    master --> repo
     master --> list
     list --- journal
     list --> view
     list --> wire
+    server --> wire
     wire -. JSON over HTTP .-> wirestore
     wirestore --> view
     list --> editors
@@ -388,6 +421,11 @@ stored, not over a class, so they do not lose fields they do not know.
   members are "in one place only" (entering another group makes them leave the previous one, except loose memberships).
   `reorder(ids, among)` renumbers `position` or `pref`.
 - **`Duplicates`** finds entries that are one (section 6).
+
+The user editor is not a new editor: the application's users screen joins the `EntryEditor` of the class `users`, the groups of
+`MembersView` and a line with the real groups (`memberDeep`). The password is not part of the model: the screen only offers to
+change it if the application gives it a port `passwords.set(userId, password)`, and the password is an argument of that call,
+without going through any editor or store.
 
 All writes go through `StoreWrite.change`, so a concurrent writer causes a retry, not a lost update.
 
@@ -462,11 +500,13 @@ Only what is deleted directly, or a pinned or kept entry with `blocks`, refuses 
 
 ```mermaid
 sequenceDiagram
+    box Rosetta
     participant Ed as MasterEditor
     participant De as Deletion
     participant Re as References
     participant Ent as Entries store
     participant Mem as Memberships store
+    end
 
     Ed->>Ent: one(id), does it exist
     Ed->>De: plan(kind, id, decisions)
@@ -525,22 +565,11 @@ There is no Python version.
 
 ### 7.1 The wire
 
-`WIRE.md` is the full text; this is the summary. The four verbs travel as JMAP over HTTP, in JSON:
-
-- One endpoint, `POST <address>`, `application/json`. `{using: [capability], methodCalls: [[name, args, callId]]}` where `name` is
-  `<kind>/<verb>`, for example `entries/query`.
-- The calls run **in order**, each seeing what the previous left. There is no transaction between calls.
-- The answer is `{methodResponses: [...]}`, one per call in the same order. A failed call is `["error", {type}, callId]` and the
-  rest run; a failure of one object inside a `set` is not an error, it is `notCreated`/`notUpdated`/`notDestroyed`.
-- A failure of the whole request is HTTP 400 `application/problem+json` (RFC 7807): `notJSON`, `notRequest`, `unknownCapability`.
-  The application's authorization (401, 403) happens before the envelope.
-- The application provides the address, the authentication, the **capability name** in `using` (Rosetta does not fix it) and the
-  kind names. It may give a `guard(kind, verb, args)` that changes the arguments or throws `forbidden`: the rules of who may touch
-  what are the application's.
-- Deliberate limits: no result references (`#ids`), no `accountId` (ignored), no `createdIds`, session, upload, `copy`,
-  `queryChanges`, push. Passwords do not travel.
-- Servers: `Wire.js` and `rosetta/wire.py`. Clients: `WireStore` in both. The 95 compliance cases also pass through the wire
-  (store, handler and `WireStore`, with a JSON round trip).
+The four verbs travel as JMAP over HTTP, in JSON: one `POST` endpoint, a request `{using, methodCalls}` whose calls run in order
+(`name` is `<kind>/<verb>`, for example `entries/query`), and an answer `{methodResponses}` with one entry per call. The address,
+the authentication, the capability name and the kind names belong to the application. The full protocol (envelope, errors,
+`guard`, limits) is [`WIRE.md`](WIRE.md). The servers are `Wire.js` and `rosetta/wire.py`; the clients are `WireStore` in both, and the
+95 compliance cases also pass through the wire.
 
 ### 7.2 Python
 
@@ -559,6 +588,8 @@ There is no Python version.
   reader (`search(base, filter, attributes)`) and the bind. How the directory is read is a table (`schema.py`). `LdapLookup`
   answers each question with one LDAP search instead of reading everything. `open_as(connect, dn_template, user_name, password)`
   connects as the user itself; an empty password never reaches `connect` (LDAP would take it as anonymous).
+- **Wire**: the Python client (`WireStore`) and server (`wire.handle`) are described in [`WIRE.md`](WIRE.md), sections "Python client side"
+  and "Python server side".
 - **Escaping**: every outside value that enters a filter goes through `escape.filter_value` (RFC 4515) and every name that enters a DN
   through `escape.dn_value` (RFC 4514), so a name like `x)(uid=*` is only a name.
 
@@ -581,28 +612,32 @@ There is no Python version.
 
 ```mermaid
 flowchart LR
-    subgraph R[Rosetta]
-        r1[Contract and condition tables]
-        r2[Recognition: sources, duplicates]
-        r3[Merge and delete: References, Deletion, policy]
-        r4[Sync logic and translators: JSContact]
-        r5[Declaring what goes together]
+    subgraph A["The application (not Rosetta)"]
+        a1["When and where to sync"]
+        a2["UI and forms"]
+        a3["Providers and their credentials"]
+        a4["Login, permissions, capability name"]
+        a5["HTTP server and route"]
+        a6["Port: Repository, List"]
     end
-    subgraph S[The store]
-        s1[Persistence]
-        s2[Caching]
-        s3[Cross-tab notification]
-        s4[Atomic multi-collection writes]
-        s5[Consistent multi-collection reads]
+    subgraph R["Rosetta (this repository)"]
+        r1["Contract and condition tables"]
+        r2["Recognition: sources, duplicates"]
+        r3["Merge and delete: References, Deletion, policy"]
+        r4["Sync logic and translators: JSContact"]
+        r5["Declaring what goes together"]
+        r6["Wire.handle"]
     end
-    subgraph A[The application]
-        a1[When and where to sync]
-        a2[UI and forms]
-        a3[Providers and their credentials]
-        a4[Login, permissions, capability name]
+    subgraph S["The store layer (not Rosetta)"]
+        s1["Persistence"]
+        s2["Caching"]
+        s3["Cross-tab notification"]
+        s4["Atomic multi-collection writes"]
+        s5["Consistent multi-collection reads"]
     end
     A --> R
-    R --> S
+    R --> a6
+    a6 --> S
 ```
 
 The line is: Rosetta says **what** goes together and **what must hold**; the store says **how** it is made to hold across
@@ -610,7 +645,8 @@ more than one thing; the application says **when** and **for whom**.
 
 ## 9. Not done: known gaps and open design points
 
-None of this exists yet. It is written down so nobody assumes it does.
+This is the only list of open points in the repository: other documents link here. None of this exists yet; it is written down so
+nobody assumes it does.
 
 1. **Atomic writes across collections.** A delete or merge touches memberships and entries. Today `MasterEditor.remove` writes
    one collection at a time (section 5.2), each write safe by itself (`ifInState`, retry) but with no atomicity across them. If the
@@ -631,11 +667,18 @@ None of this exists yet. It is written down so nobody assumes it does.
 5. **The vendor domain of the capability is undecided.** The name of Rosetta's own capability in `using` is provisional
    (a vendor URN with no decided domain), and the application declares the one it accepts. The vendor prefix of `JSContact`
    (`example.com:sources`...) has no domain either: it is given at construction and none is set. It is needed the day a card leaves the
-   house. No public home, name or maintainer exists yet; the repository is local.
+   house. There is no remote yet: the repository is local only, and its address, public name and maintainer are to be decided.
 6. **Python state is a counter.** `rosetta/journal.py` computes the state as `token:length-of-log`, while the JavaScript
    `ListStore` now computes a fingerprint of what is stored. The compliance cases do not depend on the state's shape, so both pass,
    but two stores over the same data do not give equal states, and the examples in `WIRE.md` show the old shape.
-7. **`queryChanges`, permissions and libraries.** `canCalculateChanges` is always `false`; there are no address books and no per-book
-   rights; a `changes` from a state the store has not seen is `cannotCalculateChanges`. The CardDAV, Graph and Odoo adapters are
-   only designed (`ROSETTA.md`, section 6b).
-8. **`Duplicates` has no Python version**, and its default similarity is only shared words, with no tolerance for typos.
+7. **`queryChanges` and capabilities.** `canCalculateChanges` is always `false`; a `changes` from a state the store has not seen is
+   `cannotCalculateChanges`. Limits and capabilities are not declared per account.
+8. **Address books, now or later?** There are none and no per-book rights (JMAP Sharing, RFC 9670, hangs sharing on them), so
+   who may see or change a contacts address book is not yet Rosetta's in code. An application that only reads does not need
+   them; a server application will. Per card and per field would come later, and only if really needed.
+9. **`Duplicates` has no Python version**, and its default similarity is only shared words, with no tolerance for typos.
+10. **Not in this repository yet:** the UI (the user editor and the contact views, which need general UI libraries), the vCard and
+    map plugins (vCard import and export, OpenStreetMap places) and an example page that puts the pieces together.
+11. **The CardDAV, Odoo and Microsoft 365 adapters are only designed.** Their engines have not been read against the four verbs; the
+    documentation of each has to be read before writing its adapter (see `ROSETTA.md`, section 7). The directory (users, groups) is
+    read through LDAP and `identify`; a write side for it is not built.
