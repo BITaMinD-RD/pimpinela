@@ -1,7 +1,7 @@
 # Rosetta: the model
 
 This document describes how Rosetta is built as of the current code: what it is, the data model, the store contract, the
-editors that work without a UI, and who is responsible for what. It is written from the code in `js/contacts/` and
+editors that work without a UI, and who is responsible for what. It is written from the code in `js/contacts/`, `js/contacts-ui/` and
 `python/rosetta/`, and cites the file for each claim. It is the single source for the model: [`ROSETTA.md`](ROSETTA.md) is the
 design note that led to it (comparison with JMAP and JSContact, decisions), [`WIRE.md`](WIRE.md) is the HTTP envelope and
 [`compliance/README.md`](compliance/README.md) explains how the compliance cases are read. Where they differ, the code wins.
@@ -429,6 +429,17 @@ without going through any editor or store.
 
 All writes go through `StoreWrite.change`, so a concurrent writer causes a retry, not a lost update.
 
+### The screens, and what is generated
+
+The screens of these editors are in `js/contacts-ui/` (the master editor view, the members, the users, the details block, the sources
+field). They draw and collect clicks; who validates and writes is the editor they are given. They import three sibling folders with
+relative paths, `../contacts/`, `../controls-ui/` and `../text/`, and the page must load Web Awesome. The first is this repository's own.
+The other two, and `js/vendor/` (the tool that makes the copies), are **generated copies** of the modules of the same name in the sibling repository
+`webutils`: `js/controls-ui/` and `js/text/` are there so the relative imports work the same in Rosetta and in every application,
+where all the libraries sit side by side under `lib/`. Each has a `MANIFEST.json` (repository, commit, hash of each file) and
+`js/tools/test/Manifest.test.js` fails if one is edited by hand; they are changed in `webutils` and regenerated with `js/tools/vendor.mjs`.
+Likewise an application carries generated copies of `js/contacts/` and `js/contacts-ui/`.
+
 ## 5. Deleting and merging: the policy and `References`
 
 Two things decide a delete and a merge, and they are kept apart:
@@ -677,8 +688,8 @@ nobody assumes it does.
    who may see or change a contacts address book is not yet Rosetta's in code. An application that only reads does not need
    them; a server application will. Per card and per field would come later, and only if really needed.
 9. **`Duplicates` has no Python version**, and its default similarity is only shared words, with no tolerance for typos.
-10. **Not in this repository yet:** the UI (the user editor and the contact views, which need general UI libraries), the vCard and
-    map plugins (vCard import and export, OpenStreetMap places) and an example page that puts the pieces together.
+10. **Not in this repository yet:** the vCard and map plugins (vCard import and export, OpenStreetMap places) and an example page
+    that puts the pieces together.
 11. **The CardDAV, Odoo and Microsoft 365 adapters are only designed.** Their engines have not been read against the four verbs; the
     documentation of each has to be read before writing its adapter (see `ROSETTA.md`, section 7). The directory (users, groups) is
     read through LDAP and `identify`; a write side for it is not built.

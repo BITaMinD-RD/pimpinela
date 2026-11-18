@@ -40,7 +40,7 @@ Each module is tested on its own and reads the cases from `spec/compliance/cases
 - **Python**: install it from its folder, without downloading anything: `pip install /path/to/contacts-rosetta/python` (with `-e` it follows
   changes; offline, add `--no-build-isolation`).
 - **JavaScript**: the application carries a **generated copy** of the core and never edits it. A script in the application copies only the
-  sources of `js/contacts/` (no tests or cases) and writes a `MANIFEST.json` with the commit it comes from and the hash of each
+  sources of `js/contacts/` and `js/contacts-ui/` (no tests or cases) and writes a `MANIFEST.json` with the commit it comes from and the hash of each
   file; a test in the application fails if someone edits the copy by hand. The script refuses to copy from a repository with
   uncommitted changes. The script is `js/vendor/Vendor.js` of [webutils](../webutils), which is where it lives; the application only lists
   what it takes (`tools/vendor.mjs` in the calendar application).
