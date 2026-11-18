@@ -1,70 +1,70 @@
 # contacts-rosetta
 
-Rosetta es un contrato para hablar de contactos, organizaciones y directorio (usuarios y grupos) sin atarse a donde se guardan.
-Tiene tres piezas:
+Rosetta is a contract for talking about contacts, organizations and directories (users and groups) without being tied to where they are stored.
+It has three parts:
 
-- **El contrato**: los cuatro verbos de un almacen (`get`, `query`, `set`, `changes`, con la forma de JMAP, RFC 8620) y el
-  modelo de la entrada (JSContact, RFC 9553, con pertenencias con rol y fuentes).
-- **El modelo de intercambio**: como viaja eso por HTTP (el sobre de JMAP, los errores, los limites).
-- **Los casos de cumplimiento**: preguntas y respuestas como datos, sin codigo. Quien los pasa todos cumple el contrato, este
-  escrito en lo que este escrito.
+- **The contract**: the four verbs of a store (`get`, `query`, `set`, `changes`, shaped like JMAP, RFC 8620) and the
+  model of an entry (JSContact, RFC 9553, with memberships that carry a role, and sources).
+- **The exchange model**: how all that travels over HTTP (the JMAP envelope, the errors, the limits).
+- **The compliance cases**: questions and answers as data, without code. Whatever passes them all fulfils the contract,
+  whatever language it is written in.
 
-Alrededor hay plugins que cumplen el contrato: unos **guardan** (ficheros, SQLite), otros **traducen** de otro sistema (LDAP,
-despues CardDAV, Odoo, 365) y otros **traen** datos de fuera. Una aplicacion habla con el almacen y no sabe cual hay debajo.
+Around it there are plugins that fulfil the contract: some **store** (files, SQLite), some **translate** from another system (LDAP,
+later CardDAV, Odoo, 365) and some **bring** data in from outside. An application talks to the store and does not know which one is underneath.
 
-El modelo completo (datos, contrato, editores, reparto de responsabilidades y lo que falta) esta explicado, en ingles, en [`spec/MODEL.md`](spec/MODEL.md).
+The full model (data, contract, editors, deletion policy, who does what, and what is missing) is explained in [`spec/MODEL.md`](spec/MODEL.md).
 
-## Los modulos
+## Modules
 
-| carpeta | que es | lenguaje |
+| folder | what it is | language |
 |---|---|---|
-| [`spec/`](spec/) | el contrato escrito ([`ROSETTA.md`](spec/ROSETTA.md)), el cable ([`WIRE.md`](spec/WIRE.md)) y los casos ([`compliance/`](spec/compliance/): `cases.json` y como se leen). Es la fuente; no depende de ningun lenguaje | ninguno |
-| [`python/`](python/) | el paquete `rosetta`: almacenes en lista y en SQLite, el cable, el inicio de sesion y el adaptador LDAP. Solo biblioteca estandar | Python >= 3.10 |
-| [`js/contacts/`](js/contacts/) | el nucleo en JavaScript: almacenes, editores sin pantalla, el cable, JSContact y el lector de casos. Sin dependencias | ES modules |
+| [`spec/`](spec/) | the written contract ([`ROSETTA.md`](spec/ROSETTA.md)), the model ([`MODEL.md`](spec/MODEL.md)), the wire protocol ([`WIRE.md`](spec/WIRE.md)) and the cases ([`compliance/`](spec/compliance/): `cases.json` and how to read it). It is the source; it depends on no language | none |
+| [`python/`](python/) | the `rosetta` package: list and SQLite stores, the wire protocol, sign-in and the LDAP adapter. Standard library only | Python >= 3.10 |
+| [`js/contacts/`](js/contacts/) | the JavaScript core: stores, headless editors, the wire protocol, JSContact and the case reader. No dependencies | ES modules |
 
-## Pruebas
+## Tests
 
-Cada modulo se prueba solo y lee los casos de `spec/compliance/cases.json` (o del fichero que diga `ROSETTA_CASES`).
+Each module is tested on its own and reads the cases from `spec/compliance/cases.json` (or from the file named in `ROSETTA_CASES`).
 
-    cd python && python3 -m unittest          # Python
+    cd python && python3 -m unittest                 # Python
     cd js/contacts && node --test test/*.test.js     # JavaScript
 
-(`npm test` en `js/contacts/` hace lo mismo.) No hace falta red.
+(`npm test` in `js/contacts/` does the same.) No network is needed.
 
-## Como lo trae una aplicacion
+## How an application brings it in
 
-- **Python**: se instala desde su carpeta, sin bajar nada: `pip install /ruta/a/contacts-rosetta/python` (con `-e` sigue los
-  cambios; sin red, anadir `--no-build-isolation`).
-- **JavaScript**: la aplicacion lleva una **copia generada** del nucleo, no la edita. Un script de la aplicacion copia solo los
-  fuentes de `js/contacts/` (sin pruebas ni casos) y escribe un `MANIFEST.json` con el commit del que sale y la huella de cada
-  fichero; una prueba de la aplicacion falla si alguien toca la copia a mano. El script se niega a copiar de un repositorio con
-  cambios sin guardar. El ejemplo es el script de una aplicacion que lo usa (`tools/vendor-rosetta.mjs`, que se comparte, no es parte de
-  este repositorio todavia).
+- **Python**: install it from its folder, without downloading anything: `pip install /path/to/contacts-rosetta/python` (with `-e` it follows
+  changes; offline, add `--no-build-isolation`).
+- **JavaScript**: the application carries a **generated copy** of the core and never edits it. A script in the application copies only the
+  sources of `js/contacts/` (no tests or cases) and writes a `MANIFEST.json` with the commit it comes from and the hash of each
+  file; a test in the application fails if someone edits the copy by hand. The script refuses to copy from a repository with
+  uncommitted changes. The example is the script of an application that uses it (`tools/vendor-rosetta.mjs`, which is shared and is not part of
+  this repository yet).
 
-Se cambia aqui, se guarda aqui, y se vuelve a generar la copia.
+Change it here, commit it here, and regenerate the copy.
 
-## Reglas
+## Rules
 
-- **Solo datos inventados.** Nada de datos, credenciales ni codigo de ninguna empresa en las pruebas, los casos ni los ejemplos.
-- **Las contrasenas no son de Rosetta**: no se guardan en la entrada ni pasan por registros ni estados. Solo cruzan por el puerto
-  de contrasenas hacia quien las comprueba o las cambia.
-- Sin proveedores que pidan clave.
-- Lo que cambia el contrato se cambia en `spec/` y en los dos modulos a la vez; los casos son la prueba de que siguen de acuerdo.
+- **Invented data only.** No data, credentials or code from any company in the tests, the cases or the examples.
+- **Passwords are not Rosetta's**: they are not stored in the entry and do not pass through logs or states. They only cross the password
+  port towards whoever checks or changes them.
+- No providers that require an API key.
+- A change to the contract is made in `spec/` and in both modules at once; the cases are the proof that they still agree.
 
-## Lo que todavia no esta
+## Not there yet
 
-- **La pantalla**: el editor de usuarios y las vistas de contactos (necesitan librerias generales de interfaz que no estan aqui).
-- **Los plugins de vCard y de mapa** (importar y exportar vCard, lugares de OpenStreetMap).
-- **Una pagina de ejemplo** que junte las piezas.
-- Los adaptadores de CardDAV, Odoo y Microsoft 365: solo se han pensado (ver `spec/ROSETTA.md`).
+- **The UI**: the user editor and the contact views (they need general UI libraries that are not here).
+- **The vCard and map plugins** (vCard import and export, OpenStreetMap places).
+- **An example page** that puts the pieces together.
+- The CardDAV, Odoo and Microsoft 365 adapters: only designed so far (see `spec/ROSETTA.md`).
 
-## Decisiones pendientes
+## Open decisions
 
-- **El nombre de la capacidad del cable** (la cadena que va en `using`) lo declara cada aplicacion; el nombre propio de Rosetta
-  (un URN de fabricante) es provisional y no hay dominio decidido.
-- **No hay remoto todavia**: el repositorio es solo local; la direccion, el nombre publico y quien lo mantiene estan por decidir.
-- Las del apartado 6 de [`spec/ROSETTA.md`](spec/ROSETTA.md).
+- **The name of the wire capability** (the string that goes in `using`) is declared by each application; Rosetta's own name
+  (a vendor URN) is provisional and no domain has been decided.
+- **No remote yet**: the repository is local only; its address, public name and maintainer are still to be decided.
+- Those in section 6 of [`spec/ROSETTA.md`](spec/ROSETTA.md).
 
-## Licencia
+## License
 
-GPL-3.0-or-later; el texto esta en [`LICENSE`](LICENSE).
+GPL-3.0-or-later; the text is in [`LICENSE`](LICENSE).
