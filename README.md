@@ -12,13 +12,13 @@ It has three parts:
 Around it there are plugins that fulfil the contract: some **store** (files, SQLite), some **translate** from another system (LDAP,
 later CardDAV, Odoo, 365) and some **bring** data in from outside. An application talks to the store and does not know which one is underneath.
 
-The full model (data, contract, editors, deletion policy, who does what, and what is missing) is explained in [`spec/MODEL.md`](spec/MODEL.md).
+The full model (data, contract, editors, deletion policy, who does what) is explained in [`spec/MODEL.md`](spec/MODEL.md).
 
 ## Modules
 
 | folder | what it is | language |
 |---|---|---|
-| [`spec/`](spec/) | the written contract ([`ROSETTA.md`](spec/ROSETTA.md)), the model ([`MODEL.md`](spec/MODEL.md)), the wire protocol ([`WIRE.md`](spec/WIRE.md)) and the cases ([`compliance/`](spec/compliance/): `cases.json` and how to read it). It is the source; it depends on no language | none |
+| [`spec/`](spec/) | the model and the contract ([`MODEL.md`](spec/MODEL.md)), the comparison with the standards ([`ROSETTA.md`](spec/ROSETTA.md)), the wire protocol ([`WIRE.md`](spec/WIRE.md)) and the cases ([`compliance/`](spec/compliance/): `cases.json` and how to read it). It is the source; it depends on no language | none |
 | [`python/`](python/) | the `rosetta` package: list and SQLite stores, the wire protocol, sign-in and the LDAP adapter. Standard library only | Python >= 3.10 |
 | [`js/contacts/`](js/contacts/) | the JavaScript core: stores, headless editors, the wire protocol, JSContact and the case reader. No dependencies | ES modules |
 
@@ -51,19 +51,7 @@ Change it here, commit it here, and regenerate the copy.
 - No providers that require an API key.
 - A change to the contract is made in `spec/` and in both modules at once; the cases are the proof that they still agree.
 
-## Not there yet
-
-- **The UI**: the user editor and the contact views (they need general UI libraries that are not here).
-- **The vCard and map plugins** (vCard import and export, OpenStreetMap places).
-- **An example page** that puts the pieces together.
-- The CardDAV, Odoo and Microsoft 365 adapters: only designed so far (see `spec/ROSETTA.md`).
-
-## Open decisions
-
-- **The name of the wire capability** (the string that goes in `using`) is declared by each application; Rosetta's own name
-  (a vendor URN) is provisional and no domain has been decided.
-- **No remote yet**: the repository is local only; its address, public name and maintainer are still to be decided.
-- Those in section 6 of [`spec/ROSETTA.md`](spec/ROSETTA.md).
+What is not done yet and what is still undecided is listed in one place: [`spec/MODEL.md`](spec/MODEL.md), section 9.
 
 ## License
 
