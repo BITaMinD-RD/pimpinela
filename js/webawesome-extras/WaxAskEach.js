@@ -145,10 +145,12 @@ export class WaxAskEach extends LitElement {
   }
 
   /** @param {import('lit').PropertyValues} changed */
-  updated(changed) {
-    // The dialog follows `open`; it tells back, in its events, when it really is open or closed
+  async updated(changed) {
+    // The dialog follows `open`; it tells back, in its events, when it really is open or closed. Once it has drawn itself the first time: before that, `open` would show it without a `wa-show`
     const dialog = /** @type {any} */ (this.renderRoot.querySelector('wa-dialog'));
-    if (changed.has('open') && dialog && dialog.open !== this.open) dialog.open = this.open;
+    if (!changed.has('open') || !dialog) return;
+    await dialog.updateComplete;
+    if (dialog.open !== this.open) dialog.open = this.open;
   }
 
   /** @param {'yes' | 'no' | 'yesAll' | 'noAll' | 'cancel'} action */
