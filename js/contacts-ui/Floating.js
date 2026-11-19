@@ -4,7 +4,7 @@
 import { TextSearch } from '../text/TextSearch.js';
 import { BackClose } from '../history/BackClose.js';
 import { Elements } from './Elements.js';
-import { ComboBox } from '../controls-ui/ComboBox.js';
+import { ComboBox } from '../webawesome-extras/ComboBox.js';
 
 export class Floating {
     /**

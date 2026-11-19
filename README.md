@@ -23,8 +23,8 @@ The full model (data, contract, editors, deletion policy, who does what) is expl
 | [`spec/`](spec/) | the model and the contract ([`MODEL.md`](spec/MODEL.md)), the comparison with the standards ([`ROSETTA.md`](spec/ROSETTA.md)), the wire protocol ([`WIRE.md`](spec/WIRE.md)) and the cases ([`compliance/`](spec/compliance/): `cases.json` and how to read it). It is the source; it depends on no language | none |
 | [`python/`](python/) | the `rosetta` package: list and SQLite stores, the wire protocol, sign-in and the LDAP adapter. Standard library only | Python >= 3.10 |
 | [`js/contacts/`](js/contacts/) | the JavaScript core: stores, headless editors, the wire protocol, JSContact and the case reader. No dependencies | ES modules |
-| [`js/contacts-ui/`](js/contacts-ui/) | the screens of the core: master editor view, members, users, details, sources. Imports `../contacts/`, `../controls-ui/` and `../text/`; needs Web Awesome loaded by the page | ES modules |
-| `js/vendor/`, `js/controls-ui/`, `js/text/` | **generated copies** of modules of [webutils](../webutils) and [webawesome-extras](../webawesome-extras) (see below); not edited here | ES modules |
+| [`js/contacts-ui/`](js/contacts-ui/) | the screens of the core: master editor view, members, users, details, sources. Imports `../contacts/`, `../webawesome-extras/`, `../forms/`, `../history/` and `../text/`; needs Web Awesome loaded by the page | ES modules |
+| `js/vendor/`, `js/webawesome-extras/`, `js/forms/`, `js/history/`, `js/text/` | **generated copies** of modules of [webutils](../webutils) and [webawesome-extras](../webawesome-extras) (see below); not edited here | ES modules |
 
 ## Tests
 
@@ -56,7 +56,8 @@ Every file lives in exactly one repository. Rosetta itself carries generated cop
 
 | folder | comes from | why it is here |
 |---|---|---|
-| `js/controls-ui/`, `js/text/` | `webawesome-extras/js/controls-ui`, `webutils/js/text` | the screens in `js/contacts-ui/` import them as `../controls-ui/` and `../text/`, the same relative paths they have in every application, where all the libraries sit side by side under `lib/` |
+| `js/webawesome-extras/` | `webawesome-extras/js/webawesome-extras` | the components the screens use (`ComboBox`, `ListManager`, `AskEach`, `<wax-item-list>`...), imported as `../webawesome-extras/` |
+| `js/forms/`, `js/history/`, `js/text/` | `webutils/js/forms`, `webutils/js/history`, `webutils/js/text` | the behaviours (`Dirty`, `ButtonLabel`; `BackClose`) and the tolerant search the screens in `js/contacts-ui/` import as `../forms/`, `../history/` and `../text/`: the same relative paths they have in every application, where all the libraries sit side by side under `lib/` |
 | `js/vendor/` | `webutils/js/vendor` | the tool that makes and checks these copies |
 
 They are not edited by hand: change them in their repository, commit there, and run `node js/tools/vendor.mjs` (it looks for `../webutils` and `../webawesome-extras`; another

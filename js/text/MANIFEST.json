@@ -1,7 +1,7 @@
 {
   "source": "webutils",
   "path": "js/text",
-  "commit": "27b96a2057d38893dbcbd91feeeb3a4ed78dc864",
+  "commit": "8723669a4db7425f469ea3cd89b66e4c1e0e1271",
   "files": {
     "TextSearch.js": "c6515c8c55ff75e3f5ca9717245753ffc8d647b4697ddeeb7b9e3d26d5b9219b",
     "package.json": "296c46ecf468bb9d91ec4ba94143341a01eac5bef6e70a654cde78d3b68b88c5"

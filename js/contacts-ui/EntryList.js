@@ -1,4 +1,4 @@
-// Como se pinta una entrada de contactos en una lista (`<wax-item-list>`, de lib/controls-ui): con el dibujito de su rol, el nombre con que se lee
+// Como se pinta una entrada de contactos en una lista (`<wax-item-list>`, de lib/webawesome-extras): con el dibujito de su rol, el nombre con que se lee
 // (`OrganizationsEntry.shownNames`) y una nota en gris. La usan la lista de cada pantalla (`MasterEditorView`) y sus pertenencias (`MembersView`).
 // Trae los dibujitos tipicos y ninguna nota; una aplicacion pone los suyos (`EntryList.ICONS`, `EntryList.noteOf`).
 
@@ -20,7 +20,7 @@ export class EntryList {
      * @param {Record<string, any>} entry
      * @param {Map<string, string>} names Lo que da `OrganizationsEntry.shownNames`
      * @param {{key?: string, note?: string}} [extra] Otra clave que la suya (una pertenencia) y otra nota que la de `noteOf`
-     * @returns {import('../controls-ui/WaxItemList.js').ListItem}
+     * @returns {import('../webawesome-extras/WaxItemList.js').ListItem}
      */
     static itemOf(entry, names, { key = entry.id, note = EntryList.noteOf(entry) } = {}) {
         return { key, icon: EntryList.iconOf(entry), name: names.get(entry.id) ?? entry.id, note };

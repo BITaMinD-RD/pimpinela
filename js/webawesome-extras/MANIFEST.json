@@ -1,0 +1,16 @@
+{
+  "source": "webawesome-extras",
+  "path": "js/webawesome-extras",
+  "commit": "b314c9f4ec34cc1ec6fca891a9423a0a49bdd885",
+  "files": {
+    "AskEach.js": "554fbfca9b9a4db847066987c2cb979ffe3b40f02005dff621ed933c0c506b39",
+    "ComboBox.js": "06d538533d314d6b6cd02694bf4865b7f88e08570a9b763d32a8918f5c6f61c0",
+    "DocumentStyles.js": "bb1d9d660173c72c1ac361b8871644b1aa128b824c2f8bc799c6727d63cdecbe",
+    "FloatingCard.js": "44a2168a9daae7155fde0951147e42d1d20f1781d3f6ab77fe13a30b935f4527",
+    "ItemListState.js": "b25d58606419eccff53d0ff709858710c80e1f4fd5cc54421c7f1496e88649ff",
+    "ListManager.js": "f985a89a15b30f38947784d39f968935f09c173259c07dc06af56be3f5e338c5",
+    "README.md": "277db17258b46e8fa858bbdc59488d09b2c68c858ae886f61301d68a4df0a8de",
+    "WaxItemList.js": "96fb2d5d55bb9a3cfdcfd38ce7e8718780c66da5ecf8f717ee92f98dcfc501a5",
+    "package.json": "1236815d5ca57164aba89feefc5a3e7d4378ab2ae309388eddfa50d577e7cb79"
+  }
+}

@@ -2,7 +2,7 @@
 // el alta de uno nuevo y fundir un duplicado. Es la misma pantalla para las dos: cada una trae sus campos. Pinta y recoge los clics; quien valida
 // y escribe es el `MasterEditor` que le dan (`editor`), asi que no sabe de donde salen los datos.
 //
-// Se dibuja dentro de `element`, sin pedir nada a la pagina; necesita `TextSearch`, `Sources`, `Floating`, `SourcesField`, `DetailsBlock`, `Elements`, y `ComboBox`, `ListManager` (lib/controls-ui) y `Dirty` (lib/forms).
+// Se dibuja dentro de `element`, sin pedir nada a la pagina; necesita `TextSearch`, `Sources`, `Floating`, `SourcesField`, `DetailsBlock`, `Elements`, y `ComboBox`, `ListManager` (lib/webawesome-extras) y `Dirty` (lib/forms).
 
 import { TextSearch } from '../text/TextSearch.js';
 import { Sources } from '../contacts/Sources.js';
@@ -12,9 +12,9 @@ import { Duplicates } from '../contacts/Duplicates.js';
 import { StoreQuery } from '../contacts/StoreQuery.js';
 import { Dirty } from '../forms/Dirty.js';
 import { Elements } from './Elements.js';
-import { ListManager } from '../controls-ui/ListManager.js';
-import { ComboBox } from '../controls-ui/ComboBox.js';
-import { AskEach } from '../controls-ui/AskEach.js';
+import { ListManager } from '../webawesome-extras/ListManager.js';
+import { ComboBox } from '../webawesome-extras/ComboBox.js';
+import { AskEach } from '../webawesome-extras/AskEach.js';
 import { Floating } from './Floating.js';
 import { DetailsBlock } from './DetailsBlock.js';
 import { SourcesField } from './SourcesField.js';
