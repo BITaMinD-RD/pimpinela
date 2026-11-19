@@ -1,8 +1,7 @@
 // Una lista de valores con su tipo: los telefonos, los correos o las webs de una entrada. El primero es el principal. Se usa como un campo mas de `MasterEditorView`
-// (`type: 'values'`): `list` da lo escrito y avisa con `change`. Importa `Input` y `Button` (lib/controls-ui).
+// (`type: 'values'`): `list` da lo escrito y avisa con `change`. Importa `Elements`.
 
-import { Button } from '../controls-ui/Button.js';
-import { Input } from '../controls-ui/Input.js';
+import { Elements } from './Elements.js';
 
 export class ValueListField {
     /**
@@ -20,9 +19,9 @@ export class ValueListField {
         const changed = () => widget.dispatchEvent(new document.defaultView.Event('change', { bubbles: true }));
 
         const add = (/** @type {{value?: string, type?: string}} */ item = {}) => {
-            const value = Input.make(document, { value: item.value ?? '' });
-            const type = Input.make(document, { value: item.type ?? '', placeholder: typeLabel, className: 'estrecho' });
-            const remove = Button.make(document, { text: '×', title: 'Quitar', label: 'Quitar' });
+            const value = Elements.input(document, { value: item.value ?? '' });
+            const type = Elements.input(document, { value: item.type ?? '', placeholder: typeLabel, className: 'estrecho' });
+            const remove = Elements.button(document, { text: '×', title: 'Quitar', label: 'Quitar' });
             const row = document.createElement('div');
             row.className = 'campos-fila';
             row.append(type, value, remove);
@@ -32,7 +31,7 @@ export class ValueListField {
         };
         for (const item of values) add(item);
 
-        const more = Button.make(document, { text: 'Nuevo' });
+        const more = Elements.button(document, { text: 'Nuevo' });
         more.addEventListener('click', () => add());
         widget.append(rows, more);
         Object.defineProperty(widget, 'list', { get: () => [...rows.children].map((/** @type {any} */ row) => row.read()) });

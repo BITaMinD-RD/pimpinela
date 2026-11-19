@@ -2,7 +2,7 @@
 // añade detras. `MasterEditorView` los agrupa solos: basta con que un campo lleve `details`.
 
 import { OrganizationsEntry } from '../contacts/OrganizationsEntry.js';
-import { Button } from '../controls-ui/Button.js';
+import { Elements } from './Elements.js';
 
 export class DetailsBlock {
     /** Los campos: las claves con punto van dentro de otro objeto de los valores (`address`), como los entiende `PartyEditor`. Las señas se heredan:
@@ -105,7 +105,7 @@ export class DetailsBlock {
         const element = document.createElement('div');
         element.className = 'campos-senas';
 
-        const cancel = Button.make(document, { text: 'Cancelar' });
+        const cancel = Elements.button(document, { text: 'Cancelar' });
         cancel.addEventListener('click', onCancel);
         const buttons = document.createElement('div');
         buttons.className = 'campos-fila';
@@ -124,7 +124,7 @@ export class DetailsBlock {
             if (item.inherited !== undefined) { cell.classList.add('campos-heredado'); if (item.inherited) cell.append(` de ${item.inherited}`); }
             list.append(Object.assign(document.createElement('dt'), { textContent: item.label }), cell);
         }
-        const edit = Button.make(document, { text: 'Editar' });
+        const edit = Elements.button(document, { text: 'Editar' });
         const header = document.createElement('div');
         header.className = 'campos-seccion';
         header.append(Object.assign(document.createElement('h3'), { className: 'campos-senas-nombre', textContent: title }), edit);

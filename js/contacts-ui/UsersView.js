@@ -2,12 +2,11 @@
 // que acaba teniendo por la jerarquia. No es un editor nuevo, es lo que ya hay puesto junto: `MasterEditorView` (la lista y el formulario, con sus campos como
 // datos), `MembersView` (los grupos de una persona, como en su ficha) y `UsersEditor` (quien valida y escribe). Lo nuevo es el cambio de contraseña, que solo sale si
 // la aplicacion da quien las guarda (`passwords`): la contraseña vive en los campos de la ventana hasta que vuelve la llamada, y no pasa por los editores ni el repositorio.
-// Importa `MasterEditorView`, `MembersView`, `Floating`, `DetailsBlock`, `UsersEditor`, `UsersDirectory`, `PasswordChange` y `Input`, `Button` (lib/controls-ui).
+// Importa `MasterEditorView`, `MembersView`, `Floating`, `DetailsBlock`, `UsersEditor`, `UsersDirectory`, `PasswordChange` y `Elements`.
 
 import { MembershipEditor } from '../contacts/MembershipEditor.js';
 import { OrganizationsEntry } from '../contacts/OrganizationsEntry.js';
-import { Button } from '../controls-ui/Button.js';
-import { Input } from '../controls-ui/Input.js';
+import { Elements } from './Elements.js';
 import { DetailsBlock } from './DetailsBlock.js';
 import { Floating } from './Floating.js';
 import { MasterEditorView } from './MasterEditorView.js';
@@ -137,7 +136,7 @@ export class UsersView {
 
     /** @param {any} user @returns {HTMLElement} */
     #passwordButton(user) {
-        const button = Button.make(this.#document, { text: UsersView.LABELS.password });
+        const button = Elements.button(this.#document, { text: UsersView.LABELS.password });
         button.addEventListener('click', async () => {
             if (await this.#askPassword(user)) this.#passwordStatus.textContent = UsersView.LABELS.passwordChanged;
         });
@@ -152,7 +151,7 @@ export class UsersView {
      */
     async #askPassword(user) {
         const L = UsersView.LABELS;
-        const boxes = [L.passwordNew, L.passwordAgain].map(label => Input.make(this.#document, { type: 'password', label }));
+        const boxes = [L.passwordNew, L.passwordAgain].map(label => Elements.input(this.#document, { type: 'password', label }));
         for (const box of boxes) box.setAttribute('autocomplete', 'new-password');
         const clear = () => { for (const box of boxes) /** @type {any} */ (box).value = ''; };
         const status = this.#make('p', { className: 'calendario-nota' });
@@ -160,7 +159,7 @@ export class UsersView {
         await Floating.dialog({
             document: this.#document, title: `${L.passwordTitle} ${user.userName}`, doneLabel: null,
             body: finish => {
-                const go = Button.make(this.#document, { text: L.passwordDone, primary: true });
+                const go = Elements.button(this.#document, { text: L.passwordDone, primary: true });
                 const send = async () => {
                     const problem = await /** @type {PasswordChange} */ (this.#password).apply(user.id, /** @type {any} */ (boxes[0]).value, /** @type {any} */ (boxes[1]).value);
                     clear();

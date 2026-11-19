@@ -1,13 +1,12 @@
 // Quien esta en algo, o donde esta alguien: la lista de las pertenencias de una entrada, con su rol, y añadir, cambiar el rol y quitar sin salir de su ficha.
 // Sirve para las dos direcciones: en un equipo o una organizacion salen las personas (`own: 'memberOf'`), y en una persona, donde esta (`own: 'member'`).
 // Pinta y recoge los clics; quien valida y escribe es el `MembershipEditor` que le dan. Va dentro de un formulario que no es suyo, asi que no usa `<form>`.
-// Cada lista es un `<wax-item-list>` (lib/controls-ui, que la pagina importa) con las lineas que da `EntryList`, la de todas las pantallas: cada entrada con su dibujito y como se lee. Importa `Floating`, `Input`, `Button` (lib/controls-ui) y `EntryList`.
+// Cada lista es un `<wax-item-list>` (lib/controls-ui, que la pagina importa) con las lineas que da `EntryList`, la de todas las pantallas: cada entrada con su dibujito y como se lee. Importa `Floating`, `Elements` y `EntryList`.
 
 import { OrganizationsEntry } from '../contacts/OrganizationsEntry.js';
 import { Membership } from '../contacts/Membership.js';
 import { StoreQuery } from '../contacts/StoreQuery.js';
-import { Button } from '../controls-ui/Button.js';
-import { Input } from '../controls-ui/Input.js';
+import { Elements } from './Elements.js';
 import { Floating } from './Floating.js';
 import { EntryList } from './EntryList.js';
 /** @import { MembershipEditor } from '../contacts/MembershipEditor.js' */
@@ -158,7 +157,7 @@ export class MembersView {
     #actions(membership, order, index) {
         const o = this.#options;
         const role = o.roles === false ? [] : [this.#roleButton(membership)];
-        const remove = Button.make(this.#document, { text: '×', title: o.labels.remove, label: o.labels.remove });
+        const remove = Elements.button(this.#document, { text: '×', title: o.labels.remove, label: o.labels.remove });
         remove.classList.add('item-risky');
         remove.addEventListener('click', () => this.#write(() => o.editor.remove(membership.id)));
         /** @type {HTMLElement[]} */
@@ -166,7 +165,7 @@ export class MembersView {
         if (order && order.length > 1) {
             if (index === 0) principal.push(this.#make('span', { className: 'campos-principal', textContent: '★', title: o.labels.principal }));
             else {
-                const make = Button.make(this.#document, { text: '☆', title: o.labels.makePrincipal, label: o.labels.makePrincipal });
+                const make = Elements.button(this.#document, { text: '☆', title: o.labels.makePrincipal, label: o.labels.makePrincipal });
                 make.addEventListener('click', () => this.#write(() => /** @type {any} */ (o.editor).reorder([membership.id, ...order.filter(id => id !== membership.id)], o.own)));
                 principal.push(make);
             }
@@ -182,7 +181,7 @@ export class MembersView {
      */
     #adder(choices) {
         const o = this.#options;
-        const add = Button.make(this.#document, { text: o.labels.add });
+        const add = Elements.button(this.#document, { text: o.labels.add });
         add.addEventListener('click', async () => {
             const role = o.roles === false ? null : this.#roleInput('');
             const picked = await Floating.pickOrCreate({ document: this.#document, title: o.labels.add, choices, creators: o.creators, extra: role ? [role] : [] });
@@ -249,7 +248,7 @@ export class MembersView {
 
     /** @param {string} value @returns {any} Una caja para el rol: Intro la deja escrita, sin guardar el formulario de fuera */
     #roleInput(value) {
-        const input = Input.make(this.#document, { value, placeholder: this.#options.labels.role });
+        const input = Elements.input(this.#document, { value, placeholder: this.#options.labels.role });
         input.addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); input.blur(); } });
         return input;
     }

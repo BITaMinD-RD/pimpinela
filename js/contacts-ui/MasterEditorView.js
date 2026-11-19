@@ -2,7 +2,7 @@
 // el alta de uno nuevo y fundir un duplicado. Es la misma pantalla para las dos: cada una trae sus campos. Pinta y recoge los clics; quien valida
 // y escribe es el `MasterEditor` que le dan (`editor`), asi que no sabe de donde salen los datos.
 //
-// Se dibuja dentro de `element`, sin pedir nada a la pagina; necesita `TextSearch`, `Sources`, `Floating`, `SourcesField`, `DetailsBlock`, y `ComboBox`, `ListManager` y `Dirty` (lib/controls-ui).
+// Se dibuja dentro de `element`, sin pedir nada a la pagina; necesita `TextSearch`, `Sources`, `Floating`, `SourcesField`, `DetailsBlock`, `Elements`, y `ComboBox`, `ListManager` (lib/controls-ui) y `Dirty` (lib/forms).
 
 import { TextSearch } from '../text/TextSearch.js';
 import { Sources } from '../contacts/Sources.js';
@@ -10,10 +10,8 @@ import { OrganizationsEntry } from '../contacts/OrganizationsEntry.js';
 import { Membership } from '../contacts/Membership.js';
 import { Duplicates } from '../contacts/Duplicates.js';
 import { StoreQuery } from '../contacts/StoreQuery.js';
-import { Dirty } from '../controls-ui/Dirty.js';
-import { Button } from '../controls-ui/Button.js';
-import { Input } from '../controls-ui/Input.js';
-import { Toggle } from '../controls-ui/Toggle.js';
+import { Dirty } from '../forms/Dirty.js';
+import { Elements } from './Elements.js';
 import { ListManager } from '../controls-ui/ListManager.js';
 import { ComboBox } from '../controls-ui/ComboBox.js';
 import { AskEach } from '../controls-ui/AskEach.js';
@@ -294,8 +292,8 @@ export class MasterEditorView {
                     : f.type === 'color'
                     ? this.#colorPicker(f)
                     : f.type === 'boolean'
-                    ? Toggle.make(this.#document, { text: f.label })
-                    : Input.make(this.#document, {
+                    ? Elements.toggle(this.#document, f.label)
+                    : Elements.input(this.#document, {
                         type: f.type === 'textarea' ? 'textarea' : f.type === 'number' ? 'number' : 'text', label: f.label, rows: 2,
                         placeholder: f.placeholder?.(entry, this.#context) ?? '', ...(f.type === 'number' ? { inputmode: 'numeric' } : {})
                     });
@@ -318,7 +316,7 @@ export class MasterEditorView {
             if (f.row && previous?.row === f.row) previous.node.append(row);
             else group.push({ row: f.row, node: f.row ? this.#make('div', { className: 'campos-fila' }, [row]) : row });
         }
-        ui.save = Button.make(this.#document, { type: 'submit', text: 'Guardar' });
+        ui.save = Elements.button(this.#document, { type: 'submit', text: 'Guardar' });
         if (details.length) {
             const visible = o.fields.filter(f => f.details && (!f.when || f.when(entry, this.#context)));
             const shown = visible.filter(f => !['name', 'familyName'].includes(f.key) && f.type !== 'panel').map(f => {
@@ -389,7 +387,7 @@ export class MasterEditorView {
      * @returns {HTMLElement}
      */
     #mergeSection(entry) {
-        const button = Button.make(this.#document, { text: 'Fundir con otro...' });
+        const button = Elements.button(this.#document, { text: 'Fundir con otro...' });
         button.addEventListener('click', async () => {
             const rest = this.#entries.filter(e => e.id !== entry.id);
             const others = this.#options.mergeChoices?.(entry, rest) ?? this.#mergeChoices(entry, rest);
@@ -443,7 +441,7 @@ export class MasterEditorView {
      * @returns {HTMLElement}
      */
     #duplicatesSection() {
-        const button = Button.make(this.#document, { text: 'Buscar duplicados' });
+        const button = Elements.button(this.#document, { text: 'Buscar duplicados' });
         const note = this.#make('p', { className: 'calendario-nota', role: 'status' });
         button.addEventListener('click', async () => {
             note.textContent = '';
@@ -511,7 +509,7 @@ export class MasterEditorView {
      */
     #pinSection(entry) {
         const pinned = this.#editor.isPinned(entry);
-        const button = Button.make(this.#document, { text: pinned ? '📌 Fijada' : 'Fijar' });
+        const button = Elements.button(this.#document, { text: pinned ? '📌 Fijada' : 'Fijar' });
         button.title = pinned ? 'Fijada: lo que protege la chincheta no se va con otro borrado. Pulsa para quitarla' : 'Pulsa para fijarla y que otro borrado no se la lleve';
         button.setAttribute('aria-pressed', String(pinned));
         button.addEventListener('click', async () => {
@@ -536,7 +534,7 @@ export class MasterEditorView {
      * @returns {HTMLElement}
      */
     #removeSection(entry) {
-        const button = Button.make(this.#document, { text: this.#options.labels.remove });
+        const button = Elements.button(this.#document, { text: this.#options.labels.remove });
         button.addEventListener('click', async () => {
             const name = this.#titleOf(entry);
             const { labels, removeQuestion } = this.#options;
@@ -671,7 +669,7 @@ export class MasterEditorView {
      */
     #inheriting(key, input, row, under, own) {
         const what = under.from ? `lo de ${under.from}` : 'lo de por defecto';
-        const back = Button.make(this.#document, { text: '↺', title: `Volver a ${what}`, label: `Volver a ${what}` });
+        const back = Elements.button(this.#document, { text: '↺', title: `Volver a ${what}`, label: `Volver a ${what}` });
         const show = (/** @type {boolean} */ inherited) => {
             input.classList.toggle('campos-heredado', inherited);
             back.hidden = inherited;

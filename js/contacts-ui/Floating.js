@@ -1,10 +1,9 @@
 // Lo que comparten las ventanas flotantes de los editores (sedes, fuentes, fundir): la ventana con «Hecho» y «Cancelar», y un cuadro que filtra lo
-// que se ofrece segun se escribe. Importa `TextSearch` (la busqueda tolerante de la aplicacion) y `BackClose` (lib/controls-ui), y necesita Web Awesome cargado (lib/webawesome, el `wa-dialog`). Se dibuja con el `document` que le den.
+// que se ofrece segun se escribe. Importa `TextSearch` (la busqueda tolerante de la aplicacion) y `BackClose` (lib/history), y necesita Web Awesome cargado (lib/webawesome, el `wa-dialog`). Se dibuja con el `document` que le den.
 
 import { TextSearch } from '../text/TextSearch.js';
-import { BackClose } from '../controls-ui/BackClose.js';
-import { Button } from '../controls-ui/Button.js';
-import { Input } from '../controls-ui/Input.js';
+import { BackClose } from '../history/BackClose.js';
+import { Elements } from './Elements.js';
 import { ComboBox } from '../controls-ui/ComboBox.js';
 
 export class Floating {
@@ -69,7 +68,7 @@ export class Floating {
         const make = (/** @type {string} */ tag, /** @type {Record<string, any>} */ props, /** @type {(Node | string)[]} */ children) => Floating.#make(document, tag, props, children);
         const paint = () => {
             const button = (/** @type {string} */ text, /** @type {string} */ title, /** @type {() => void} */ action) => {
-                const b = Button.make(document, { text, title, label: title });
+                const b = Elements.button(document, { text, title, label: title });
                 b.addEventListener('click', action);
                 return b;
             };
@@ -153,7 +152,7 @@ export class Floating {
                 const buttons = document.createElement('div');
                 buttons.className = 'campos-fila';
                 buttons.append(...creators.map(({ label, create }) => {
-                    const button = Button.make(document, { text: label });
+                    const button = Elements.button(document, { text: label });
                     button.addEventListener('click', async () => {
                         const name = combo.box.value.trim();
                         if (!name) { status.textContent = 'Escribe primero el nombre.'; return; }
@@ -259,7 +258,7 @@ export class Floating {
      */
     static combo({ document, choices, onPick, preferred = () => [], placeholder = 'Buscar...', preferredLabel = '', emptyText = 'No quedan más.' }) {
         const make = (/** @type {string} */ tag, /** @type {Record<string, any>} */ props, /** @type {(Node | string)[]} */ children) => Floating.#make(document, tag, props, children);
-        const box = Input.make(document, { type: 'search', className: 'campos-combo-entrada', placeholder });
+        const box = Elements.input(document, { type: 'search', className: 'campos-combo-entrada', placeholder });
         box.setAttribute('autocomplete', 'off');
         box.setAttribute('role', 'combobox');
         box.setAttribute('aria-expanded', 'true');

@@ -2,8 +2,7 @@
 // flotante donde se quitan, se reordenan (la primera es la de donde sale su nombre) y se añaden. Importa `Floating` y `Sources`.
 
 import { Sources } from '../contacts/Sources.js';
-import { Button } from '../controls-ui/Button.js';
-import { Input } from '../controls-ui/Input.js';
+import { Elements } from './Elements.js';
 import { Floating } from './Floating.js';
 
 export class SourcesField {
@@ -37,7 +36,7 @@ export class SourcesField {
         };
         const list = sources.map(s => ({ ...s }));
         const summary = make('span', { className: 'campos-orden-resumen' });
-        const edit = Button.make(document, { text: 'Editar fuentes...' });
+        const edit = Elements.button(document, { text: 'Editar fuentes...' });
         const widget = Object.assign(make('div', { className: 'campos-orden-widget' }, [summary, edit]), { sources: list });
 
         const paintSummary = () => {
@@ -70,10 +69,10 @@ export class SourcesField {
         const providers = make('datalist', { id: `fuentes-conocidas-${id}` }, known.map(p => make('option', { value: p }, [])));
         const provider = make('input', { className: 'input', placeholder: 'proveedor' });
         provider.setAttribute('list', providers.id);
-        const ref = Input.make(document, { placeholder: 'id en el proveedor' });
-        const name = Input.make(document, { placeholder: 'nombre que le da' });
+        const ref = Elements.input(document, { placeholder: 'id en el proveedor' });
+        const name = Elements.input(document, { placeholder: 'nombre que le da' });
         const note = make('p', { className: 'calendario-nota' });
-        const add = Button.make(document, { text: 'Añadir' });
+        const add = Elements.button(document, { text: 'Añadir' });
         const paint = Floating.paintList({ document, ol, items: draft, labelOf: SourcesField.label, empty: 'Sin fuentes: lo apuntas tú' });
 
         const take = () => {
