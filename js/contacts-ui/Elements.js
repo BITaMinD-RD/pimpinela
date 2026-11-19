@@ -12,6 +12,18 @@ import { ButtonLabel } from '../forms/ButtonLabel.js';
  */
 export class Elements {
   /**
+   * Un `<wax-combobox>` (lib/webawesome-extras: la pagina importa `WaxCombobox.js`): un cuadro donde se elige de una lista con un buscador.
+   *
+   * @param {Document} document
+   * @param {{choices?: {value: string, label: string}[], value?: string, placeholder?: string, emptyLabel?: string, emptyText?: string, name?: string, required?: boolean}} [properties] Se ponen
+   *   en este orden: las opciones antes que el valor
+   * @returns {HTMLElement & {value: string, choices: {value: string, label: string}[]}}
+   */
+  static combobox(document, properties = {}) {
+    return /** @type {any} */ (Object.assign(document.createElement('wax-combobox'), properties));
+  }
+
+  /**
    * @param {Document} document
    * @param {object} [options]
    * @param {string} [options.text] Lo que dice

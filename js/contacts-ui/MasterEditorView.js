@@ -2,7 +2,7 @@
 // el alta de uno nuevo y fundir un duplicado. Es la misma pantalla para las dos: cada una trae sus campos. Pinta y recoge los clics; quien valida
 // y escribe es el `MasterEditor` que le dan (`editor`), asi que no sabe de donde salen los datos.
 //
-// Se dibuja dentro de `element`, sin pedir nada a la pagina; necesita `TextSearch`, `Sources`, `Floating`, `SourcesField`, `DetailsBlock`, `Elements`, y `ComboBox`, `ListManager` (lib/webawesome-extras) y `Dirty` (lib/forms).
+// Se dibuja dentro de `element`, sin pedir nada a la pagina; necesita `TextSearch`, `Sources`, `Floating`, `SourcesField`, `DetailsBlock`, `Elements`, y `<wax-combobox>`, `ListManager` (lib/webawesome-extras) y `Dirty` (lib/forms).
 
 import { TextSearch } from '../text/TextSearch.js';
 import { Sources } from '../contacts/Sources.js';
@@ -13,7 +13,6 @@ import { StoreQuery } from '../contacts/StoreQuery.js';
 import { Dirty } from '../forms/Dirty.js';
 import { Elements } from './Elements.js';
 import { ListManager } from '../webawesome-extras/ListManager.js';
-import { ComboBox } from '../webawesome-extras/ComboBox.js';
 import { AskEach } from '../webawesome-extras/AskEach.js';
 import { Floating } from './Floating.js';
 import { DetailsBlock } from './DetailsBlock.js';
@@ -153,10 +152,10 @@ export class MasterEditorView {
         this.#editor.repo.changes?.addEventListener('change', () => this.#listLater());
         // Los filtros de arriba: lo que sigues y la competicion (solo si la pantalla sabe relacionar cada entrada con sus equipos)
         const filterLabels = o.relations?.labels;
-        ui.view = new ComboBox({ document: this.#document, value: '', choices: filterLabels ? [
-            { value: '', label: filterLabels.all }, { value: 'following', label: filterLabels.following }, { value: 'related', label: filterLabels.related }] : [] });
-        ui.competition = new ComboBox({ document: this.#document, value: '', choices: filterLabels ? [{ value: '', label: filterLabels.allCompetitions }] : [], emptyText: o.labels.empty });
-        ui.filters = this.#make('div', { className: 'campos-filtros', hidden: !o.relations }, [ui.view.element, ui.competition.element]);
+        ui.view = Elements.combobox(this.#document, { choices: filterLabels ? [
+            { value: '', label: filterLabels.all }, { value: 'following', label: filterLabels.following }, { value: 'related', label: filterLabels.related }] : [], value: '' });
+        ui.competition = Elements.combobox(this.#document, { choices: filterLabels ? [{ value: '', label: filterLabels.allCompetitions }] : [], value: '', emptyText: o.labels.empty });
+        ui.filters = this.#make('div', { className: 'campos-filtros', hidden: !o.relations }, [ui.view, ui.competition]);
         ui.form = this.#make('form', { className: 'campos-form', hidden: true });
         this.#root.classList.add('campos');
         this.#list = new ListManager({
@@ -172,7 +171,7 @@ export class MasterEditorView {
         });
         this.#root.replaceChildren(this.#list.element, ...(o.duplicates === false || o.merge === false ? [] : [this.#duplicatesSection()]), ui.form);
         for (const [name, combo] of [['view', ui.view], ['competition', ui.competition]]) {
-            combo.element.addEventListener('change', () => { this.#filter[/** @type {'view' | 'competition'} */ (name)] = combo.value; this.#renderList(); });
+            combo.addEventListener('change', () => { this.#filter[/** @type {'view' | 'competition'} */ (name)] = combo.value; this.#renderList(); });
         }
         ui.form.addEventListener('submit', event => this.#save(event));
         await this.#renderList();
@@ -234,7 +233,7 @@ export class MasterEditorView {
             this.#filter.view = relations.following.size ? 'following' : '';
             ui.view.value = this.#filter.view;
         }
-        ui.competition.setChoices([{ value: '', label: this.#options.relations.labels.allCompetitions }, ...relations.competitions]);
+        ui.competition.choices = [{ value: '', label: this.#options.relations.labels.allCompetitions }, ...relations.competitions];
         if (!relations.competitions.some(c => c.value === this.#filter.competition)) this.#filter.competition = '';
         ui.competition.value = this.#filter.competition;
     }
@@ -285,7 +284,7 @@ export class MasterEditorView {
                 const under = MasterEditorView.underOf(f, entry, this.#above, this.#context);
                 const value = DetailsBlock.said(own) ? own : under?.value ?? own;
                 const input = f.type === 'select'
-                    ? new ComboBox({ document: this.#document, choices: choices[f.key], value: value ?? '', emptyLabel: f.empty === null ? undefined : f.empty ?? '(ninguno)', emptyText: o.labels.empty }).element
+                    ? Elements.combobox(this.#document, { choices: choices[f.key], value: value ?? '', emptyLabel: f.empty === null ? undefined : f.empty ?? '(ninguno)', emptyText: o.labels.empty })
                     : f.type === 'multi'
                     ? this.#make('select', { className: 'input', multiple: true },
                         choices[f.key].map(/** @param {{value: string, label: string}} c */ c => this.#make('option', { value: c.value, textContent: c.label })))

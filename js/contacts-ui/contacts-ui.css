@@ -29,6 +29,7 @@
     margin-bottom: var(--wa-space-m);
 }
 label > .input { margin: 4px 0 0; }
+label > wax-combobox { margin: 4px 0 0; }
 /* The controls of a line of a list of members: the role, the main mark and the cross, together at the end of the line */
 .members-row {
     display: flex;
@@ -50,8 +51,8 @@ label > .input { margin: 4px 0 0; }
     align-items: end;
     margin-bottom: var(--control-gap, 12px);
 }
-.campos-fila > label, .campos-fila > .input, .campos-fila > .combo, .campos-fila > wa-input, .campos-fila > wa-time-input, .campos-fila > wa-textarea, .campos-fila > wa-button { margin-bottom: 0; }
-.campos-fila > .combo { flex: 1 1 140px; }
+.campos-fila > label, .campos-fila > .input, .campos-fila > wax-combobox, .campos-fila > wa-input, .campos-fila > wa-time-input, .campos-fila > wa-textarea, .campos-fila > wa-button { margin-bottom: 0; }
+.campos-fila > wax-combobox { flex: 1 1 140px; }
 .campos-fila > label, .campos-fila > wa-input, .campos-fila > wa-textarea { flex: 1 1 120px; }
 .campos-mapa {
     height: 320px;
@@ -106,7 +107,7 @@ label > .input { margin: 4px 0 0; }
     gap: var(--control-gap, 12px);
     margin-bottom: var(--control-gap, 12px);
 }
-.campos-filtros .combo { flex: 1 1 140px; margin-bottom: 0; }
+.campos-filtros wax-combobox { flex: 1 1 140px; margin-bottom: 0; }
 .campos-filtros[hidden] { display: none; }
 
 /* La lista ordenada de sedes: la primera es la principal */

@@ -1,10 +1,9 @@
 // Lo que comparten las ventanas flotantes de los editores (sedes, fuentes, fundir): la ventana con «Hecho» y «Cancelar», y un cuadro que filtra lo
-// que se ofrece segun se escribe. Importa `TextSearch` (la busqueda tolerante de la aplicacion) y `BackClose` (lib/history), y necesita Web Awesome cargado (lib/webawesome, el `wa-dialog`). Se dibuja con el `document` que le den.
+// que se ofrece segun se escribe. Importa `TextSearch` (la busqueda tolerante de la aplicacion) y `BackClose` (lib/history), y necesita Web Awesome cargado (lib/webawesome, el `wa-dialog`) y `WaxCombobox.js` (lib/webawesome-extras). Se dibuja con el `document` que le den.
 
 import { TextSearch } from '../text/TextSearch.js';
 import { BackClose } from '../history/BackClose.js';
 import { Elements } from './Elements.js';
-import { ComboBox } from '../webawesome-extras/ComboBox.js';
 
 export class Floating {
     /**
@@ -181,7 +180,7 @@ export class Floating {
      * @returns {Promise<Record<string, string> | null>} Lo elegido, por `key`; `null`, cancelado
      */
     static async ask({ document, title, fields }) {
-        const boxes = fields.map(field => ({ ...field, box: new ComboBox({ document, choices: field.choices, value: '', emptyLabel: '(ninguno)', emptyText: 'Ningún resultado.' }).element }));
+        const boxes = fields.map(field => ({ ...field, box: Elements.combobox(document, { choices: field.choices, value: '', emptyLabel: '(ninguno)', emptyText: 'Ningún resultado.' }) }));
         const accepted = await Floating.dialog({
             document, title,
             body: () => boxes.map(({ label, box }) => {
