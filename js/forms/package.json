@@ -1,0 +1,11 @@
+{
+  "name": "forms",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Behaviours of forms: knowing whether one has changed (Dirty), whether a key is typed in a text box (Typing) and the name of an icon-only wa-button (ButtonLabel)",
+  "license": "GPL-3.0-or-later",
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  }
+}

@@ -24,6 +24,8 @@ export const COPIES = [
   { repo: 'webutils', path: 'js/vendor', out: 'vendor' },
   { repo: 'webawesome-extras', path: 'js/controls-ui', out: 'controls-ui' },
   { repo: 'webutils', path: 'js/text', out: 'text' },
+  { repo: 'webutils', path: 'js/forms', out: 'forms' },
+  { repo: 'webutils', path: 'js/history', out: 'history' },
 ];
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) run(COPIES, ROOT, process.argv.slice(2), join(ROOT, '..', '..'));
