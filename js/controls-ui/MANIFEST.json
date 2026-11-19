@@ -1,7 +1,7 @@
 {
   "source": "webawesome-extras",
   "path": "js/controls-ui",
-  "commit": "3773eaeee14543fb20498edcafb2900fd41acc54",
+  "commit": "71943c5b15d8402da0780191b83d6783389d1875",
   "files": {
     "AskEach.js": "54bae9ceafab4c168f06c9f1553735370638a8850abc2293aba17352ea9c6a81",
     "BackClose.js": "83d77789c0d86fbdfda891c1e09d4cf9f8bbe3114adf9cdfc9ea7d241c621e9c",
@@ -15,8 +15,8 @@
     "README.md": "4c42502880f1758761174734ce462b031e1f60a2604d85bcdd178056ee13d8c1",
     "Snackbar.js": "cd81d37478795d2e73e7f6f5db664865930c338c475d9919fd7ea62402911ec6",
     "Toggle.js": "74b858cbaf5b3de3d1de4f51a2bc8bde2b5ee71918b60381dce745e643761b03",
-    "WaxItemList.js": "ec94a4ee8fe2dbe42bd2316d3a8db5cd7d2beaf0ed4bce08e1471817bd0702d2",
-    "controls.css": "8ba0b8f20a8f6c5207a21192e7001d592cae8c981b4b94f89f779b22be90f27a",
+    "WaxItemList.js": "b4576734cefa8cb1c807de6c2c700d97eb88985b62847a3a1994dd87456e86dd",
+    "controls.css": "c121f70977ff42f116ff5d3ed2366cb2e8f29f881cd6cc41e5667d33416d87b9",
     "package.json": "9475b6449affc200a785073214452daa56f4f3e70ea96d5456159c07de4337cf"
   }
 }
