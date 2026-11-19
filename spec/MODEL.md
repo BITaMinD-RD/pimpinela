@@ -434,10 +434,10 @@ All writes go through `StoreWrite.change`, so a concurrent writer causes a retry
 ### The screens, and what is generated
 
 The screens of these editors are in `js/contacts-ui/` (the master editor view, the members, the users, the details block, the sources
-field). They draw and collect clicks; who validates and writes is the editor they are given. They import three sibling folders with
-relative paths, `../contacts/`, `../webawesome-extras/`, `../forms/`, `../history/` and `../text/`, and the page must load Web Awesome. The first is this repository's own.
+field). They draw and collect clicks; who validates and writes is the editor they are given. They import sibling folders with
+relative paths, `../contacts/`, `../forms/`, `../history/` and `../text/`, and the page must load Web Awesome and the `wax-*` elements of `webawesome-extras`. The first is this repository's own.
 The others, and `js/vendor/` (the tool that makes the copies), are **generated copies** of the modules of the same name in the sibling repositories
-`webawesome-extras` (`webawesome-extras`) and `webutils` (`text`, `forms`, `history`, `vendor`): `js/webawesome-extras/`, `js/forms/`, `js/history/` and `js/text/` are there so the relative imports work the same in Rosetta and in every application,
+`webutils` (`text`, `forms`, `history`, `vendor`): `js/forms/`, `js/history/` and `js/text/` are there so the relative imports work the same in Rosetta and in every application,
 where all the libraries sit side by side under `lib/`. Each has a `MANIFEST.json` (repository, commit, hash of each file) and
 `js/tools/test/Manifest.test.js` fails if one is edited by hand; they are changed in their repository and regenerated with `js/tools/vendor.mjs`.
 Likewise an application carries generated copies of `js/contacts/` and `js/contacts-ui/`.

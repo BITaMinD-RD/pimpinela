@@ -23,8 +23,8 @@ The full model (data, contract, editors, deletion policy, who does what) is expl
 | [`spec/`](spec/) | the model and the contract ([`MODEL.md`](spec/MODEL.md)), the comparison with the standards ([`ROSETTA.md`](spec/ROSETTA.md)), the wire protocol ([`WIRE.md`](spec/WIRE.md)) and the cases ([`compliance/`](spec/compliance/): `cases.json` and how to read it). It is the source; it depends on no language | none |
 | [`python/`](python/) | the `rosetta` package: list and SQLite stores, the wire protocol, sign-in and the LDAP adapter. Standard library only | Python >= 3.10 |
 | [`js/contacts/`](js/contacts/) | the JavaScript core: stores, headless editors, the wire protocol, JSContact and the case reader. No dependencies | ES modules |
-| [`js/contacts-ui/`](js/contacts-ui/) | the screens of the core: master editor view, members, users, details, sources. Imports `../contacts/`, `../webawesome-extras/`, `../forms/`, `../history/` and `../text/`; needs Web Awesome loaded by the page | ES modules |
-| `js/vendor/`, `js/webawesome-extras/`, `js/forms/`, `js/history/`, `js/text/` | **generated copies** of modules of [webutils](../webutils) and [webawesome-extras](../webawesome-extras) (see below); not edited here | ES modules |
+| [`js/contacts-ui/`](js/contacts-ui/) | the screens of the core: master editor view, members, users, details, sources. Imports `../contacts/`, `../forms/`, `../history/` and `../text/`; needs Web Awesome and [webawesome-extras](../webawesome-extras) (the `wax-*` elements) loaded by the page | ES modules |
+| `js/vendor/`, `js/forms/`, `js/history/`, `js/text/` | **generated copies** of modules of [webutils](../webutils) (see below); not edited here | ES modules |
 
 ## Tests
 
@@ -51,16 +51,15 @@ Change it here, commit it here, and regenerate the copy.
 
 ### What is generated here, and from where
 
-Every file lives in exactly one repository. Rosetta itself carries generated copies of three modules of the sibling repositories `webutils`
-(general browser libraries) and `webawesome-extras` (our extensions of Web Awesome), with a `MANIFEST.json` each (repository, commit, hash of every file):
+Every file lives in exactly one repository. Rosetta itself carries generated copies of modules of the sibling repository `webutils`
+(general browser libraries), with a `MANIFEST.json` each (repository, commit, hash of every file):
 
 | folder | comes from | why it is here |
 |---|---|---|
-| `js/webawesome-extras/` | `webawesome-extras/js/webawesome-extras` | the components the screens use (`<wax-combobox>`, `<wax-list-manager>`, `<wax-ask-each>`, `<wax-item-list>`...), imported as `../webawesome-extras/` |
 | `js/forms/`, `js/history/`, `js/text/` | `webutils/js/forms`, `webutils/js/history`, `webutils/js/text` | the behaviours (`Dirty`, `ButtonLabel`; `BackClose`) and the tolerant search the screens in `js/contacts-ui/` import as `../forms/`, `../history/` and `../text/`: the same relative paths they have in every application, where all the libraries sit side by side under `lib/` |
 | `js/vendor/` | `webutils/js/vendor` | the tool that makes and checks these copies |
 
-They are not edited by hand: change them in their repository, commit there, and run `node js/tools/vendor.mjs` (it looks for `../webutils` and `../webawesome-extras`; another
+They are not edited by hand: change them in their repository, commit there, and run `node js/tools/vendor.mjs` (it looks for `../webutils`; another
 path with `webutils=/path` or `VENDOR_WEBUTILS`). It refuses to copy from a repository with uncommitted changes. `js/tools/test/Manifest.test.js` fails if a
 copy differs from its manifest.
 

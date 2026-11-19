@@ -12,7 +12,7 @@ import { ButtonLabel } from '../forms/ButtonLabel.js';
  */
 export class Elements {
   /**
-   * Un `<wax-combobox>` (lib/webawesome-extras: la pagina importa `WaxCombobox.js`): un cuadro donde se elige de una lista con un buscador.
+   * Un `<wax-combobox>` (lib/webawesome-extras: la pagina carga los elementos): un cuadro donde se elige de una lista con un buscador.
    *
    * @param {Document} document
    * @param {{choices?: {value: string, label: string}[], value?: string, placeholder?: string, emptyLabel?: string, emptyText?: string, name?: string, required?: boolean}} [properties] Se ponen

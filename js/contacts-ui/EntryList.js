@@ -20,7 +20,7 @@ export class EntryList {
      * @param {Record<string, any>} entry
      * @param {Map<string, string>} names Lo que da `OrganizationsEntry.shownNames`
      * @param {{key?: string, note?: string}} [extra] Otra clave que la suya (una pertenencia) y otra nota que la de `noteOf`
-     * @returns {import('../webawesome-extras/WaxItemList.js').ListItem}
+     * @returns {{key: string, name: string, icon?: string, note?: string, faded?: boolean}} A line of a `<wax-item-list>`
      */
     static itemOf(entry, names, { key = entry.id, note = EntryList.noteOf(entry) } = {}) {
         return { key, icon: EntryList.iconOf(entry), name: names.get(entry.id) ?? entry.id, note };

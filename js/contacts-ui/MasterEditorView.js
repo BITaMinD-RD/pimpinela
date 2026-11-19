@@ -61,7 +61,7 @@ export class MasterEditorView {
     /** Si ya se puso el valor de serie del selector «Ver» (la primera vez, segun haya o no equipos seguidos) */
     #filterStarted = false;
 
-    /** El `<wax-list-manager>` (lib/webawesome-extras: la pagina importa `WaxListManager.js`)
+    /** El `<wax-list-manager>` (lib/webawesome-extras: la pagina carga los elementos)
      * @type {HTMLElement & {items: any[], query: string, select: (key: string | null) => void}} */
     #list;
 
@@ -611,7 +611,7 @@ export class MasterEditorView {
     #asker = null;
 
     /**
-     * Pregunta por cada cosa, una a una, en el `<wax-ask-each>` (lib/webawesome-extras: la pagina importa `WaxAskEach.js`).
+     * Pregunta por cada cosa, una a una, en el `<wax-ask-each>` (lib/webawesome-extras: la pagina carga los elementos).
      *
      * @param {object} options
      * @param {any[]} options.items

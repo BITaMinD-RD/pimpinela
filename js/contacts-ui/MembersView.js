@@ -128,7 +128,7 @@ export class MembersView {
             const rows = order === 'name' ? [...kept].sort((x, y) => nameOf(x).localeCompare(nameOf(y), 'es')) : kept;
             const reorder = /** @type {any} */ (o.editor).reorder?.bind(o.editor);
             // Se lee, no se elige: la lista no se queda con ninguna marcada. Quitar tambien se hace deslizando la linea
-            const list = /** @type {import('../webawesome-extras/WaxItemList.js').WaxItemList} */ (this.#document.createElement('wax-item-list'));
+            const list = /** @type {HTMLElement & {swipeLabel: string, movable: boolean, items: any[], select: (key: string | null) => void}} */ (this.#document.createElement('wax-item-list'));
             list.className = 'campos-miembros';
             list.swipeLabel = o.labels.remove;
             list.addEventListener('wax-select', () => list.select(null));
