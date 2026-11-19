@@ -2,7 +2,7 @@
 // el alta de uno nuevo y fundir un duplicado. Es la misma pantalla para las dos: cada una trae sus campos. Pinta y recoge los clics; quien valida
 // y escribe es el `MasterEditor` que le dan (`editor`), asi que no sabe de donde salen los datos.
 //
-// Se dibuja dentro de `element`, sin pedir nada a la pagina; necesita `TextSearch`, `Sources`, `Floating`, `SourcesField`, `DetailsBlock`, `Elements`, y `<wax-combobox>`, `<wax-ask-each>`, `ListManager` (lib/webawesome-extras) y `Dirty` (lib/forms).
+// Se dibuja dentro de `element`, sin pedir nada a la pagina; necesita `TextSearch`, `Sources`, `Floating`, `SourcesField`, `DetailsBlock`, `Elements`, y `<wax-combobox>`, `<wax-ask-each>`, `<wax-list-manager>` (lib/webawesome-extras) y `Dirty` (lib/forms).
 
 import { TextSearch } from '../text/TextSearch.js';
 import { Sources } from '../contacts/Sources.js';
@@ -12,7 +12,6 @@ import { Duplicates } from '../contacts/Duplicates.js';
 import { StoreQuery } from '../contacts/StoreQuery.js';
 import { Dirty } from '../forms/Dirty.js';
 import { Elements } from './Elements.js';
-import { ListManager } from '../webawesome-extras/ListManager.js';
 import { BackClose } from '../history/BackClose.js';
 import { Floating } from './Floating.js';
 import { DetailsBlock } from './DetailsBlock.js';
@@ -62,7 +61,8 @@ export class MasterEditorView {
     /** Si ya se puso el valor de serie del selector «Ver» (la primera vez, segun haya o no equipos seguidos) */
     #filterStarted = false;
 
-    /** @type {ListManager} */
+    /** El `<wax-list-manager>` (lib/webawesome-extras: la pagina importa `WaxListManager.js`)
+     * @type {HTMLElement & {items: any[], query: string, select: (key: string | null) => void}} */
     #list;
 
     /** Si el formulario abierto ha cambiado
@@ -158,18 +158,17 @@ export class MasterEditorView {
         ui.filters = this.#make('div', { className: 'campos-filtros', hidden: !o.relations }, [ui.view, ui.competition]);
         ui.form = this.#make('form', { className: 'campos-form', hidden: true });
         this.#root.classList.add('campos');
-        this.#list = new ListManager({
-            document: this.#document, searchPlaceholder: o.labels.search, newLabel: o.labels.new, emptyText: o.labels.empty, filters: [ui.filters],
-            onSelect: key => this.#open(this.#entries.find(e => e.id === key) ?? null),
-            onNew: async () => {
-                const asked = o.askOnNew ? await Floating.ask({ document: this.#document, title: o.labels.new, fields: await o.askOnNew() }) : {};
-                if (asked === null) return;
-                await this.#open(null);
-                Object.assign(ui.extra, asked);
-            },
-            onQuery: () => this.#renderList()
+        ui.filters.slot = 'filters';
+        this.#list = /** @type {any} */ (this.#make('wax-list-manager', { searchPlaceholder: o.labels.search, newLabel: o.labels.new, empty: o.labels.empty }, [ui.filters]));
+        this.#list.addEventListener('wax-select', event => this.#open(this.#entries.find(e => e.id === /** @type {CustomEvent} */ (event).detail.key) ?? null));
+        this.#list.addEventListener('wax-new', async () => {
+            const asked = o.askOnNew ? await Floating.ask({ document: this.#document, title: o.labels.new, fields: await o.askOnNew() }) : {};
+            if (asked === null) return;
+            await this.#open(null);
+            Object.assign(ui.extra, asked);
         });
-        this.#root.replaceChildren(this.#list.element, ...(o.duplicates === false || o.merge === false ? [] : [this.#duplicatesSection()]), ui.form);
+        this.#list.addEventListener('wax-query', () => this.#renderList());
+        this.#root.replaceChildren(this.#list, ...(o.duplicates === false || o.merge === false ? [] : [this.#duplicatesSection()]), ui.form);
         for (const [name, combo] of [['view', ui.view], ['competition', ui.competition]]) {
             combo.addEventListener('change', () => { this.#filter[/** @type {'view' | 'competition'} */ (name)] = combo.value; this.#renderList(); });
         }
@@ -216,7 +215,7 @@ export class MasterEditorView {
         const filtered = relations ? this.#entries.filter(e => e.id === this.#current?.id || e.id === also || MasterEditorView.matches(this.#options.relations.idsOf(e, this.#context), this.#filter, relations)) : this.#entries;
         const visible = TextSearch.filter(filtered, this.#list.query, e => this.#options.searchOf?.(e) ?? this.#titleOf(e));
         const o = this.#options;
-        this.#list.setItems(visible.map(e => ({ ...EntryList.itemOf(e, this.#names, this.#options.noteOf ? { note: this.#options.noteOf(e, this.#context) } : {}),
+        this.#list.items = (visible.map(e => ({ ...EntryList.itemOf(e, this.#names, this.#options.noteOf ? { note: this.#options.noteOf(e, this.#context) } : {}),
             name: `${this.#titleOf(e)}${OrganizationsEntry.isPinned(e) ? ' 📌' : ''}`, ...(o.fadedOf?.(e, this.#context) && { faded: true }) })));
         this.#list.select(this.#current?.id ?? null);
     }
