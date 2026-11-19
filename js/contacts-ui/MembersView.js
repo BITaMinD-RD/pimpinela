@@ -170,7 +170,7 @@ export class MembersView {
                 principal.push(make);
             }
         }
-        return this.#make('span', { className: 'row' }, [...role, ...principal, remove]);
+        return this.#make('span', { className: 'members-row' }, [...role, ...principal, remove]);
     }
 
     /**

@@ -11,6 +11,32 @@
     margin-bottom: var(--control-gap, 12px);
     font-size: var(--fs-s, 12px);
 }
+/* A box of the browser that the editor uses (the provider of a source, a select with several choices): it looks like a wa-input, made of Web Awesome's tokens */
+.input {
+    font-family: inherit;
+    transition: all 0.2s ease;
+    align-items: center;
+    height: var(--wa-form-control-height);   /* la misma altura que un boton y un combo */
+    width: 100%;
+    padding: 0 12px;
+    background: var(--wa-color-surface-default);
+    border: 1px solid var(--wa-color-surface-border);
+    border-radius: var(--wa-border-radius-m);
+    color: var(--wa-color-text-normal);
+    font-size: var(--wa-font-size-s);
+    box-sizing: border-box;
+    outline: none;
+    margin-bottom: var(--wa-space-m);
+}
+label > .input { margin: 4px 0 0; }
+/* The controls of a line of a list of members: the role, the main mark and the cross, together at the end of the line */
+.members-row {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 4px;
+}
+.members-row > wa-input, .members-row > wa-button { margin: 0; }
 .campos-fila {
     display: flex;
     flex-wrap: wrap;
@@ -136,7 +162,7 @@ input[type="color"].input { padding: 2px; height: 32px; width: 64px; }
 /* Una lista de equipos (los de un grupo, los de una liguilla): el nombre a la izquierda y el aspa de quitar a la derecha */
 .campos-miembros { margin: 0 0 var(--control-gap, 12px); font-size: var(--fs-s, 12px); }
 .campos-miembros wa-button { font-size: var(--fs-s, 12px); }
-.campos-miembros .row { margin: 0 0 0 auto; gap: 4px; flex-wrap: nowrap; }
+.campos-miembros .members-row { margin: 0 0 0 auto; }
 
 /* Las pestañas de Editar y, a la derecha, deshacer y rehacer de la pantalla que se ve */
 /* Las pestañas de Editar (un wa-tab-group dentro del de arriba): deshacer y rehacer, a la derecha de las pestañas */
