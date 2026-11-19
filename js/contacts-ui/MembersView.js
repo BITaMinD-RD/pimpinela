@@ -1,9 +1,8 @@
 // Quien esta en algo, o donde esta alguien: la lista de las pertenencias de una entrada, con su rol, y añadir, cambiar el rol y quitar sin salir de su ficha.
 // Sirve para las dos direcciones: en un equipo o una organizacion salen las personas (`own: 'memberOf'`), y en una persona, donde esta (`own: 'member'`).
 // Pinta y recoge los clics; quien valida y escribe es el `MembershipEditor` que le dan. Va dentro de un formulario que no es suyo, asi que no usa `<form>`.
-// Cada lista es una `EntryList`, la de todas las pantallas: cada entrada con su dibujito y como se lee. Importa `Floating`, `Input`, `Button` (lib/controls-ui) y `EntryList`.
+// Cada lista es un `<wax-item-list>` (lib/controls-ui, que la pagina importa) con las lineas que da `EntryList`, la de todas las pantallas: cada entrada con su dibujito y como se lee. Importa `Floating`, `Input`, `Button` (lib/controls-ui) y `EntryList`.
 
-import { ItemList } from '../controls-ui/ItemList.js';
 import { OrganizationsEntry } from '../contacts/OrganizationsEntry.js';
 import { Membership } from '../contacts/Membership.js';
 import { StoreQuery } from '../contacts/StoreQuery.js';
@@ -128,18 +127,25 @@ export class MembersView {
             const order = choices.find(c => c.group === group)?.order ?? 'name';
             const nameOf = (/** @type {Record<string, any>} */ m) => names.get(m[this.#other]) ?? m[this.#other];
             const rows = order === 'name' ? [...kept].sort((x, y) => nameOf(x).localeCompare(nameOf(y), 'es')) : kept;
-            const ul = this.#make('ul', { className: 'campos-miembros' });
             const reorder = /** @type {any} */ (o.editor).reorder?.bind(o.editor);
             // Se lee, no se elige: la lista no se queda con ninguna marcada. Quitar tambien se hace deslizando la linea
-            const list = new EntryList({
-                element: ul, onSelect: () => list.select(null),
-                ...(order === 'manual' && reorder && { onMove: (/** @type {string[]} */ keys) => this.#write(() => reorder(keys, o.own)) }),
-                swipe: { label: o.labels.remove, action: key => this.#write(() => o.editor.remove(key)) }
-            });
-            list.setItems(rows.map(m => EntryList.itemOf(byId.get(m[this.#other]) ?? { id: m[this.#other] }, names, { key: m.id })));
+            const list = /** @type {import('../controls-ui/WaxItemList.js').WaxItemList} */ (this.#document.createElement('wax-item-list'));
+            list.className = 'campos-miembros';
+            list.swipeLabel = o.labels.remove;
+            list.addEventListener('wax-select', () => list.select(null));
+            list.addEventListener('wax-swipe', event => this.#write(() => o.editor.remove(/** @type {CustomEvent<{key: string}>} */ (event).detail.key)));
+            if (order === 'manual' && reorder) {
+                list.movable = true;
+                list.addEventListener('wax-move', event => this.#write(() => reorder(/** @type {CustomEvent<{keys: string[]}>} */ (event).detail.keys, o.own)));
+            }
+            list.items = rows.map(m => EntryList.itemOf(byId.get(m[this.#other]) ?? { id: m[this.#other] }, names, { key: m.id }));
             // Lo de cada linea (su rol, si es la principal, quitarla) son botones suyos, a la derecha
-            rows.forEach((m, i) => ul.querySelector(`li[data-key="${ItemList.escape(m.id)}"]`)?.append(this.#actions(m, order === 'first' && reorder ? rows.map(r => r.id) : null, i)));
-            return [...(group ? [this.#make('h5', { className: 'campos-rol-titulo', textContent: `${group} (${rows.length})` })] : []), ul];
+            rows.forEach((m, i) => {
+                const actions = this.#actions(m, order === 'first' && reorder ? rows.map(r => r.id) : null, i);
+                actions.slot = m.id;
+                list.append(actions);
+            });
+            return [...(group ? [this.#make('h5', { className: 'campos-rol-titulo', textContent: `${group} (${rows.length})` })] : []), list];
         });
     }
 

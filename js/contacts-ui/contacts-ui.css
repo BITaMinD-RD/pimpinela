@@ -41,9 +41,7 @@
 
 /* Lo que hay alrededor del campo: la lista (sus dibujitos en el mapa son de lib/osm-ui/MapPicker.css) */
 .campos-sitios {
-    list-style: none;
     margin: 0 0 12px;
-    padding: 0;
     max-height: 220px;
     overflow-y: auto;
     font-size: var(--fs-s, 12px);
@@ -169,6 +167,7 @@ input[type="color"].input { padding: 2px; height: 32px; width: 64px; }
 .campos-rol button.vacio { font-style: italic; opacity: .7; }
 .campos-rol wa-input { width: 12em; }
 .campos-miembros li { padding: 4px 0; }
+wax-item-list.campos-miembros::part(line) { padding: 4px 0; }
 .campos-casillas { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 4px; }
 .campos-valores .campos-fila { margin-bottom: 4px; flex-wrap: nowrap; align-items: center; }
 .campos-valores .campos-fila > .estrecho { flex: 0 1 9em; min-width: 0; }
