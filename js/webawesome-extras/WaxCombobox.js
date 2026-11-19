@@ -63,7 +63,7 @@ export class WaxCombobox extends LitElement {
     searchPlaceholder: { type: String, attribute: 'search-placeholder' },
     emptyLabel: { type: String, attribute: 'empty-label' },
     emptyText: { type: String, attribute: 'empty-text' },
-    name: { type: String, reflect: true },
+    name: { type: String, noAccessor: true },
     required: { type: Boolean, reflect: true },
     disabled: { type: Boolean, reflect: true },
     queryDelay: { type: Number, attribute: 'query-delay' },
@@ -97,12 +97,21 @@ export class WaxCombobox extends LitElement {
     /** @type {string | undefined} */
     this.emptyLabel = undefined;
     this.emptyText = '';
-    this.name = '';
     this.required = false;
     this.disabled = false;
     this.queryDelay = 300;
     /** @internal @type {string} What is typed in the search box */
     this._query = '';
+  }
+
+  /** @returns {string} */
+  get name() {
+    return this.getAttribute('name') ?? '';
+  }
+
+  /** @param {string} name The attribute at once, not when the element is next drawn: a form looks for its fields by `[name]` as soon as they are made */
+  set name(name) {
+    if (this.getAttribute('name') !== name) this.setAttribute('name', name);
   }
 
   /** @returns {{value: string, label: string}[]} */

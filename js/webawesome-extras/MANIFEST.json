@@ -1,7 +1,7 @@
 {
   "source": "webawesome-extras",
   "path": "js/webawesome-extras",
-  "commit": "a2d9cfaa1f3f614c02df37037ef8521407d7c665",
+  "commit": "351e4476b6f43175c9833149fe0b80fa6ecd848f",
   "files": {
     "AskEach.js": "554fbfca9b9a4db847066987c2cb979ffe3b40f02005dff621ed933c0c506b39",
     "ComboboxState.js": "8dd9c0093969c9397499a1533fa9ace11907a3779054b01b67473d550f3bdcae",
@@ -10,7 +10,7 @@
     "ItemListState.js": "b25d58606419eccff53d0ff709858710c80e1f4fd5cc54421c7f1496e88649ff",
     "ListManager.js": "f985a89a15b30f38947784d39f968935f09c173259c07dc06af56be3f5e338c5",
     "README.md": "c567ef1783adedcdd49865666a17eb1799606f1917b9ad27ff62828ecd86e941",
-    "WaxCombobox.js": "c3a45e0b6c31efdb2e169ccc1aafacadc5be47850a36c87b48bc7b6af91f24bb",
+    "WaxCombobox.js": "5bbc3b2687a1c027e7a9ad2bf37581d99bab1edcb998ce03a135e1ae0ad96596",
     "WaxItemList.js": "5d7924ccb20a8c3fb9f73146e58c8158a65ee95c5e47680016790bb5735aad63",
     "package.json": "1236815d5ca57164aba89feefc5a3e7d4378ab2ae309388eddfa50d577e7cb79"
   }
