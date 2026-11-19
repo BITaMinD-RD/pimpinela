@@ -1,7 +1,7 @@
 // Quien esta en algo, o donde esta alguien: la lista de las pertenencias de una entrada, con su rol, y añadir, cambiar el rol y quitar sin salir de su ficha.
 // Sirve para las dos direcciones: en un equipo o una organizacion salen las personas (`own: 'memberOf'`), y en una persona, donde esta (`own: 'member'`).
 // Pinta y recoge los clics; quien valida y escribe es el `MembershipEditor` que le dan. Va dentro de un formulario que no es suyo, asi que no usa `<form>`.
-// Cada lista es un `<wax-item-list>` (lib/webawesome-extras, que la pagina importa) con las lineas que da `EntryList`, la de todas las pantallas: cada entrada con su dibujito y como se lee. Importa `Floating`, `Elements` y `EntryList`.
+// Cada lista es un `<wax-item-list>` (lib/webawesome-extras, que la pagina carga) con las lineas que da `EntryList`, la de todas las pantallas: cada entrada con su dibujito y como se lee. Importa `Floating`, `Elements` y `EntryList`.
 
 import { OrganizationsEntry } from '../contacts/OrganizationsEntry.js';
 import { Membership } from '../contacts/Membership.js';

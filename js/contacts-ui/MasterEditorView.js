@@ -173,6 +173,8 @@ export class MasterEditorView {
             combo.addEventListener('change', () => { this.#filter[/** @type {'view' | 'competition'} */ (name)] = combo.value; this.#renderList(); });
         }
         ui.form.addEventListener('submit', event => this.#save(event));
+        // El autocargador de webawesome-extras define el elemento cuando lo ve en la pagina, un momento despues: hasta entonces no tiene `select`
+        await customElements.whenDefined('wax-list-manager');
         await this.#renderList();
     }
 
@@ -625,6 +627,7 @@ export class MasterEditorView {
             this.#asker = /** @type {any} */ (this.#document.createElement('wax-ask-each'));
             this.#document.body.append(this.#asker);
             BackClose.bind(this.#asker);
+            await customElements.whenDefined('wax-ask-each');   // lo define el autocargador cuando lo ve en la pagina
         }
         const asker = /** @type {any} */ (this.#asker);
         Object.assign(asker, { label: title, question: '¿Borrar', describe });
