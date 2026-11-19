@@ -16,15 +16,15 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync
 import { basename, dirname, join, relative, resolve } from 'node:path';
 
 export const MANIFEST = 'MANIFEST.json';
-/** Lo que no se copia nunca: pruebas y dependencias */
-export const NEVER_COPIED = ['test', 'node_modules'];
+/** Lo que no se copia nunca: pruebas (la carpeta `test` y los `*.test.js` que estan junto al codigo) y dependencias. Un nombre que empieza por `*` es un final de nombre (`*.test.js`) */
+export const NEVER_COPIED = ['test', 'node_modules', '*.test.js'];
 
 /**
  * @typedef {object} Copy Una carpeta que se trae de otro repositorio
  * @property {string} repo El nombre del repositorio de origen (su carpeta, hermana de la de quien copia)
  * @property {string} path La carpeta dentro de ese repositorio (`js/text`)
  * @property {string} out La carpeta de destino, relativa a la raiz de quien copia (`lib/text`)
- * @property {string[]} [exclude] Nombres de ficheros o carpetas que no se copian, ademas de `NEVER_COPIED`
+ * @property {string[]} [exclude] Nombres de ficheros o carpetas que no se copian, ademas de `NEVER_COPIED` (con `*` delante, un final de nombre)
  * @property {string[]} [own] Ficheros que se escriben a mano en la copia: no salen del origen, se conservan al regenerar y no van en el manifiesto
  */
 
@@ -42,10 +42,13 @@ const filesIn = dir => readdirSync(dir, { recursive: true, withFileTypes: true }
 
 /**
  * @param {string} dir La carpeta de origen
- * @param {string[]} exclude Nombres que no se copian (en cualquier nivel)
+ * @param {string[]} exclude Nombres que no se copian (en cualquier nivel); con `*` delante, un final de nombre
  * @returns {string[]} Los ficheros que se copian: todos menos los que tienen un componente excluido en su ruta
  */
-export const sourcesIn = (dir, exclude = []) => filesIn(dir).filter(name => !name.split('/').some(part => [...NEVER_COPIED, ...exclude].includes(part)));
+export const sourcesIn = (dir, exclude = []) => filesIn(dir).filter(name => !name.split('/').some(part => [...NEVER_COPIED, ...exclude].some(pattern => matches(part, pattern))));
+
+/** @param {string} part Un nombre de la ruta @param {string} pattern Un nombre, o un final de nombre si empieza por `*` @returns {boolean} */
+const matches = (part, pattern) => pattern.startsWith('*') ? part.endsWith(pattern.slice(1)) : part === pattern;
 
 /**
  * @param {string} dir La copia
