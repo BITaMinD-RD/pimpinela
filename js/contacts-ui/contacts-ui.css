@@ -123,6 +123,8 @@ label > wax-combobox { margin: 4px 0 0; }
 .campos-orden-resumen { flex: 1; }
 /* El ancho de la ventana (un wa-dialog); el resto, su borde, su fondo y la sombra, es de Web Awesome */
 .campos-orden-dialogo { --width: min(92vw, 480px); }
+/* La ventana que pregunta por cada cosa al borrar (<wax-ask-each>, que es un wa-dialog por dentro) mide lo mismo */
+wax-ask-each { --ask-each-width: min(92vw, 480px); }
 
 /* El cuadro que filtra mientras se escribe, dentro de la ventana de las sedes */
 .campos-orden-dialogo .campos-combo-entrada { margin-bottom: 4px; }

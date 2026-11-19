@@ -1,16 +1,18 @@
 {
   "source": "webawesome-extras",
   "path": "js/webawesome-extras",
-  "commit": "351e4476b6f43175c9833149fe0b80fa6ecd848f",
+  "commit": "ee4b850dbf981a6e1ce2b1f689b5787141237cce",
   "files": {
-    "AskEach.js": "554fbfca9b9a4db847066987c2cb979ffe3b40f02005dff621ed933c0c506b39",
+    "AskEachState.js": "c4d1b1d2c7482fb0d2e8e00c3547a9bdb5c7ebccd5172ab15984958ab4f1b2f6",
     "ComboboxState.js": "8dd9c0093969c9397499a1533fa9ace11907a3779054b01b67473d550f3bdcae",
     "DocumentStyles.js": "bb1d9d660173c72c1ac361b8871644b1aa128b824c2f8bc799c6727d63cdecbe",
-    "FloatingCard.js": "44a2168a9daae7155fde0951147e42d1d20f1781d3f6ab77fe13a30b935f4527",
+    "FloatingCardState.js": "52170b1f41ee8861d56676833a75a6cdcef144e83288a5cd9c23486bf6cc283f",
     "ItemListState.js": "b25d58606419eccff53d0ff709858710c80e1f4fd5cc54421c7f1496e88649ff",
     "ListManager.js": "f985a89a15b30f38947784d39f968935f09c173259c07dc06af56be3f5e338c5",
-    "README.md": "c567ef1783adedcdd49865666a17eb1799606f1917b9ad27ff62828ecd86e941",
+    "README.md": "0e05b7ea095a2c27a45ca8ddad3dc71a44aa01afd91f2e459ef4aa865f65d621",
+    "WaxAskEach.js": "475e60076ecc74b5a3c2540f3ca309b633924b1a11cf418a05818f58f5693955",
     "WaxCombobox.js": "5bbc3b2687a1c027e7a9ad2bf37581d99bab1edcb998ce03a135e1ae0ad96596",
+    "WaxFloatingCard.js": "9bfb17e63b0a4935be1abf8ba47e6c113e857a8735746f33cb9cdc3cf832c4d3",
     "WaxItemList.js": "5d7924ccb20a8c3fb9f73146e58c8158a65ee95c5e47680016790bb5735aad63",
     "package.json": "1236815d5ca57164aba89feefc5a3e7d4378ab2ae309388eddfa50d577e7cb79"
   }

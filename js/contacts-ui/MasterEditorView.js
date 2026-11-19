@@ -2,7 +2,7 @@
 // el alta de uno nuevo y fundir un duplicado. Es la misma pantalla para las dos: cada una trae sus campos. Pinta y recoge los clics; quien valida
 // y escribe es el `MasterEditor` que le dan (`editor`), asi que no sabe de donde salen los datos.
 //
-// Se dibuja dentro de `element`, sin pedir nada a la pagina; necesita `TextSearch`, `Sources`, `Floating`, `SourcesField`, `DetailsBlock`, `Elements`, y `<wax-combobox>`, `ListManager` (lib/webawesome-extras) y `Dirty` (lib/forms).
+// Se dibuja dentro de `element`, sin pedir nada a la pagina; necesita `TextSearch`, `Sources`, `Floating`, `SourcesField`, `DetailsBlock`, `Elements`, y `<wax-combobox>`, `<wax-ask-each>`, `ListManager` (lib/webawesome-extras) y `Dirty` (lib/forms).
 
 import { TextSearch } from '../text/TextSearch.js';
 import { Sources } from '../contacts/Sources.js';
@@ -13,7 +13,7 @@ import { StoreQuery } from '../contacts/StoreQuery.js';
 import { Dirty } from '../forms/Dirty.js';
 import { Elements } from './Elements.js';
 import { ListManager } from '../webawesome-extras/ListManager.js';
-import { AskEach } from '../webawesome-extras/AskEach.js';
+import { BackClose } from '../history/BackClose.js';
 import { Floating } from './Floating.js';
 import { DetailsBlock } from './DetailsBlock.js';
 import { SourcesField } from './SourcesField.js';
@@ -587,7 +587,7 @@ export class MasterEditorView {
                 .filter(item => decisions[item.id] === undefined && item.id !== entry.id);
             if (!todo.length) break;
             const answers = sticky === null
-                ? await AskEach.ask({ document, items: todo, describe, title: `¿Borrar «${name}»?`, question: '¿Borrar', onAll: value => { sticky = value; } })
+                ? await this.#askEach({ items: todo, describe, title: `¿Borrar «${name}»?`, onAll: value => { sticky = value; } })
                 : todo.map(() => /** @type {boolean} */ (sticky));
             if (!answers) return null;
             todo.forEach((item, i) => { decisions[item.id] = answers[i]; });
@@ -599,12 +599,43 @@ export class MasterEditorView {
         }
         if (plan.confirm === 'each') {
             // La propia entrada, la ultima: sin ella no hay nada que borrar
-            const [ok] = await AskEach.ask({ document, items: [{ kind: plan.root.kind, id: entry.id, name }], describe, title: `¿Borrar «${name}»?`, question: '¿Borrar' }) ?? [];
+            const [ok] = await this.#askEach({ items: [{ kind: plan.root.kind, id: entry.id, name }], describe, title: `¿Borrar «${name}»?` }) ?? [];
             return ok ? decisions : null;
         }
         const others = plan.goes.filter(g => g.id !== entry.id);
         const question = `${others.length ? `Se borra con: ${others.map(describe).join(', ')}. ` : ''}No se puede deshacer.`;
         return await Floating.confirm({ document, title: `¿Borrar «${name}»?`, question, doneLabel: 'Borrar' }) ? decisions : null;
+    }
+
+    /** El `<wax-ask-each>` de esta pantalla: se hace la primera vez que hace falta, y Atras lo cancela
+     * @type {HTMLElement & {ask: (items: any[]) => Promise<boolean[] | null>} | null} */
+    #asker = null;
+
+    /**
+     * Pregunta por cada cosa, una a una, en el `<wax-ask-each>` (lib/webawesome-extras: la pagina importa `WaxAskEach.js`).
+     *
+     * @param {object} options
+     * @param {any[]} options.items
+     * @param {(item: any) => string} options.describe Como se nombra cada una en la pregunta
+     * @param {string} options.title
+     * @param {(value: boolean) => void} [options.onAll] Se llama si se contesta «a todos», con lo contestado: para seguir contestando igual a lo que se pregunte despues
+     * @returns {Promise<boolean[] | null>} Lo contestado por cada una (`true` es el verbo en positivo); `null` si se cancelo
+     */
+    async #askEach({ items, describe, title, onAll = () => {} }) {
+        if (!this.#asker) {
+            this.#asker = /** @type {any} */ (this.#document.createElement('wax-ask-each'));
+            this.#document.body.append(this.#asker);
+            BackClose.bind(this.#asker);
+        }
+        const asker = /** @type {any} */ (this.#asker);
+        Object.assign(asker, { label: title, question: '¿Borrar', describe });
+        const heard = (/** @type {CustomEvent} */ event) => onAll(event.detail.value);
+        asker.addEventListener('wax-all', heard);
+        try {
+            return await asker.ask(items);
+        } finally {
+            asker.removeEventListener('wax-all', heard);
+        }
     }
 
     /** @returns {Record<string, any>} Lo escrito en el formulario */

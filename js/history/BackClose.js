@@ -63,6 +63,33 @@ export class BackClose {
     return () => BackClose.#release(entry.id);
   }
 
+  /**
+   * Hace que Atras cierre un elemento que se abre y se cierra como un `wa-dialog` (propiedad `open`, eventos `<prefix>-show` y `<prefix>-after-hide`): al empezar a abrirse
+   * toma su paso del historial, y al terminar de cerrarse, sea como sea, lo gasta. Es lo unico que hace falta para unir un componente a Atras sin que el componente sepa nada del historial.
+   *
+   *   BackClose.bind(document.querySelector('wax-ask-each'));                 // eventos wax-show y wax-after-hide
+   *   BackClose.bind(dialogo, { prefix: 'wa' });                              // los de Web Awesome
+   *   BackClose.bind(ficha, { when: event => event.detail.centered });       // solo cuando la pregunta lo diga
+   *
+   * @param {HTMLElement & {open: boolean}} element
+   * @param {{prefix?: string, when?: (event: CustomEvent) => boolean}} [options] `prefix`: `wax` si no se dice; `when`: si el paso se toma, preguntado con el evento de abrir
+   */
+  static bind(element, { prefix = 'wax', when = () => true } = {}) {
+    /** @type {(() => void) | null} */
+    let release = null;
+    element.addEventListener(`${prefix}-show`, event => {
+      // Los eventos de lo que hay dentro (otra ventana) tambien suben hasta aqui: solo cuentan los del elemento
+      if (event.target !== element || release || !when(/** @type {CustomEvent} */ (event))) return;
+      release = BackClose.push(() => { release = null; element.open = false; });
+    });
+    element.addEventListener(`${prefix}-after-hide`, event => {
+      if (event.target !== element || !release) return;
+      const spend = release;
+      release = null;
+      spend();
+    });
+  }
+
   /** @param {{id: number, pushed: boolean}} entry */
   static #add(entry) {
     BackClose.host.history.pushState({ backClose: entry.id }, '');

@@ -56,7 +56,7 @@ Every file lives in exactly one repository. Rosetta itself carries generated cop
 
 | folder | comes from | why it is here |
 |---|---|---|
-| `js/webawesome-extras/` | `webawesome-extras/js/webawesome-extras` | the components the screens use (`<wax-combobox>`, `ListManager`, `AskEach`, `<wax-item-list>`...), imported as `../webawesome-extras/` |
+| `js/webawesome-extras/` | `webawesome-extras/js/webawesome-extras` | the components the screens use (`<wax-combobox>`, `ListManager`, `<wax-ask-each>`, `<wax-item-list>`...), imported as `../webawesome-extras/` |
 | `js/forms/`, `js/history/`, `js/text/` | `webutils/js/forms`, `webutils/js/history`, `webutils/js/text` | the behaviours (`Dirty`, `ButtonLabel`; `BackClose`) and the tolerant search the screens in `js/contacts-ui/` import as `../forms/`, `../history/` and `../text/`: the same relative paths they have in every application, where all the libraries sit side by side under `lib/` |
 | `js/vendor/` | `webutils/js/vendor` | the tool that makes and checks these copies |
 
