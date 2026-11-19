@@ -8,7 +8,7 @@ and writes is the `SiteEditor` that the application gives it (`editor`), so it k
 ```
 
 It imports the sibling folders `../contacts/` (`Sources`, `OrganizationsEntry`, `Membership`, ...), `../controls-ui/` and `../text/`. In Rosetta the last
-two are **generated copies** of modules of `webutils` (see the README of the repository); in an application all of them sit side by side under `lib/`, so
+two are **generated copies** of modules of `webutils` and `webawesome-extras` (see the README of the repository); in an application all of them sit side by side under `lib/`, so
 the relative imports are the same everywhere. It needs Web Awesome loaded by the page (the `wa-dialog` and `wa-color-picker`). The copy that applications carry of this
 folder is generated too: it is changed here.
 

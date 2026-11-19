@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /**
- * Generates the copies in js/ that come from webutils, which lives next to this repository (`../../webutils`): the controls and the
- * text search that contacts-ui imports, as `../controls-ui/` and `../text/`, the same relative paths it has in every application.
+ * Generates the copies in js/ that come from webutils and webawesome-extras, which live next to this repository (`../../webutils`, `../../webawesome-extras`):
+ * the controls (webawesome-extras) and the text search (webutils) that contacts-ui imports, as `../controls-ui/` and `../text/`, the same relative paths it has in every application.
  *
- * A copy is not edited by hand: it is changed in webutils, committed there and generated again with this. Each one has a MANIFEST.json
+ * A copy is not edited by hand: it is changed in its repository, committed there and generated again with this. Each one has a MANIFEST.json
  * with the commit it comes from and the hash of every file; tools/test/Manifest.test.js fails if anything differs.
  * The work (copy, write the manifest, refuse to copy from a repository with uncommitted changes) is in vendor/Vendor.js, which is
  * itself a generated copy of webutils; here there is only the list of what is taken.
@@ -22,7 +22,7 @@ export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 /** @type {import('../vendor/Vendor.js').Copy[]} */
 export const COPIES = [
   { repo: 'webutils', path: 'js/vendor', out: 'vendor' },
-  { repo: 'webutils', path: 'js/controls-ui', out: 'controls-ui' },
+  { repo: 'webawesome-extras', path: 'js/controls-ui', out: 'controls-ui' },
   { repo: 'webutils', path: 'js/text', out: 'text' },
 ];
 
