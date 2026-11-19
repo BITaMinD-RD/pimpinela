@@ -37,6 +37,12 @@ label > .input { margin: 4px 0 0; }
     gap: 4px;
 }
 .members-row > wa-input, .members-row > wa-button { margin: 0; }
+/* What can go wrong with one tap (the cross) shows only when the line is under the mouse or has the focus: <wax-item-list> says it with these custom properties on its slots, which this control inherits */
+.item-risky {
+    visibility: var(--item-risky-visibility, visible);
+    width: var(--item-risky-width, auto);
+    min-width: var(--item-risky-width, auto);
+}
 .campos-fila {
     display: flex;
     flex-wrap: wrap;
