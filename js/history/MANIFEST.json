@@ -1,9 +1,9 @@
 {
   "source": "webutils",
   "path": "js/history",
-  "commit": "6c65066bc1f431d13334b9f01475c1196a92a918",
+  "commit": "04d2e89bd241011e6ac615e287c32c382ae9415e",
   "files": {
-    "BackClose.js": "8f62516acdf35fb4105d5626d435d864c20dc25b28fafe7bce46522ccbdc3651",
+    "BackClose.js": "b635fa72b4cc25c2b869d6d790dcea31fce42bb35664018e4d55ecdb0c504ab5",
     "package.json": "c9dd8c82d53b5614e59194bdd65f0dd96a4526ad5cf14c348cae671118d42836"
   }
 }

@@ -64,25 +64,26 @@ export class BackClose {
   }
 
   /**
-   * Hace que Atras cierre un elemento que se abre y se cierra como un `wa-dialog` (propiedad `open`, eventos `<prefix>-show` y `<prefix>-after-hide`): al empezar a abrirse
-   * toma su paso del historial, y al terminar de cerrarse, sea como sea, lo gasta. Es lo unico que hace falta para unir un componente a Atras sin que el componente sepa nada del historial.
+   * Hace que Atras cierre un elemento que se abre y se cierra como un `wa-dialog` (propiedad `open` y los eventos de Web Awesome `wa-show` y `wa-after-hide`, que tambien mandan
+   * los componentes de `webawesome-extras`): al empezar a abrirse toma su paso del historial, y al terminar de cerrarse, sea como sea, lo gasta. Es lo unico que hace falta para unir
+   * un componente a Atras sin que el componente sepa nada del historial.
    *
-   *   BackClose.bind(document.querySelector('wax-ask-each'));                 // eventos wax-show y wax-after-hide
-   *   BackClose.bind(dialogo, { prefix: 'wa' });                              // los de Web Awesome
-   *   BackClose.bind(ficha, { when: event => event.detail.centered });       // solo cuando la pregunta lo diga
+   *   BackClose.bind(document.querySelector('wa-dialog'));
+   *   BackClose.bind(askEach);                                   // un <wax-ask-each>
+   *   BackClose.bind(card, { when: () => card.centered });       // solo cuando la pregunta lo diga
    *
    * @param {HTMLElement & {open: boolean}} element
-   * @param {{prefix?: string, when?: (event: CustomEvent) => boolean}} [options] `prefix`: `wax` si no se dice; `when`: si el paso se toma, preguntado con el evento de abrir
+   * @param {{when?: (event: Event) => boolean}} [options] `when`: si el paso se toma, preguntado con el evento de abrir (por defecto, siempre)
    */
-  static bind(element, { prefix = 'wax', when = () => true } = {}) {
+  static bind(element, { when = () => true } = {}) {
     /** @type {(() => void) | null} */
     let release = null;
-    element.addEventListener(`${prefix}-show`, event => {
-      // Los eventos de lo que hay dentro (otra ventana) tambien suben hasta aqui: solo cuentan los del elemento
-      if (event.target !== element || release || !when(/** @type {CustomEvent} */ (event))) return;
+    element.addEventListener('wa-show', event => {
+      // Los eventos de lo que hay dentro (otra ventana, un desplegable) tambien suben hasta aqui: solo cuentan los del elemento
+      if (event.target !== element || release || !when(event)) return;
       release = BackClose.push(() => { release = null; element.open = false; });
     });
-    element.addEventListener(`${prefix}-after-hide`, event => {
+    element.addEventListener('wa-after-hide', event => {
       if (event.target !== element || !release) return;
       const spend = release;
       release = null;
