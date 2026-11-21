@@ -1,156 +1,153 @@
 # rosetta (Python)
 
-Python implementation of Rosetta, a contract for contacts, organizations and directories: list and SQLite stores, the wire protocol,
-sign-in and an LDAP adapter. Standard library only. Install with `pip install contacts-rosetta`, test with `python3 -m unittest` from this folder.
-The model and the contract live in the [`spec/`](../spec/) folder of the repository (`spec/MODEL.md`). The rest of this file is in Spanish.
+Python implementation of Rosetta, a contract for contacts, organizations and directories: list and SQLite stores, the wire protocol
+(`handle`, `WireStore`), sign-in without a password of its own (`identify`) and an LDAP adapter. Standard library only (a real LDAP
+directory needs `ldap3`, and only for the real reader). Install with `pip install contacts-rosetta`, test with `python3 -m unittest`
+from this folder.
+The model and the contract live in the [`spec/`](../spec/) folder of the repository (`spec/MODEL.md`); the general overview and the other
+modules are in the [root README](../README.md).
 
-La implementacion en Python de Rosetta: almacenes en lista y en SQLite, el cable (`handle`, `WireStore`), el inicio de sesion sin
-contrasena propia (`identify`) y el adaptador LDAP. Solo la biblioteca estandar (LDAP real pide `ldap3`, solo para el lector real).
-El contrato que cumple esta en [`../spec/`](../spec/); la vision general y los otros modulos, en el [README de la raiz](../README.md).
+## Rules
 
-## Reglas
+- No data, credentials or code from any company. Test data is made up.
+- Passwords do not belong to Rosetta: they are not stored in the entry and do not pass through
+  logs or states. They only cross the password port, on their way to whoever checks or changes them.
+- No providers that require a key.
 
-- Nada de datos, credenciales ni codigo de ninguna empresa. Los datos de prueba
-  son inventados.
-- Las contrasenas no son de Rosetta: no se guardan en la entrada ni pasan por
-  registros ni estados. Solo cruzan por el puerto de contrasenas hacia quien
-  las comprueba o las cambia.
-- Sin proveedores que pidan clave.
+## LDAP adapter (`rosetta/ldap/`)
 
-## Adaptador LDAP (`rosetta/ldap/`)
+An LDAP directory seen through the contract, read-only: two stores,
+`entries` and `memberships`, which answer `get` and `query` with the same
+conditions and ordering as always (`memberDeep`, `userName`, `active`...), and a
+password port. Two small ports touch the directory:
 
-Un directorio LDAP visto con el contrato, de solo lectura: dos almacenes,
-`entries` y `memberships`, que contestan `get` y `query` con las mismas
-condiciones y orden de siempre (`memberDeep`, `userName`, `active`...), y un
-puerto de contrasenas. Son dos puertos pequenos los que tocan el directorio:
-
-- El lector: `search(base, filter, attributes)` devuelve una lista de
-  `{"dn", "attributes"}`. Las pruebas usan uno falso sobre un arbol inventado
+- The reader: `search(base, filter, attributes)` returns a list of
+  `{"dn", "attributes"}`. The tests use a fake one over an invented tree
   (`dc=example,dc=test`).
-- El bind: `bind(dn, password) -> bool`, que pone quien llama. El puerto
-  `PasswordCheck.check(user_id, password)` lo usa con el DN del usuario; con
-  contrasena vacia devuelve falso sin llamar a bind (LDAP lo daria por bueno
-  como acceso anonimo). La contrasena no se guarda ni se registra.
+- The bind: `bind(dn, password) -> bool`, supplied by the caller. The port
+  `PasswordCheck.check(user_id, password)` uses it with the user's DN; with an
+  empty password it returns false without calling bind (LDAP would accept it
+  as an anonymous bind). The password is neither stored nor logged.
 
-Como se lee el directorio es una tabla (`schema.py`): bases, filtros, roles y
-que atributo es cada campo (`uid`/`sAMAccountName` a `userName`, `cn` a `name`,
-`mail` a `email`...). Un grupo es una entrada con rol `organization` y sus
-`member` son pertenencias `{id, member, memberOf}`; un grupo dentro de otro da la
-jerarquia. El id es `entryUUID` u `objectGUID` y, sin ellos, el DN. `active` solo
-sale, a `false`, si la cuenta esta desactivada (`userAccountControl`, bit 2).
+How the directory is read is a table (`schema.py`): bases, filters, roles and
+which attribute is each field (`uid`/`sAMAccountName` to `userName`, `cn` to `name`,
+`mail` to `email`...). A group is an entry with the role `organization` and its
+`member` values are memberships `{id, member, memberOf}`; a group inside another gives the
+hierarchy. The id is `entryUUID` or `objectGUID` and, without them, the DN. `active` only
+appears, as `false`, if the account is disabled (`userAccountControl`, bit 2).
 
-Lee al construirse y en cada `refresh()`; entre medias no pregunta nada.
+It reads when built and on every `refresh()`; in between it asks nothing.
 
-### Sin leerlo entero: `LdapLookup`
+### Without reading it all: `LdapLookup`
 
-Una aplicacion que solo identifica usuarios no necesita la foto. `rosetta/ldap/lookup.py`
-(`LdapLookup(reader, schema=None)`) da `entries` y `memberships` con la forma de
-`ListStore` (`get` y `query`, las mismas respuestas y los mismos `StoreError`), pero
-cada pregunta es una busqueda LDAP con el mismo lector:
+An application that only identifies users does not need the whole snapshot. `rosetta/ldap/lookup.py`
+(`LdapLookup(reader, schema=None)`) provides `entries` and `memberships` with the shape of
+`ListStore` (`get` and `query`, the same answers and the same `StoreError`s), but
+each question is an LDAP search through the same reader:
 
-- `entries.query({"filter": {"userName": x}})`: una busqueda en el bloque de personas, con
-  un OR de los atributos que dan `userName`; el resultado se vuelve a comparar con
-  `account_key`, asi que no depende de como compare el servidor. `entries.get` por ids
-  (el del directorio o el DN).
-- `memberships.query({"filter": {"member": id}})`: los grupos que listan ese DN;
-  `memberDeep` sube por los grupos de los grupos, sin repetir (un circulo acaba) y con un
-  tope de niveles declarado una vez (`MAX_DEPTH`). `memberships.get` da lo que contesto
-  un `query` reciente: un id de pertenencia no dice de que DN viene.
-- Lo demas (otro filtro, `AND`/`OR`/`NOT`, `sort`) es `unsupportedFilter` o
-  `unsupportedSort`: lo que se sabe preguntar es una tabla (`ENTRY_FILTERS`,
-  `MEMBERSHIP_FILTERS`). `position`, `limit` y `calculateTotal` son los de siempre
-  (`rosetta/paging.py`, comun con `ListStore`).
+- `entries.query({"filter": {"userName": x}})`: one search in the people block, with
+  an OR of the attributes that give `userName`; the result is compared again with
+  `account_key`, so it does not depend on how the server compares. `entries.get` by ids
+  (the directory's or the DN).
+- `memberships.query({"filter": {"member": id}})`: the groups that list that DN;
+  `memberDeep` climbs through the groups of groups, without repeats (a cycle ends) and with a
+  limit on levels declared once (`MAX_DEPTH`). `memberships.get` returns what a recent
+  `query` answered: a membership id does not say which DN it came from.
+- Anything else (another filter, `AND`/`OR`/`NOT`, `sort`) is `unsupportedFilter` or
+  `unsupportedSort`: what can be asked is a table (`ENTRY_FILTERS`,
+  `MEMBERSHIP_FILTERS`). `position`, `limit` and `calculateTotal` are the usual ones
+  (`rosetta/paging.py`, shared with `ListStore`).
 
-Todo valor de fuera que entra en un filtro pasa por `escape.filter_value` (RFC 4515), y el
-nombre que entra en un DN, por `escape.dn_value` (RFC 4514): un nombre como `x)(uid=*` es
-solo un nombre. Las busquedas las arma `finder.py`; traducir un registro es lo mismo que
-en la foto (`translate.py`).
+Every outside value that enters a filter goes through `escape.filter_value` (RFC 4515), and the
+name that enters a DN goes through `escape.dn_value` (RFC 4514): a name like `x)(uid=*` is
+just a name. The searches are built by `finder.py`; translating a record is the same as
+in the snapshot (`translate.py`).
 
-### Entrar: `identify` y `open_as`
+### Signing in: `identify` and `open_as`
 
-`rosetta/identify.py` es independiente de LDAP. `identify(directory, user_name, password)`
-sobre cualquier cosa con `entries`, `memberships` y `passwords.check(user_id, password)`:
-busca la entrada con rol `user` y ese `userName` (si hay mas de una, falla), mira que este
-activa, comprueba la contrasena y saca sus grupos subiendo por la jerarquia
-(`memberDeep`). Devuelve un `Identity` (`user`, `groups`, `reason`, `ok`); si no entra,
-`reason` es `UNKNOWN_USER`, `INACTIVE` o `WRONG_PASSWORD`, para que quien llama lo anote:
-aqui no se registra nada. Una contrasena o un nombre vacios no llegan al directorio. Las dos mitades que no piden contrasena son publicas: `user_named(entries, user_name)` (la entrada `user` de ese nombre, o `None`) y `groups_of(memberships, user_id)` (los grupos subiendo por la jerarquia), para quien administra usuarios y necesita leer su rol sin entrar. Que
-puede hacer cada grupo no es de aqui, es de cada aplicacion.
+`rosetta/identify.py` is independent of LDAP. `identify(directory, user_name, password)`
+works on anything with `entries`, `memberships` and `passwords.check(user_id, password)`:
+it looks for the entry with role `user` and that `userName` (if there is more than one, it fails), checks that it is
+active, verifies the password and gets its groups by climbing the hierarchy
+(`memberDeep`). It returns an `Identity` (`user`, `groups`, `reason`, `ok`); if sign-in fails,
+`reason` is `UNKNOWN_USER`, `INACTIVE` or `WRONG_PASSWORD`, so the caller can record it:
+nothing is logged here. An empty password or name never reaches the directory. The two halves that need no password are public: `user_named(entries, user_name)` (the `user` entry with that name, or `None`) and `groups_of(memberships, user_id)` (the groups, climbing the hierarchy), for whoever administers users and needs to read their role without signing in. What
+each group may do is not decided here; it is up to each application.
 
-Sin cuenta de servicio, `open_as(connect, dn_template, user_name, password, schema=None)`
-(`rosetta/ldap/open_as.py`): arma el DN con la plantilla
-(`uid={username},ou=people,dc=example,dc=test`, nombre escapado), y con
-`connect(dn, password) -> lector o None` (de quien llama; `None` es bind rechazado) se
-conecta como el propio usuario. Una contrasena vacia no llega a `connect`. Si entra,
-devuelve un directorio para `identify` con un `LdapLookup` sobre esa conexion y un
-`passwords.check` que solo da cierto para el id que resuelve al DN que se acaba de
-verificar (guarda ese DN, nunca la contrasena); si no, `None`.
+Without a service account, `open_as(connect, dn_template, user_name, password, schema=None)`
+(`rosetta/ldap/open_as.py`) builds the DN from the template
+(`uid={username},ou=people,dc=example,dc=test`, with the name escaped), and with
+`connect(dn, password) -> reader or None` (supplied by the caller; `None` means the bind was rejected) it
+connects as the user themselves. An empty password never reaches `connect`. If it succeeds,
+it returns a directory for `identify` with an `LdapLookup` over that connection and a
+`passwords.check` that is true only for the id that resolves to the DN that was just
+verified (it keeps that DN, never the password); otherwise it returns `None`.
 
-`rosetta/ldap/ldap3_io.py` es el lector, el bind y el `connect` (`make_connect`) reales sobre `ldap3`
-(importado al usarlo, no hace falta para el resto). **No esta probado aqui**: no
-hay `ldap3` ni servidor (ni `make_connect`, ni `close`); es minimo a proposito y hay que
-probarlo contra un directorio real. Lo demas del adaptador, con un lector falso que
-entiende de verdad los filtros (`tests/fake_ldap.py`).
+`rosetta/ldap/ldap3_io.py` is the real reader, bind and `connect` (`make_connect`) on top of `ldap3`
+(imported on use, not needed for the rest). **It is not tested here**: there is
+no `ldap3` and no server (neither `make_connect` nor `close`); it is minimal on purpose and must be
+tested against a real directory. The rest of the adapter is tested with a fake reader that
+really understands the filters (`tests/fake_ldap.py`).
 
-## Estado
+## Status
 
-`get`, `query`, `set` y `changes` en Python (solo biblioteca estandar) sobre una lista
-en memoria (o una base de datos), con las condiciones y los campos ordenables de entradas y de pertenencias como
-datos (`rosetta/conditions.py`):
+`get`, `query`, `set` and `changes` in Python (standard library only) over an in-memory list
+(or a database), with the conditions and sortable fields of entries and memberships as
+data (`rosetta/conditions.py`):
 
-- `ListStore` (`rosetta/list_store.py`) lee: `get` y `query`. Es el que usa el adaptador LDAP,
-  que es de solo lectura y no tiene `set` ni `changes`.
-- `WritableListStore` (`rosetta/writable_list_store.py`) parte de el y escribe: `set` (crear,
-  cambiar campo a campo con `rosetta/patch.py` donde `null` quita, quitar; `ifInState`; un error
-  por objeto en `notCreated`, `notUpdated`, `notDestroyed`) y `changes` (`sinceState`,
-  `maxChanges`). Lo que va cambiando lo lleva `rosetta/journal.py`, que da tambien el estado.
-  Como el de JavaScript, no recuerda los cambios de antes de crearse: un `sinceState` de otra
-  vez es `cannotCalculateChanges`. Copia al entrar y al salir; no toca lo que le pasan.
+- `ListStore` (`rosetta/list_store.py`) reads: `get` and `query`. It is the one the LDAP adapter uses,
+  which is read-only and has neither `set` nor `changes`.
+- `WritableListStore` (`rosetta/writable_list_store.py`) builds on it and writes: `set` (create,
+  change field by field with `rosetta/patch.py` where `null` removes, destroy; `ifInState`; one error
+  per object in `notCreated`, `notUpdated`, `notDestroyed`) and `changes` (`sinceState`,
+  `maxChanges`). What changes is tracked by `rosetta/journal.py`, which also provides the state.
+  Like the JavaScript one, it does not remember changes from before it was created: a `sinceState` from a
+  previous run is `cannotCalculateChanges`. It copies on the way in and on the way out; it does not touch what it is given.
 
-El lector de casos (`rosetta/compliance.py`) saca de los propios pasos de cada caso los verbos
-que usa, y los que necesitan uno que el almacen no tiene salen como saltados y contados, no
-como pasados.
+The case reader (`rosetta/compliance.py`) works out from each case's own steps the verbs
+it uses, and cases that need a verb the store does not have are reported as skipped and counted, not
+as passed.
 
-`WritableListStore` pasa los 95 casos (con lo opcional `clientId`). Un almacen de solo lectura
-pasa los 53 de lectura y salta 42; uno que ignora los ids del cliente pasa 89 y salta 6.
+`WritableListStore` passes all 95 cases (with the optional `clientId`). A read-only store passes
+the 53 read cases and skips 42; one that ignores client ids passes 89 and skips 6.
 
-Los dos escriben sobre un puerto de almacenamiento (`rosetta/storage.py`: leer las cosas, y escribir
-juntos lo que deja un `set` y su registro, dentro de una transaccion): la memoria (`MemoryStorage`) o
-SQLite. La logica de `set`, el parche, el filtro, el orden y las paginas esta una sola vez.
+Both write over a storage port (`rosetta/storage.py`: reading things, and writing
+together what a `set` leaves and its journal entry, inside a transaction): memory (`MemoryStorage`) or
+SQLite. The logic of `set`, the patch, the filter, the ordering and the pages exists only once.
 
-### Sobre una base de datos: `SqlStore`
+### On a database: `SqlStore`
 
-`SqlStore(connection, name, conditions, sorts)` (`rosetta/sql_store.py`) es un `WritableListStore` que
-guarda en SQLite (biblioteca estandar) y sobrevive a un reinicio: las cosas, el registro de cambios y el
-estado van a la base, asi que `changes` y `ifInState` siguen valiendo despues de reabrir el fichero y entre
-dos almacenes sobre el mismo. Es para aplicaciones pequenas.
+`SqlStore(connection, name, conditions, sorts)` (`rosetta/sql_store.py`) is a `WritableListStore` that
+stores in SQLite (standard library) and survives a restart: the things, the change journal and the
+state go to the database, so `changes` and `ifInState` remain valid after reopening the file and between
+two stores over the same one. It is meant for small applications.
 
-- La conexion `sqlite3` es de quien llama: la abre, la cierra y elige el fichero. `name` es el tipo que
-  guarda (`entries`, `memberships` u otro: solo letras, cifras y `_`); varios comparten fichero y cada uno
-  tiene sus filas y su estado. Todo valor va como parametro.
-- Un esquema fijo, no uno por campo (`rosetta/sql_storage.py`): `things` (tipo, id y el JSON de la cosa),
-  `journal` (el registro), `kinds` (el `token` de cada tipo) y `meta` (la version del esquema).
-- Un `set` es una transaccion (`BEGIN IMMEDIATE`): el `ifInState`, las escrituras y el registro entran
-  juntos o no entra nada. Lo que se lee, se lee de la base, no de la memoria.
-- Filtrar, ordenar y paginar se hace en Python sobre las filas leidas, con la tabla de condiciones de
-  siempre: no es para millones de filas. SQLite deja escribir a uno cada vez, y el registro solo crece.
-- Sin contrasenas en ningun sitio: no hay columna ni tabla para ellas.
+- The `sqlite3` connection belongs to the caller: they open it, close it and choose the file. `name` is the type it
+  stores (`entries`, `memberships` or another: only letters, digits and `_`); several share a file and each one
+  has its own rows and state. Every value goes as a parameter.
+- A fixed schema, not one per field (`rosetta/sql_storage.py`): `things` (type, id and the thing's JSON),
+  `journal` (the journal), `kinds` (the `token` of each type) and `meta` (the schema version).
+- A `set` is a transaction (`BEGIN IMMEDIATE`): the `ifInState`, the writes and the journal entry go in
+  together or nothing does. What is read is read from the database, not from memory.
+- Filtering, sorting and paging are done in Python over the rows read, with the usual conditions table:
+  it is not meant for millions of rows. SQLite allows one writer at a time, and the journal only grows.
+- No passwords anywhere: there is no column or table for them.
 
-`SqlStore` tambien pasa los 95 casos. Falta `queryChanges` (`canCalculateChanges` es siempre `false`), poder
-podar el registro y pasar el filtro a SQL.
+`SqlStore` also passes all 95 cases. Still missing: `queryChanges` (`canCalculateChanges` is always `false`), pruning
+the journal, and pushing the filter down to SQL.
 
-## Instalar
+## Install
 
-Es un paquete de Python sin dependencias (`pyproject.toml`). Desde otra aplicacion, sin bajar nada
-de la red, con el repositorio al lado: `pip install /ruta/a/contacts-rosetta/python` (o `-e` para que siga
-los cambios de la carpeta; sin acceso a la red, anadir `--no-build-isolation`).
+It is a Python package with no dependencies (`pyproject.toml`). From another application, without downloading anything
+from the network, with the repository alongside: `pip install /path/to/contacts-rosetta/python` (or `-e` so it follows
+changes in the folder; without network access, add `--no-build-isolation`).
 
-## Pruebas
+## Tests
 
-    python3 -m unittest      (desde esta carpeta, python/)
+    python3 -m unittest      (from this folder, python/)
 
-Incluye las pruebas del adaptador LDAP (`tests/test_ldap.py`), sin red ni servidor.
+This includes the LDAP adapter tests (`tests/test_ldap.py`), with no network or server.
 
-Los casos se buscan en `spec/compliance/cases.json`, o donde diga
-la variable de entorno `ROSETTA_CASES`. Si el fichero no esta, las pruebas fallan
-diciendolo.
+The cases are looked up in `spec/compliance/cases.json`, or wherever the
+environment variable `ROSETTA_CASES` points. If the file is not there, the tests fail
+saying so.
