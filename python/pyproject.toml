@@ -1,7 +1,21 @@
 [project]
 name = "contacts-rosetta"
-version = "0.0.1"
-description = "Rosetta: el contrato de contactos, organizaciones y directorio en Python, solo con la biblioteca estandar"
+version = "0.1.0"
+description = "Rosetta: a contract for contacts, organizations and directories (JSContact, JMAP-style stores, wire protocol, sign-in, LDAP adapter), standard library only"
+readme = "README.md"
+keywords = ["contacts", "organizations", "directory", "jscontact", "jmap", "ldap", "sqlite", "rosetta"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Developers",
+  "License :: OSI Approved :: GNU General Public License v3 or later (GPLv3+)",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Topic :: Software Development :: Libraries",
+]
 requires-python = ">=3.10"
 license = { text = "GPL-3.0-or-later" }
 dependencies = []
@@ -12,3 +26,6 @@ build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
 include = ["rosetta*"]
+
+[tool.setuptools]
+license-files = ["LICENSE"]
