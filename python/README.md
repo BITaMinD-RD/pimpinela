@@ -2,7 +2,7 @@
 
 Python implementation of Rosetta, a contract for contacts, organizations and directories: list and SQLite stores, the wire protocol
 (`handle`, `WireStore`), sign-in without a password of its own (`identify`) and an LDAP adapter. Standard library only (a real LDAP
-directory needs `ldap3`, and only for the real reader). Install with `pip install contacts-rosetta`, test with `python3 -m unittest`
+directory needs `ldap3`, and only for the real reader: `pip install contacts-rosetta[ldap]`). Install with `pip install contacts-rosetta`, test with `python3 -m unittest`
 from this folder.
 The model and the contract live in the [`spec/`](../spec/) folder of the repository (`spec/MODEL.md`); the general overview and the other
 modules are in the [root README](../README.md).
