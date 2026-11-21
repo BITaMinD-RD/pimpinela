@@ -1,7 +1,28 @@
 {
-  "name": "rosetta-js",
-  "private": true,
+  "name": "contacts-rosetta",
+  "version": "0.1.0",
   "type": "module",
-  "description": "The JavaScript side of Rosetta: the core (contacts), its screens (contacts-ui) and the generated copies of webutils that the screens import",
-  "license": "GPL-3.0-or-later"
+  "description": "The JavaScript side of Rosetta, a contract for contacts, organizations and directories: the core (contacts) and its screens (contacts-ui), which need Web Awesome and webawesome-extras loaded by the page",
+  "keywords": ["contacts", "organizations", "directory", "jscontact", "jmap", "rfc9553", "rosetta"],
+  "license": "GPL-3.0-or-later",
+  "exports": {
+    "./contacts/*": "./contacts/*",
+    "./contacts-ui/*": "./contacts-ui/*",
+    "./forms/*": "./forms/*",
+    "./history/*": "./history/*",
+    "./text/*": "./text/*",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "contacts",
+    "contacts-ui",
+    "forms",
+    "history",
+    "text",
+    "!**/test",
+    "!**/*.test.js",
+    "!contacts/compliance",
+    "!contacts/package.json",
+    "!contacts-ui/package.json"
+  ]
 }
