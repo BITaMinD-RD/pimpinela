@@ -20,33 +20,39 @@ export class EntryVCard {
     };
   }
 
-  /** The types of a card, in our words */
-  static TYPES = { cell: 'móvil', work: 'trabajo', home: 'casa' };
-
-  /** @param {{value: string, type?: string}[]} [items] @returns {VCard.Item[]} With the types the way a card says them */
-  static #out(items = []) {
-    const back = Object.fromEntries(Object.entries(EntryVCard.TYPES).map(([card, ours]) => [ours, card]));
+  /**
+   * @param {{value: string, type?: string}[]} [items]
+   * @param {Record<string, string>} [types] The words of the application for the types of a card: `{cell: 'mobile'}`
+   * @returns {VCard.Item[]} With the types the way a card says them
+   */
+  static #out(items = [], types = {}) {
+    const back = Object.fromEntries(Object.entries(types).map(([card, ours]) => [ours, card]));
     return items.map(({ value, type }) => ({ value, ...(type && { type: back[type] ?? type }) }));
   }
 
-  /** @param {VCard.Item[]} [items] @returns {{value: string, type?: string}[]} */
-  static #in(items = []) {
-    return items.map(({ value, type }) => ({ value, ...(type && { type: /** @type {Record<string, string>} */ (EntryVCard.TYPES)[type] ?? type }) }));
+  /**
+   * @param {VCard.Item[]} [items]
+   * @param {Record<string, string>} [types]
+   * @returns {{value: string, type?: string}[]} With the types in the words of the application
+   */
+  static #in(items = [], types = {}) {
+    return items.map(({ value, type }) => ({ value, ...(type && { type: types[type] ?? type }) }));
   }
 
   /**
    * @param {Record<string, any>} entry An entry, whoever it is: telephones, emails and webs are lists
-   * @param {{organization?: string, roleName?: string}} [extra] Where it belongs, by name
+   * @param {{organization?: string, roleName?: string, types?: Record<string, string>}} [extra] Where it belongs, by name, and the words of
+   *   the application for the types of a card (`{cell: 'mobile'}`); without them, the types go as they are
    * @returns {VCard.Card}
    */
-  static card(entry, { organization, roleName } = {}) {
+  static card(entry, { organization, roleName, types } = {}) {
     const company = !entry.roles?.includes('person');
     const name = OrganizationsEntry.fullName(entry);
     const free = entry.additionalProperty ?? [];
     return {
       fn: name, n: company ? { family: name, given: '' } : { family: entry.familyName ?? '', given: entry.name ?? '' },
       org: company ? [name] : organization ? [organization] : [], title: roleName,
-      tel: EntryVCard.#out(entry.telephone), email: EntryVCard.#out(entry.email), url: EntryVCard.#out(entry.url),
+      tel: EntryVCard.#out(entry.telephone, types), email: EntryVCard.#out(entry.email, types), url: EntryVCard.#out(entry.url, types),
       adr: EntryVCard.#adr(entry.address), note: entry.notes, uid: entry.id, ...(company && { kind: 'org' }),
       categories: OrganizationsEntry.keywordsOf(entry), extra: free.filter(item => item.type !== 'keywords' && !OrganizationsEntry.isExtension(item))
     };
@@ -90,15 +96,16 @@ export class EntryVCard {
 
   /**
    * @param {VCard.Card} card
-   * @param {string} provider What to call the source of the card
+   * @param {{provider?: string, types?: Record<string, string>}} [options] What to call the source of the card, and the words of the
+   *   application for its types, like in `card`
    * @returns {Record<string, any>} What `EntryEditor` takes to create it
    */
-  static valuesOf(card, provider = 'vcard') {
+  static valuesOf(card, { provider = 'vcard', types } = {}) {
     const adr = card.adr;
     const split = !EntryVCard.isOrganization(card) && (card.n?.given || card.n?.family);
     return {
       name: split ? card.n?.given : EntryVCard.nameOf(card), ...(split && { familyName: card.n?.family }),
-      telephone: EntryVCard.#in(card.tel), email: EntryVCard.#in(card.email), url: EntryVCard.#in(card.url), notes: card.note,
+      telephone: EntryVCard.#in(card.tel, types), email: EntryVCard.#in(card.email, types), url: EntryVCard.#in(card.url, types), notes: card.note,
       additionalProperty: [...(card.categories?.length ? [{ value: card.categories.join(', '), type: 'keywords' }] : []), ...(card.extra ?? [])],
       ...(adr && { address: { streetAddress: adr.street, addressLocality: adr.locality, addressRegion: adr.region, postalCode: adr.postalCode, addressCountry: adr.country } }),
       ...(card.uid && { source: { provider, ref: card.uid } })

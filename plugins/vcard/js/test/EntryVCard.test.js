@@ -8,7 +8,7 @@ import { EntryVCard } from '../EntryVCard.js';
 
 test('EntryVCard: una persona sale como tarjeta y vuelve con lo mismo, con sus listas y sus tipos', () => {
   const ana = { id: 'p1', roles: ['person'], name: 'Ana', familyName: 'Gil Roca', notes: 'Hola',
-    telephone: [{ value: '+34 600', type: 'móvil' }, { value: '900', type: 'trabajo' }], email: [{ value: 'ana@acme.example' }], url: [{ value: 'https://ana.example' }],
+    telephone: [{ value: '+34 600', type: 'cell' }, { value: '900', type: 'work' }], email: [{ value: 'ana@acme.example' }], url: [{ value: 'https://ana.example' }],
     address: { streetAddress: 'c/ del Riu, 4', addressLocality: 'Robledo', postalCode: '08999', addressCountry: 'ES' } };
   const [card] = VCard.parse(VCard.file([EntryVCard.card(ana, { organization: 'Acme', roleName: 'Jefa' })]));
   assert.deepEqual([card.n, card.org, card.title], [{ family: 'Gil Roca', given: 'Ana' }, ['Acme'], 'Jefa']);
@@ -17,6 +17,17 @@ test('EntryVCard: una persona sale como tarjeta y vuelve con lo mismo, con sus l
   assert.deepEqual([values.name, values.familyName, values.telephone, values.email, values.url, values.notes, values.source],
     ['Ana', 'Gil Roca', ana.telephone, ana.email, ana.url, 'Hola', { provider: 'vcard', ref: 'p1' }]);
   assert.deepEqual(values.address, { streetAddress: 'c/ del Riu, 4', addressLocality: 'Robledo', addressRegion: '', postalCode: '08999', addressCountry: 'ES' });
+});
+
+test('EntryVCard: the types of a card can go in the words of the application, both ways, and the ones it does not name go as they are', () => {
+  const types = { cell: 'mobile', work: 'office' };
+  const ana = { id: 'p1', roles: ['person'], name: 'Ana', telephone: [{ value: '600', type: 'mobile' }, { value: '900', type: 'office' }, { value: '700', type: 'fax' }] };
+  const out = EntryVCard.card(ana, { types });
+  assert.deepEqual(out.tel, [{ value: '600', type: 'cell' }, { value: '900', type: 'work' }, { value: '700', type: 'fax' }]);
+  const [card] = VCard.parse(VCard.file([out]));
+  assert.deepEqual(EntryVCard.valuesOf(card, { types }).telephone, ana.telephone);
+  assert.deepEqual(EntryVCard.valuesOf(card).telephone.map(item => item.type), ['cell', 'work', 'fax'], 'without words, the card ones');
+  assert.deepEqual(EntryVCard.valuesOf(card, { provider: 'phone' }).source, { provider: 'phone', ref: 'p1' });
 });
 
 test('EntryVCard: una organizacion se reconoce por su tipo o porque se llama como su ORG; el nombre sale de donde este', () => {

@@ -8,7 +8,9 @@ It has two parts, both in [`js/`](js/):
   and 4.0; this adds what phones give and it does not take: 2.1, a byte order mark, and a file where a bad card does not lose the others. It writes 3.0,
   which every address book imports.
 - **`EntryVCard.js`**: the bridge to the core. `EntryVCard.card(entry, ...)` turns an entry into a card and `valuesOf(card)` turns a card into what the
-  editors of `js/contacts/` take. It imports the core as `contacts-rosetta/contacts/...`.
+  editors of `js/contacts/` take. It imports the core as `contacts-rosetta/contacts/...`. The types of a card (`cell`, `work`, `home`...) go
+  as they are, unless the application gives its own words for them, both ways: `card(entry, { types })` and `valuesOf(card, { types })`, with
+  `types = { cell: 'mobile', work: 'office' }`.
 
 ## It needs ical.js
 
