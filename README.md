@@ -73,6 +73,10 @@ copy differs from its manifest.
 
 What is not done yet and what is still undecided is listed in one place: [`spec/MODEL.md`](spec/MODEL.md), section 9.
 
+## Versions
+
+The releases and what each one contains are listed in [`CHANGELOG.md`](CHANGELOG.md).
+
 ## License
 
 GPL-3.0-or-later; the text is in [`LICENSE`](LICENSE).
