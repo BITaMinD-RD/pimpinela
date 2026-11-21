@@ -86,7 +86,7 @@ export class UsersView {
         });
         this.#screen = new MasterEditorView({
             editor: this.#editor, element: options.element, document: this.#document, fields: UsersView.FIELDS, merge: false, pin: false,
-            labels: { new: 'Nuevo', newTitle: L.newTitle, remove: L.remove }, removeQuestion: L.removeQuestion,
+            labels: { newTitle: L.newTitle, remove: L.remove }, removeQuestion: L.removeQuestion,
             context: () => this.#context(), titleOf: user => user.userName, searchOf: user => `${user.userName} ${OrganizationsEntry.fullName(user)}`,
             noteOf: (user, context) => UsersDirectory.noteOf(UsersDirectory.rowOf(user, context)), fadedOf: user => !OrganizationsEntry.isActive(user),
             askOnNew: async () => [{ key: 'person', label: L.existing, choices: await this.#editor.candidates() }],

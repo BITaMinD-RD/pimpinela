@@ -25,7 +25,7 @@ export class MasterEditorView {
     /** Como se llama cada clase al preguntar por ella */
     static KIND_NAMES = /** @type {Record<string, string>} */ ({ persons: 'persona', organizations: 'organización', teams: 'equipo', sites: 'sede', users: 'usuario' });
 
-    static LABELS = { search: 'Buscar...', new: 'Nuevo', newTitle: 'Nuevo', empty: 'Ningún resultado.', remove: 'Borrar' };
+    static LABELS = { newTitle: 'Nuevo', empty: 'Ningún resultado.', remove: 'Borrar' };
 
     /** @type {MasterEditor} */
     #editor;
@@ -162,7 +162,7 @@ export class MasterEditorView {
         this.#list = /** @type {any} */ (this.#make('wax-list-manager', { searchPlaceholder: o.labels.search, newLabel: o.labels.new, empty: o.labels.empty }, [ui.filters]));
         this.#list.addEventListener('wax-select', event => this.#open(this.#entries.find(e => e.id === /** @type {CustomEvent} */ (event).detail.key) ?? null));
         this.#list.addEventListener('wax-new', async () => {
-            const asked = o.askOnNew ? await Floating.ask({ document: this.#document, title: o.labels.new, fields: await o.askOnNew() }) : {};
+            const asked = o.askOnNew ? await Floating.ask({ document: this.#document, title: o.labels.new ?? o.labels.newTitle, fields: await o.askOnNew() }) : {};
             if (asked === null) return;
             await this.#open(null);
             Object.assign(ui.extra, asked);
@@ -754,7 +754,7 @@ export class MasterEditorView {
  * @typedef {object} MasterEditorView.Options
  * @property {MasterEditor} editor Quien valida y escribe
  * @property {HTMLElement} element Donde se dibuja
- * @property {Partial<typeof MasterEditorView.LABELS>} [labels] Por si alguna pantalla los quiere distintos
+ * @property {Partial<typeof MasterEditorView.LABELS & {search: string, new: string}>} [labels] Por si alguna pantalla los quiere distintos; `search` (lo que dice la caja de busqueda) y `new` (el boton) no tienen texto aqui: sin ellos los pone el idioma de la pagina (webawesome-extras)
  * @property {{key: string, label: string, typeLabel?: string, type?: 'text' | 'textarea' | 'select' | 'multi' | 'checks' | 'panel' | 'values' | 'color' | 'number' | 'boolean', edit?: (entry: any | null, form: MasterEditorView.Form) => HTMLElement, show?: (entry: any) => HTMLElement | null, swatches?: string[], empty?: string, row?: string, narrow?: boolean, details?: boolean, display?: (value: any, context: any) => any, create?: (name: string) => Promise<string>, title?: string, when?: (entry: any | null, context: any) => boolean, addLabel?: string, editLabel?: string, preferredLabel?: string, valueFrom?: (entry: any, context: any) => any, inherits?: boolean, fallback?: (entry: any, context: any) => any, preferred?: (entry: any, context: any) => string[], placeholder?: (entry: any | null, context: any) => string, choices?: (context: any) => Promise<{value: string, label: string}[]> | {value: string, label: string}[]}[]} fields
  * @property {(entry: any, context: any) => string} [titleOf] Como se llama en la lista, si no como se lee (`OrganizationsEntry.shownNames`); el dibujito es el de su rol
  * @property {(entry: any, context: any) => string | undefined} [noteOf] La nota de la linea
