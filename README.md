@@ -24,6 +24,7 @@ The full model (data, contract, editors, deletion policy, who does what) is expl
 | [`python/`](python/) | the `rosetta` package: list and SQLite stores, the wire protocol, sign-in and the LDAP adapter. Standard library only | Python >= 3.10 |
 | [`js/contacts/`](js/contacts/) | the JavaScript core: stores, headless editors, the wire protocol, JSContact and the case reader. No dependencies | ES modules |
 | [`js/contacts-ui/`](js/contacts-ui/) | the screens of the core: master editor view, members, users, details, sources. Imports `../contacts/`, `../forms/`, `../history/` and `../text/`; needs Web Awesome and [webawesome-extras](../webawesome-extras) (the `wax-*` elements) loaded by the page | ES modules |
+| [`plugins/vcard/`](plugins/vcard/) | the vCard plugin: reads and writes `.vcf` files and bridges their cards to entries. Imports the core as `contacts-rosetta/contacts/...` and needs [ical.js](https://github.com/kewisch/ical.js) (optional, only for whoever uses it) | ES modules |
 | `js/vendor/`, `js/forms/`, `js/history/`, `js/text/` | **generated copies** of modules of [webutils](../webutils) (see below); not edited here | ES modules |
 
 ## Tests
@@ -34,15 +35,20 @@ Each module is tested on its own and reads the cases from `spec/compliance/cases
     cd js/contacts && node --test test/*.test.js     # JavaScript
     cd js/contacts-ui && node --test test/*.test.js  # the screens
     cd js && node --test tools/test/*.test.js        # the generated copies are untouched
+    npm run test:vcard                               # the vCard plugin (after `npm install`, which brings ical.js)
 
-(`npm test` in `js/contacts/` does the same.) No network is needed.
+(`npm test` in `js/contacts/` does the same for the core, and `npm test` at the root runs all the JavaScript suites.) No network is needed, except
+`npm install` once for ical.js.
 
 ## How an application brings it in
 
 - **Python**: install it from its folder, without downloading anything: `pip install /path/to/contacts-rosetta/python` (with `-e` it follows
   changes; offline, add `--no-build-isolation`).
+- **npm**: `npm install contacts-rosetta`, published from the repository root (`package.json`), which ships `js/contacts`, `js/contacts-ui`, `js/forms`,
+  `js/history`, `js/text` and `plugins/vcard/js` without tests, as `contacts-rosetta/contacts/*`, `contacts-rosetta/contacts-ui/*`, ... and
+  `contacts-rosetta/plugins/vcard/*`. The vCard plugin needs `ical.js`, an optional peer dependency.
 - **JavaScript**: the application carries a **generated copy** of the core and never edits it. A script in the application copies only the
-  sources of `js/contacts/` and `js/contacts-ui/` (no tests or cases) and writes a `MANIFEST.json` with the commit it comes from and the hash of each
+  sources of `js/contacts/`, `js/contacts-ui/` and `plugins/vcard/js/` (no tests or cases) and writes a `MANIFEST.json` with the commit it comes from and the hash of each
   file; a test in the application fails if someone edits the copy by hand. The script refuses to copy from a repository with
   uncommitted changes. The script is `js/vendor/Vendor.js` of [webutils](../webutils), which is where it lives; the application only lists
   what it takes (`tools/vendor.mjs` in the calendar application).

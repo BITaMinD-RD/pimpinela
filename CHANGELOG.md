@@ -2,7 +2,7 @@
 
 ## 0.1.0
 
-The first release. The npm package `contacts-rosetta` (from `js/`) and the PyPI package `contacts-rosetta` (from `python/`) share this version.
+The first release. The npm package `contacts-rosetta` (from the repository root) and the PyPI package `contacts-rosetta` (from `python/`) share this version.
 
 - **The contract and the model** (`spec/`): the four verbs of a store (`get`, `query`, `set`, `changes`, shaped like JMAP), the entry model on
   JSContact (RFC 9553) with memberships that carry a role, sources, editors and the deletion policy (`spec/MODEL.md`), the comparison with the
@@ -14,3 +14,5 @@ The first release. The npm package `contacts-rosetta` (from `js/`) and the PyPI 
 - **JavaScript core** (`js/contacts/`, no dependencies): stores, headless editors, the wire protocol, JSContact and change feeds.
 - **JavaScript screens** (`js/contacts-ui/`): master editor view, members, users, details and sources; they need Web Awesome and
   webawesome-extras loaded by the page. Published together with the generated copies of `forms`, `history` and `text` they import.
+- **vCard plugin** (`plugins/vcard/`): `VCard` reads and writes `.vcf` files (2.1, 3.0 and 4.0 in, 3.0 out) and `PartyVCard` bridges their cards to
+  entries. It imports ical.js by its package name, which is an optional peer dependency (`^2.2.1`): only whoever uses the plugin installs it.
