@@ -7,7 +7,7 @@ It has two parts, both in [`js/`](js/):
   the text of a `.vcf`. It knows nothing about Rosetta. The hard part of the format is done by [ical.js](https://github.com/kewisch/ical.js), which reads 3.0
   and 4.0; this adds what phones give and it does not take: 2.1, a byte order mark, and a file where a bad card does not lose the others. It writes 3.0,
   which every address book imports.
-- **`PartyVCard.js`**: the bridge to the core. `PartyVCard.card(entry, ...)` turns an entry into a card and `valuesOf(card)` turns a card into what the
+- **`EntryVCard.js`**: the bridge to the core. `EntryVCard.card(entry, ...)` turns an entry into a card and `valuesOf(card)` turns a card into what the
   editors of `js/contacts/` take. It imports the core as `contacts-rosetta/contacts/...`.
 
 ## It needs ical.js
@@ -23,7 +23,7 @@ From npm:
     npm install contacts-rosetta ical.js
 
     import { VCard } from 'contacts-rosetta/plugins/vcard/VCard.js';
-    import { PartyVCard } from 'contacts-rosetta/plugins/vcard/PartyVCard.js';
+    import { EntryVCard } from 'contacts-rosetta/plugins/vcard/EntryVCard.js';
 
 Both bare names, `ical.js` and `contacts-rosetta/...`, are resolved by Node and by bundlers. In a page without a bundler an import map has to say where they are
 (`"ical.js"` to the file of ical.js, `"contacts-rosetta/contacts/"` to wherever the core is served). An application that carries a generated copy of the
