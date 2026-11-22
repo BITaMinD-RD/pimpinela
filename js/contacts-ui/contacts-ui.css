@@ -1,4 +1,4 @@
-/* Las fichas: la lista a un lado, el formulario y el mapa al otro */
+/* The records: the list on one side, the form and the map on the other */
 .campos {
     --item-border: var(--color-surface-border); --item-accent: var(--color-accent-fill-loud, #c26d00); --gui-muted: var(--color-text-quiet, #888); --item-hover: var(--color-accent-fill-quiet, rgba(0, 0, 0, .04)); --item-selected: color-mix(in srgb, var(--color-accent-fill-loud, #c26d00) 14%, var(--color-surface-default, #fff));
     display: grid;
@@ -16,7 +16,7 @@
     font-family: inherit;
     transition: all 0.2s ease;
     align-items: center;
-    height: var(--wa-form-control-height);   /* la misma altura que un boton y un combo */
+    height: var(--wa-form-control-height);   /* the same height as a button and a combo */
     width: 100%;
     padding: 0 12px;
     background: var(--wa-color-surface-default);
@@ -72,7 +72,7 @@ label > wax-combobox { margin: 4px 0 0; }
     .campos-alrededor { grid-template-columns: 1fr; }
 }
 
-/* Lo que hay alrededor del campo: la lista (sus dibujitos en el mapa son de lib/osm-ui/MapPicker.css) */
+/* What surrounds the field: the list (the markers on the map are styled by <wax-map-picker> in its own shadow DOM, not here) */
 .campos-sitios {
     margin: 0 0 12px;
     max-height: 220px;
@@ -80,7 +80,7 @@ label > wax-combobox { margin: 4px 0 0; }
     font-size: var(--fs-s, 12px);
 }
 
-/* La lista de sitios y, a su derecha, los detalles del elegido */
+/* The list of sites and, to its right, the details of the chosen one */
 .campos-alrededor {
     display: grid;
     grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
@@ -100,7 +100,7 @@ label > wax-combobox { margin: 4px 0 0; }
 }
 .campos-detalle .detalle-vinculo { display: block; margin-top: 8px; font-size: var(--fs-s, 12px); }
 
-/* Los filtros de arriba de la lista de organizaciones y de equipos: lo que sigues y la competicion */
+/* The filters above the list of organizations and teams: what you follow and the competition */
 .campos-filtros {
     display: flex;
     flex-wrap: wrap;
@@ -110,7 +110,7 @@ label > wax-combobox { margin: 4px 0 0; }
 .campos-filtros wax-combobox { flex: 1 1 140px; margin-bottom: 0; }
 .campos-filtros[hidden] { display: none; }
 
-/* La lista ordenada de sedes: la primera es la principal */
+/* The ordered list of sites: the first one is the main one */
 .campos-orden-campo { margin-bottom: var(--control-gap, 12px); font-size: var(--fs-s, 12px); }
 .campos-orden { margin: 8px 0; padding-left: 20px; }
 .campos-orden li { display: flex; gap: 4px; align-items: center; padding: 2px 0; }
@@ -118,15 +118,15 @@ label > wax-combobox { margin: 4px 0 0; }
 .campos-orden li.principal span { font-weight: 600; }
 .campos-orden wa-button { font-size: var(--fs-s, 12px); }
 
-/* El resumen de las sedes en el formulario, y la ventana flotante donde se editan */
+/* The summary of the sites in the form, and the floating window where they are edited */
 .campos-orden-widget { display: flex; gap: 8px; align-items: center; margin-top: 4px; }
 .campos-orden-resumen { flex: 1; }
-/* El ancho de la ventana (un wa-dialog); el resto, su borde, su fondo y la sombra, es de Web Awesome */
+/* The width of the window (a wa-dialog); the rest, its border, background and shadow, comes from Web Awesome */
 .campos-orden-dialogo { --width: min(92vw, 480px); }
-/* La ventana que pregunta por cada cosa al borrar (<wax-ask-each>, que es un wa-dialog por dentro) mide lo mismo */
+/* The window that asks about each thing when deleting (<wax-ask-each>, a wa-dialog inside) has the same width */
 wax-ask-each { --ask-each-width: min(92vw, 480px); }
 
-/* El cuadro que filtra mientras se escribe, dentro de la ventana de las sedes */
+/* The box that filters while typing, inside the sites window */
 .campos-orden-dialogo .campos-combo-entrada { margin-bottom: 4px; }
 .campos-combo-lista {
     list-style: none;
@@ -145,39 +145,39 @@ wax-ask-each { --ask-each-width: min(92vw, 480px); }
 
 input[type="color"].input { padding: 2px; height: 32px; width: 64px; }
 
-/* Un campo corto (la letra) a la derecha de otro mas largo (el nombre), en la misma fila */
+/* A short field (the letter) to the right of a longer one (the name), on the same row */
 .campos-fila > label.estrecho, .campos-fila > wa-input.estrecho { flex: 0 0 90px; }
 
-/* Las sedes que un equipo hereda de su organizacion: se ven, pero apagadas, porque no son suyas */
+/* The sites that a team inherits from its organization: they show, but dimmed, because they are not its own */
 .campos-orden-resumen.heredado { color: var(--color-text-quiet, #777); font-style: italic; }
 
-/* Un interruptor en un formulario: su texto y el interruptor en la misma linea */
+/* A switch in a form: its text and the switch on the same line */
 .campos-form .campos-interruptor { flex: 0 0 auto; }
 
-/* Las notas de los partidos a mano (lista vacia, los que da el proveedor) con la separacion de siempre */
+/* The notes of the hand-made matches (empty list, the ones the provider gives) with the usual spacing */
 .campos-partidos .calendario-nota { margin: 0 0 var(--control-gap, 12px); }
 
-/* El generador de liguillas, debajo de los partidos a mano */
+/* The mini-league generator, below the hand-made matches */
 .campos-generador { margin-top: var(--control-gap, 12px); }
 .campos-generador > summary { cursor: pointer; font-size: var(--fs-s, 12px); margin-bottom: var(--control-gap, 12px); }
-/* La propuesta: cada partido en una linea (su nombre, el dia y la hora, y el aspa) */
+/* The proposal: each match on one line (its name, the day and time, and the cross) */
 .campos-propuesta .campos-fila { flex-wrap: nowrap; align-items: center; margin-bottom: 8px; }
 .campos-propuesta .campos-fila > span { flex: 1 1 auto; min-width: 0; font-size: var(--fs-s, 12px); }
 .campos-propuesta .campos-fila > .input, .campos-propuesta .campos-fila > wa-input, .campos-propuesta .campos-fila > wa-time-input { flex: 0 0 auto; width: auto; margin: 0; }
-/* El resultado de un partido: dos cajas estrechas, una al lado de otra */
+/* The result of a match: two narrow boxes, side by side */
 .campos-goles { width: 4.5em; }
 .campos-propuesta .campos-fila > wa-button { flex: 0 0 auto; font-size: var(--fs-s, 12px); }
 
-/* Una lista de equipos (los de un grupo, los de una liguilla): el nombre a la izquierda y el aspa de quitar a la derecha */
+/* A list of teams (those of a group, those of a mini-league): the name on the left and the remove cross on the right */
 .campos-miembros { margin: 0 0 var(--control-gap, 12px); font-size: var(--fs-s, 12px); }
 .campos-miembros wa-button { font-size: var(--fs-s, 12px); }
 .campos-miembros .members-row { margin: 0 0 0 auto; }
 
-/* Las pestañas de Editar y, a la derecha, deshacer y rehacer de la pantalla que se ve */
-/* Las pestañas de Editar (un wa-tab-group dentro del de arriba): deshacer y rehacer, a la derecha de las pestañas */
+/* The Edit tabs and, on the right, undo and redo of the screen being shown */
+/* The Edit tabs (a wa-tab-group inside the one above): undo and redo, to the right of the tabs */
 .secundarias .acciones-editar { margin: 0 0 0 auto; align-self: center; flex-wrap: nowrap; }
 
-/* El nombre y las señas: la vista de mostrar, con todo lo que se sabe, y al pulsar Editar la de editar */
+/* The name and the contact details: the display view, with everything known, and the edit view when Edit is pressed */
 .campos-senas { margin-bottom: var(--control-gap, 12px); font-size: var(--fs-m, 14px); }
 .campos-senas [hidden] { display: none; }
 .campos-senas-nombre { margin: 0; font-size: 1.3em; }
@@ -188,12 +188,12 @@ input[type="color"].input { padding: 2px; height: 32px; width: 64px; }
 .campos-etiquetas { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
 .campos-etiqueta { padding: 1px 8px; border-radius: 999px; font-size: var(--fs-s, 12px); background: var(--color-surface-lowered, rgba(0, 0, 0, .06)); }
 .campos-senas-imagen { max-width: 160px; max-height: 120px; border-radius: 6px; }
-/* Lo que llega de arriba: tenue mientras no se cambie, y el boton para volver a ello */
+/* What comes from above: dimmed while not changed, and the button to go back to it */
 .campos-heredado { opacity: .55; }
 .campos-con-herencia { display: inline-flex; align-items: flex-end; gap: 4px; }
 .campos-muestra { display: inline-block; width: 1.2em; height: 1.2em; border-radius: 4px; vertical-align: text-bottom; }
 
-/* Una seccion de la ficha: su titulo y, a la derecha, su boton (Nuevo, Editar) */
+/* A section of the record: its title and, on the right, its button (New, Edit) */
 .campos-seccion { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; }
 .campos-seccion .section-label { margin: 0; }
 .campos-rol-titulo { margin: 6px 0 2px; font-size: var(--fs-s, 12px); font-weight: 600; color: var(--color-text-quiet); }
@@ -209,7 +209,7 @@ wax-item-list.campos-miembros::part(line) { padding: 4px 0; }
 .campos-valores .campos-fila > wa-input:not(.estrecho) { min-width: 0; }
 .campos-pie { margin-top: 16px; color: var(--color-text-quiet); }
 
-/* La ficha: los datos y, a su derecha, lo que lleva al lado (el mapa). Si no caben, uno debajo del otro */
+/* The record: the data and, to its right, what goes beside it (the map). If they do not fit, one below the other */
 .campos-columnas { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 16px; }
 .campos-columnas > * { flex: 1 1 260px; min-width: 0; }
 .campos-columnas .campos-mapa { margin-top: 0; }
