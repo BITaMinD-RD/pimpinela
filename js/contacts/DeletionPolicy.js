@@ -1,37 +1,37 @@
 // @ts-check
 
 /**
- * Que pasa al borrar una entrada con lo que tiene dentro (lo que cuelga de ella por pertenencias, sea de la clase que sea): lo decide cada aplicacion, pasando
- * esto como datos. La libreria trae el mecanismo (`Deletion`) y un valor por defecto; no sabe de equipos ni de grupos.
+ * What happens on deleting an entry with what it has inside (what hangs from it through memberships, of whatever kind): each application decides it, passing
+ * this as data. The library brings the mechanism (`Deletion`) and a default value; it knows nothing about teams or groups.
  *
  * ```js
  * { default: { contents: 'detach', confirm: 'once', pinned: 'survives', pinnedSelf: 'allow' },
  *   except: [{ from: 'competitions', to: 'groups', contents: 'cascade' }] }
  * ```
  *
- * `default` vale para toda relacion (un contenedor y lo que tiene dentro); cada `except` la cambia para las que cumplen su `from` (la clase del que se borra), su
- * `to` (la de lo que tiene dentro) y su `role` (el `roleName` de la pertenencia), todos opcionales y cada uno una clase o una lista; vale el primero que encaja.
- * Las pertenencias cuyo extremo se borra se van siempre. Las opciones:
+ * `default` applies to every relation (a container and what it has inside); each `except` changes it for those that meet its `from` (the kind of what is deleted), its
+ * `to` (that of what is inside) and its `role` (the `roleName` of the membership), all optional and each one a kind or a list; the first one that fits applies.
+ * Memberships whose end is deleted always go. The options:
  *
- * - `contents`, que pasa con lo que hay dentro de lo que se borra: `block` (no se borra mientras tenga algo), `detach` (se borra y se queda lo de dentro, aunque
- *   quede suelto), `cascade` (se va tambien lo que solo estaba dentro de ello, y asi hacia abajo: lo que esta tambien dentro de otra cosa que se queda, solo se
- *   suelta) o `ask` (como `cascade`, pero cada entrada que se iria la decide quien pregunta).
- * - `confirm`: `once` (un resumen) o `each` (una por una). La libreria solo lo dice en el plan; pregunta la pantalla.
- * - `pinned`, que hace la chincheta (puesta solo a mano) en lo que se iria: `survives` (no se lo lleva, solo lo suelta), `blocks` (impide borrar lo de arriba), `ask`
- *   (se pregunta aunque lo demas se vaya a la vez) o `ignored` (no cuenta).
- * - `pinnedSelf` (solo en `default`): `protect` (una entrada con chincheta no se borra directamente: se quita antes) o `allow`.
- * - `keep`: una funcion de la aplicacion (`entry => boolean`: a quien sigues) que marca lo que se queda, aparte de la chincheta, y `kept`, que hace con ello
- *   lo mismo que `pinned` (`survives`, `blocks` o `ask`).
- * - `within`: que pasa con una entrada que esta dentro de otra (es su miembro) al borrarla, `detach` (se va su pertenencia) o `block` (no se borra mientras
- *   este colocada).
+ * - `contents`, what happens to what is inside what is deleted: `block` (it is not deleted while it has anything), `detach` (it is deleted and what is inside stays, even if
+ *   left loose), `cascade` (what was only inside it goes too, and so on downwards: what is also inside something else that stays is only
+ *   let go) or `ask` (like `cascade`, but each entry that would go is decided by whoever asks).
+ * - `confirm`: `once` (a summary) or `each` (one by one). The library only says it in the plan; the screen asks.
+ * - `pinned`, what the pin (set by hand only) does on what would go: `survives` (it is not taken along, only let go), `blocks` (it prevents deleting what is above), `ask`
+ *   (it is asked even if the rest goes at the same time) or `ignored` (it does not count).
+ * - `pinnedSelf` (only in `default`): `protect` (an entry with a pin is not deleted directly: it is unpinned first) or `allow`.
+ * - `keep`: a function of the application (`entry => boolean`: whom you follow) that marks what stays, apart from the pin, and `kept`, which does with it
+ *   the same as `pinned` (`survives`, `blocks` or `ask`).
+ * - `within`: what happens to an entry that is inside another (it is its member) on deleting it, `detach` (its membership goes) or `block` (it is not deleted while
+ *   it is placed).
  *
- * `labels` da como se dice cada clase al contar lo que se va (`{teams: {one: 'equipo', many: 'equipos'}}`) y, en `relations`, una pertenencia.
+ * `labels` says how each kind is named when counting what goes (`{teams: {one: 'team', many: 'teams'}}`) and, in `relations`, a membership.
  */
 export class DeletionPolicy {
-  /** Lo que hay si la aplicacion no dice nada */
+  /** What there is if the application says nothing */
   static DEFAULT = /** @type {const} */ ({ contents: 'detach', confirm: 'once', pinned: 'survives', pinnedSelf: 'allow', kept: 'survives', within: 'detach' });
 
-  /** Los valores que admite cada opcion */
+  /** The values each option admits */
   static VALUES = /** @type {Record<string, readonly string[]>} */ ({
     contents: ['block', 'detach', 'cascade', 'ask'],
     confirm: ['once', 'each'],
@@ -52,7 +52,7 @@ export class DeletionPolicy {
 
   /**
    * @param {DeletionPolicy.Data} [data]
-   * @throws {Error} Si una opcion tiene un valor que no existe
+   * @throws {Error} If an option has a value that does not exist
    */
   constructor({ default: base = {}, except = [], labels = {} } = {}) {
     this.default = DeletionPolicy.#checked({ ...DeletionPolicy.DEFAULT, ...base });
@@ -92,10 +92,10 @@ export class DeletionPolicy {
   }
 
   /**
-   * @param {string[]} from Las clases de lo que se borra
-   * @param {string[]} to Las de lo que tiene dentro
-   * @param {string | undefined} [role] El `roleName` de la pertenencia
-   * @returns {DeletionPolicy.Rule & {to?: string[]}} Lo que vale para esa relacion: el primer `except` que encaja sobre `default`; `to` es el suyo, si lo dice
+   * @param {string[]} from The kinds of what is deleted
+   * @param {string[]} to Those of what is inside
+   * @param {string | undefined} [role] The `roleName` of the membership
+   * @returns {DeletionPolicy.Rule & {to?: string[]}} What applies to that relation: the first `except` that fits over `default`; `to` is its own, if it says so
    */
   rule(from, to, role) {
     const has = (/** @type {string[] | undefined} */ wanted, /** @type {string[]} */ kinds) => !wanted || kinds.some(kind => wanted.includes(kind));
@@ -103,32 +103,32 @@ export class DeletionPolicy {
     return { ...this.default, ...found?.options, ...(found?.to && { to: found.to }) };
   }
 
-  /** @returns {string} Si hay que confirmar una vez o una por una, de forma general */
+  /** @returns {string} Whether to confirm once or one by one, in general */
   get confirm() {
     return /** @type {string} */ (this.default.confirm);
   }
 
-  /** @returns {string} Si una entrada con chincheta se puede borrar directamente */
+  /** @returns {string} Whether an entry with a pin can be deleted directly */
   get pinnedSelf() {
     return /** @type {string} */ (this.default.pinnedSelf);
   }
 
   /**
    * @param {string} kind
-   * @returns {{one: string, many: string}} Como se dice una de esa clase
+   * @returns {{one: string, many: string}} How one of that kind is said
    */
   label(kind) {
     return this.labels[kind] ?? { one: 'entrada', many: 'entradas' };
   }
 
-  /** @returns {{one: string, many: string}} Como se dice una pertenencia (`labels.relations`) */
+  /** @returns {{one: string, many: string}} How a membership is said (`labels.relations`) */
   get relation() {
     return this.labels.relations ?? { one: 'pertenencia', many: 'pertenencias' };
   }
 }
 
 /**
- * @typedef {object} DeletionPolicy.Rule Las opciones de una relacion
+ * @typedef {object} DeletionPolicy.Rule The options of a relation
  * @property {'block' | 'detach' | 'cascade' | 'ask'} [contents]
  * @property {'once' | 'each'} [confirm]
  * @property {'survives' | 'blocks' | 'ask' | 'ignored'} [pinned]
@@ -139,11 +139,11 @@ export class DeletionPolicy {
  */
 
 /**
- * @typedef {DeletionPolicy.Rule & {from?: string | string[], to?: string | string[], role?: string}} DeletionPolicy.Exception Una excepcion, como se escribe
+ * @typedef {DeletionPolicy.Rule & {from?: string | string[], to?: string | string[], role?: string}} DeletionPolicy.Exception An exception, as it is written
  */
 
 /**
- * @typedef {object} DeletionPolicy.Except Una excepcion ya leida
+ * @typedef {object} DeletionPolicy.Except An exception already read
  * @property {string[]} [from]
  * @property {string[]} [to]
  * @property {string} [role]
@@ -151,7 +151,7 @@ export class DeletionPolicy {
  */
 
 /**
- * @typedef {object} DeletionPolicy.Data La politica, como la da una aplicacion
+ * @typedef {object} DeletionPolicy.Data The policy, as an application gives it
  * @property {DeletionPolicy.Rule} [default]
  * @property {DeletionPolicy.Exception[]} [except]
  * @property {Record<string, {one: string, many: string}>} [labels]

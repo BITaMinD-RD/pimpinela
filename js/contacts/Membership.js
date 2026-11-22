@@ -1,25 +1,25 @@
 // @ts-check
 
 /**
- * Que una persona forma parte de una organizacion o de un equipo, y con que rol: una cantante, un tesorero, una jefa de proyecto. El rol es
- * un texto que pone quien lo usa: esta libreria no sabe de deporte ni de empresas. Quien tiene dos roles en el mismo sitio tiene dos pertenencias.
+ * That a person is part of an organization or a team, and with what role: a singer, a treasurer, a project lead. The role is
+ * a text set by whoever uses it: this library knows nothing about sport or businesses. Whoever has two roles in the same place has two memberships.
  *
- * Los campos se llaman como en schema.org (`member`, `memberOf`, `roleName`, `position`); la clase no, porque alli es `OrganizationRole`.
+ * The fields are named as in schema.org (`member`, `memberOf`, `roleName`, `position`); the class is not, because there it is `OrganizationRole`.
  *
- * Cada pertenencia se guarda una vez, del miembro a su grupo, y los dos sentidos se leen de ahi. Hay dos ordenes: el de los grupos de un miembro es el de
- * sus `pref` (el 1 es la principal: Pepito, en Tomasa antes que en su asociacion; como en vCard y JSContact), y el de los miembros de un grupo es `position`
- * (la sede principal es la 1). Las que no tienen `pref` van detras de las que lo tienen, y entre ellas como esten en la lista (`inMember`). Un alta va al
- * final, una baja deja un hueco que no estorba y reordenar vuelve a numerar el grupo. Ninguno de los dos depende de donde este cada una en la lista.
+ * Each membership is stored once, from the member to its group, and both directions are read from there. There are two orders: that of the groups of a member is that of
+ * their `pref` (1 is the main one: Pepito, in Tomasa before his association; as in vCard and JSContact), and that of the members of a group is `position`
+ * (the main site is 1). Those without `pref` go after those that have it, and among themselves as they are in the list (`inMember`). An addition goes at the
+ * end, a removal leaves a gap that does no harm and reordering numbers the group again. Neither depends on where each one is in the list.
  *
- * Hay roles que no dicen donde esta un miembro sino en que participa (una empresa en un consorcio, `addLooseRole`): esas pertenencias no cuentan
- * para su principal ni para estar en un solo sitio.
+ * There are roles that do not say where a member is but what it takes part in (a company in a consortium, `addLooseRole`): those memberships do not count
+ * for its main one nor for being in a single place.
  */
 export class Membership {
   /** @type {Set<string>} */
   static #looseRoles = new Set();
 
   /**
-   * Un rol que no dice donde esta su miembro, de quien use la libreria.
+   * A role that does not say where its member is, from whoever uses the library.
    *
    * @param {string} role
    */
@@ -29,7 +29,7 @@ export class Membership {
 
   /**
    * @param {{roleName?: string}} membership
-   * @returns {boolean} Si dice en que participa y no donde esta
+   * @returns {boolean} Whether it says what it takes part in and not where it is
    */
   static isLoose(membership) {
     return membership.roleName !== undefined && Membership.#looseRoles.has(membership.roleName);
@@ -38,22 +38,22 @@ export class Membership {
   /** @type {string} */
   id;
 
-  /** El id de la persona */
+  /** The id of the person */
   /** @type {string} */
   member;
 
-  /** El id de la organizacion o del equipo */
+  /** The id of the organization or the team */
   /** @type {string} */
   memberOf;
 
   /** @type {string | undefined} */
   roleName;
 
-  /** Su sitio entre los miembros del grupo: el 1 es el principal. Sin el, detras de los que lo tienen
+  /** Its place among the members of the group: 1 is the main one. Without it, after those that have it
    * @type {number | undefined} */
   position;
 
-  /** Su sitio entre los grupos de su miembro: el 1 es el principal. Sin el, detras de los que lo tienen
+  /** Its place among the groups of its member: 1 is the main one. Without it, after those that have it
    * @type {number | undefined} */
   pref;
 
@@ -69,8 +69,8 @@ export class Membership {
 
   /**
    * @param {{member: string, memberOf: string, roleName?: string, pref?: number}[]} memberships
-   * @returns {Map<string, string>} Donde esta cada miembro: un equipo, en su organizacion. Quien esta en varios sitios, en el principal, que es el primero
-   *   de los suyos (`inMember`) (como la primera sede): Pepito, en Tomasa aunque tambien sea de una asociacion. En lo que solo participa no esta (`isLoose`)
+   * @returns {Map<string, string>} Where each member is: a team, in its organization. Whoever is in several places, in the main one, which is the first
+   *   of theirs (`inMember`) (like the first site): Pepito, in Tomasa even if he is also in an association. In what it only takes part in it is not (`isLoose`)
    */
   static groupByMember(memberships) {
     /** @type {Map<string, string>} */
@@ -80,10 +80,10 @@ export class Membership {
   }
 
   /**
-   * La unica regla del orden de los grupos de un miembro: por `pref`, y las que no lo tienen detras y como esten en la lista.
+   * The only rule for the order of the groups of a member: by `pref`, and those without it after and as they are in the list.
    *
    * @template {{pref?: number}} T
-   * @param {T[]} memberships De uno o de varios miembros: solo se comparan las de un mismo miembro, y el orden entre ellas es el mismo
+   * @param {T[]} memberships Of one or several members: only those of the same member are compared, and the order among them is the same
    * @returns {T[]} Una copia, ordenada
    */
   static #byPref(memberships) {
@@ -94,7 +94,7 @@ export class Membership {
    * @template {{member: string, pref?: number}} T
    * @param {T[]} memberships
    * @param {string} member
-   * @returns {T[]} Las de sus grupos, por `pref`; las que no lo tienen, detras y como esten en la lista. La primera que no es `isLoose` es la principal
+   * @returns {T[]} Those of its groups, by `pref`; those without it, after and as they are in the list. The first that is not `isLoose` is the main one
    */
   static inMember(memberships, member) {
     return Membership.#byPref(memberships.filter(m => m.member === member));
@@ -103,8 +103,8 @@ export class Membership {
   /**
    * @param {{member: string, memberOf: string, position?: number}[]} memberships
    * @param {string} group
-   * @param {Set<string>} of Los ids de esa clase: las sedes
-   * @returns {string[]} Los miembros de esa clase que tiene, por orden: la primera sede es la de por defecto
+   * @param {Set<string>} of The ids of that kind: the sites
+   * @returns {string[]} The members of that kind it has, in order: the first site is the default one
    */
   static membersOf(memberships, group, of) {
     return Membership.inGroup(memberships, group).filter(m => of.has(m.member)).map(m => m.member);
@@ -114,7 +114,7 @@ export class Membership {
    * @template {{memberOf: string, position?: number}} T
    * @param {T[]} memberships
    * @param {string} group
-   * @returns {T[]} Las de sus miembros, por `position`; las que no lo tienen, detras y como esten en la lista
+   * @returns {T[]} Those of its members, by `position`; those without it, after and as they are in the list
    */
   static inGroup(memberships, group) {
     return memberships.filter(m => m.memberOf === group).sort((a, b) => (a.position ?? Infinity) - (b.position ?? Infinity));
@@ -123,21 +123,21 @@ export class Membership {
   /**
    * @param {{memberOf: string, position?: number}[]} memberships
    * @param {string} group
-   * @returns {number} La de un miembro nuevo del grupo: el ultimo
+   * @returns {number} That of a new member of the group: the last one
    */
   static nextPosition(memberships, group) {
     return Math.max(0, ...memberships.filter(m => m.memberOf === group).map(m => m.position ?? 0)) + 1;
   }
 
   /**
-   * Las pone en otro orden: entre los miembros de su grupo (`memberOf`, que vuelve a numerar el grupo con `position`) o entre los grupos de su miembro
-   * (`member`, que vuelve a numerar sus grupos con `pref`, sin las que solo participan). El primero es el principal. Solo se mueven ellas: las demas se
-   * quedan en su sitio. La lista queda en el mismo orden, y solo cambian esos campos.
+   * Puts them in another order: among the members of their group (`memberOf`, which numbers the group again with `position`) or among the groups of their member
+   * (`member`, which numbers its groups again with `pref`, without those that only take part). The first one is the main one. Only they move: the others
+   * stay in place. The list stays in the same order, and only those fields change.
    *
    * @template {{id: string, member: string, memberOf: string, position?: number, pref?: number}} T
    * @param {T[]} memberships
-   * @param {string[]} ids Las que se ordenan, ya en su orden: todas del mismo grupo, o del mismo miembro
-   * @param {'member' | 'memberOf'} among Entre quienes: los miembros del grupo, o los grupos del miembro
+   * @param {string[]} ids Those being ordered, already in their order: all of the same group, or of the same member
+   * @param {'member' | 'memberOf'} among Among whom: the members of the group, or the groups of the member
    * @returns {T[]}
    */
   static reordered(memberships, ids, among) {
@@ -155,8 +155,8 @@ export class Membership {
   /**
    * @param {{member: string, memberOf: string}[]} memberships
    * @param {string} id
-   * @param {Set<string>} of Los ids de esa clase: las sedes
-   * @returns {{site: string, from: string} | undefined} Su primer miembro de esa clase, subiendo por el arbol hasta quien lo tenga: lo suyo y, si no, lo que hereda
+   * @param {Set<string>} of The ids of that kind: the sites
+   * @returns {{site: string, from: string} | undefined} Its first member of that kind, climbing the tree until whoever has one: its own and, if not, what it inherits
    */
   static firstUp(memberships, id, of) {
     const up = Membership.valueUp(Membership.groupByMember(memberships.filter(m => !of.has(m.member))), id, from => Membership.membersOf(memberships, from, of)[0]);
@@ -164,13 +164,13 @@ export class Membership {
   }
 
   /**
-   * El unico recorrido de la cadena de grupos entera, en un sentido (`memberDeep`, `memberOfDeep` y el cambio que cerraria un circulo). A diferencia de
-   * `groupByMember`, sigue todos los grupos de cada uno y no solo el principal; solo las que no son `isLoose`. Un circulo no se repite: cada uno entra una vez.
+   * The only walk of the whole chain of groups, in one direction (`memberDeep`, `memberOfDeep` and the change that would close a circle). Unlike
+   * `groupByMember`, it follows all the groups of each one and not only the main one; only those that are not `isLoose`. A circle is not repeated: each one enters once.
    *
    * @param {{member: string, memberOf: string, roleName?: string}[]} memberships
-   * @param {string} id Por donde se empieza
-   * @param {'up' | 'down'} direction `up`: los grupos en los que esta, y los de estos; `down`: los que estan en el, y los de estos
-   * @returns {Set<string>} El y todo lo que alcanza, aunque no este en ninguna pertenencia
+   * @param {string} id Where it starts
+   * @param {'up' | 'down'} direction `up`: the groups it is in, and those of these; `down`: those that are in it, and those of these
+   * @returns {Set<string>} It and everything it reaches, even if it is in no membership
    */
   static reach(memberships, id, direction) {
     const [from, to] = direction === 'up' ? ['member', 'memberOf'] : ['memberOf', 'member'];
@@ -185,10 +185,10 @@ export class Membership {
   }
 
   /**
-   * @param {Map<string, string>} groups Lo que da `groupByMember`
+   * @param {Map<string, string>} groups What `groupByMember` gives
    * @param {string} id
-   * @param {(id: string) => any} valueOf Lo que dice cada uno de los que hay por el camino
-   * @returns {{value: any, from: string} | undefined} Lo primero que se encuentra subiendo por el arbol, y de quien es: nada se copia
+   * @param {(id: string) => any} valueOf What each one of those on the way says
+   * @returns {{value: any, from: string} | undefined} The first thing found climbing the tree, and whose it is: nothing is copied
    */
   static valueUp(groups, id, valueOf) {
     let from = /** @type {string | undefined} */ (id);
@@ -200,9 +200,9 @@ export class Membership {
   }
 
   /**
-   * @param {Map<string, string>} groups Lo que da `groupByMember`
+   * @param {Map<string, string>} groups What `groupByMember` gives
    * @param {string} id
-   * @returns {string | undefined} Lo mas alto de lo que cuelga: de un empleado, su departamento y de este, `Tomates SA`
+   * @returns {string | undefined} The highest of what it hangs from: of an employee, their department and of this, `Tomates SA`
    */
   static topGroup(groups, id) {
     const path = Membership.pathUp(groups, id);
@@ -210,9 +210,9 @@ export class Membership {
   }
 
   /**
-   * @param {Map<string, string>} groups Lo que da `groupByMember`
+   * @param {Map<string, string>} groups What `groupByMember` gives
    * @param {string} id
-   * @returns {string[]} El y todo lo que tiene encima: de un empleado, el, su departamento y `Tomates SA`
+   * @returns {string[]} It and everything above it: of an employee, they, their department and `Tomates SA`
    */
   static pathUp(groups, id) {
     const path = [id];
@@ -223,9 +223,9 @@ export class Membership {
   /**
    * @param {{id: string, member: string, memberOf: string, pref?: number}[]} memberships
    * @param {string} member
-   * @param {string | undefined} memberOf Sin el, deja de estar donde estaba
-   * @param {string} id El de la pertenencia, si hay que crearla
-   * @returns {any[]} Con ese miembro ahi en vez de en su principal, y ahi como principal (`pref` 1); lo demas se queda. La misma lista si no cambia nada
+   * @param {string | undefined} memberOf Without it, it stops being where it was
+   * @param {string} id That of the membership, if it has to be created
+   * @returns {any[]} With that member there instead of in its main one, and there as the main one (`pref` 1); the rest stays. The same list if nothing changes
    */
   static placed(memberships, member, memberOf, id) {
     const now = Membership.groupByMember(memberships).get(member);
@@ -238,7 +238,7 @@ export class Membership {
    * @template {{id: string, member: string, pref?: number}} T
    * @param {T[]} memberships
    * @param {{id: string, member: string, memberOf: string, roleName?: string, position?: number}} added Una pertenencia nueva
-   * @returns {any[]} Con ella detras de la lista y, si no es `isLoose`, como la principal de su miembro (`pref` 1): las de ese miembro pasan a 2, 3...
+   * @returns {any[]} With it at the end of the list and, if it is not `isLoose`, as the main one of its member (`pref` 1): those of that member become 2, 3...
    */
   static first(memberships, added) {
     if (Membership.isLoose(added)) return [...memberships, added];
@@ -254,7 +254,7 @@ export class Membership {
     return new Membership(json);
   }
 
-  /** @returns {Record<string, any>} Solo lo que se sabe */
+  /** @returns {Record<string, any>} Only what is known */
   toJSON() {
     return Object.fromEntries(Object.entries(this).filter(([, value]) => value !== undefined));
   }

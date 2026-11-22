@@ -3,22 +3,22 @@
 import { StoreError } from './StoreError.js';
 
 /**
- * Un almacen que esta al otro lado de la red, con los cuatro verbos de JMAP (`ListStore`): cada verbo arma un pedido de una sola llamada, con el cable de
- * `WIRE.md` (el de Rosetta), y lo manda con `send`. Quien lo usa no sabe que no esta aqui. Un `error` de la llamada se lanza como lo lanza `ListStore`, un
- * `StoreError` con su `type` (`stateMismatch`, `forbidden`...); lo que falla de un objeto de un `set` vuelve en la respuesta, como siempre.
+ * A store on the other side of the network, with the four JMAP verbs (`ListStore`): each verb builds a request of a single call, with the wire format of
+ * `WIRE.md` (Rosetta's), and sends it with `send`. Whoever uses it does not know it is not here. An `error` of the call is thrown as `ListStore` throws it, a
+ * `StoreError` with its `type` (`stateMismatch`, `forbidden`...); what fails for a single object of a `set` comes back in the response, as always.
  *
- * No tiene `state` al momento (lo sabe el servidor): se pregunta con `get`, `query` o `changes`, que lo traen.
+ * It has no `state` at hand (the server knows it): it is asked with `get`, `query` or `changes`, which bring it.
  */
 export class WireStore {
-  /** El id de la unica llamada de cada pedido */
+  /** The id of the only call of each request */
   static CALL_ID = '0';
 
   /**
-   * Un `send` sobre `fetch`: `POST` de un json a la misma direccion, con las credenciales de la pagina. Un 400 es un fallo de todo el pedido (`StoreError` con el
-   * `type` de su cuerpo, RFC 7807); cualquier otro que no sea un 2xx, un `Error` con el codigo.
+   * A `send` over `fetch`: `POST` of a json to the same address, with the page's credentials. A 400 is a failure of the whole request (`StoreError` with the
+   * `type` of its body, RFC 7807); any other that is not a 2xx, an `Error` with the code.
    *
    * @param {string} url
-   * @param {{fetch?: typeof fetch, headers?: Record<string, string>}} [options] `headers`: los de la aplicacion (una cabecera de proteccion, por ejemplo)
+   * @param {{fetch?: typeof fetch, headers?: Record<string, string>}} [options] `headers`: those of the application (a protection header, for example)
    * @returns {WireStore.Send}
    */
   static http(url, { fetch = globalThis.fetch.bind(globalThis), headers = {} } = {}) {
@@ -46,9 +46,9 @@ export class WireStore {
 
   /**
    * @param {object} options
-   * @param {WireStore.Send} options.send Manda un pedido y trae su respuesta, los dos ya en json (`WireStore.http`)
-   * @param {string} options.kind El tipo de este almacen en el cable (`entries`, `memberships`...)
-   * @param {string} options.capability La capacidad que la aplicacion acepta en `using`
+   * @param {WireStore.Send} options.send Sends a request and brings its response, both already in json (`WireStore.http`)
+   * @param {string} options.kind The type of this store on the wire (`entries`, `memberships`...)
+   * @param {string} options.capability The capability the application accepts in `using`
    */
   constructor({ send, kind, capability }) {
     this.#send = send;
@@ -59,8 +59,8 @@ export class WireStore {
   /**
    * @param {string} verb
    * @param {Record<string, any>} args
-   * @returns {Promise<any>} El resultado de la llamada
-   * @throws {StoreError} Si la llamada vuelve como `error`
+   * @returns {Promise<any>} The result of the call
+   * @throws {StoreError} If the call comes back as `error`
    */
   async #call(verb, args) {
     const request = { using: [this.#capability], methodCalls: [[`${this.#kind}/${verb}`, args, WireStore.CALL_ID]] };

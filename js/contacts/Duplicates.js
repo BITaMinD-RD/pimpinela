@@ -5,27 +5,27 @@ import { Membership } from './Membership.js';
 import { OrganizationsEntry } from './OrganizationsEntry.js';
 
 /**
- * Encontrar entradas repetidas, para fundirlas con el editor (`merge`). Es un plugin: no cambia el contrato, solo lee una lista de entradas y sus
- * pertenencias y propone. No lee ni escribe en ningun almacen y no sabe de pantallas.
+ * Finding repeated entries, to merge them with the editor (`merge`). It is a plugin: it does not change the contract, it only reads a list of entries and their
+ * memberships and proposes. It neither reads nor writes any store and knows nothing about screens.
  *
- * **Se funden solas** (`find().auto`) dos cosas, y solo dos:
- * - `sameSource`: comparten una fuente con el mismo `provider` y el mismo `ref`. Es la misma cosa se llame como se llame; las fuentes sin `ref` (`survey`) no cuentan.
- * - `identical`: los mismos campos (todo menos el `id`) **y** las mismas pertenencias: los mismos grupos con el mismo rol (`roleName`) y los mismos miembros con el
- *   suyo, comparados como conjuntos. No cuentan su id, su `pref` ni su `position`: son el orden, no lo que dicen.
+ * **Two things merge by themselves** (`find().auto`), and only two:
+ * - `sameSource`: they share a source with the same `provider` and the same `ref`. It is the same thing whatever it is called; sources without `ref` (`survey`) do not count.
+ * - `identical`: the same fields (everything but the `id`) **and** the same memberships: the same groups with the same role (`roleName`) and the same members with
+ *   theirs, compared as sets. Their id, their `pref` and their `position` do not count: they are the order, not what they say.
  *
- * **Todo lo demas solo se propone** (`find().proposals`) y lo decide una persona: el mismo nombre (`sameName`, con el nombre que se ve, el del padre incluido) o un
- * mismo telefono o correo (`sameValue`). Un mismo nombre no basta nunca: dos equipos «B» de clubes distintos son cosas distintas, y por eso no se funden solos.
+ * **Everything else is only proposed** (`find().proposals`) and a person decides: the same name (`sameName`, with the name that shows, the parent's included) or the
+ * same phone or email (`sameValue`). The same name is never enough: two teams «B» of different clubs are different things, and that is why they do not merge by themselves.
  *
- * Los grupos son transitivos: si A y B comparten fuente y B y C otra, los tres son uno. De cada grupo se queda (`keep`) el que mas pertenencias tiene
- * apuntandole (las suyas y las de sus miembros), que es el que mas cosas rompe si se va; a igual cuenta, el primero de la lista, que es el mas antiguo
- * (las entradas no llevan fecha y los almacenes añaden al final). Los demas se funden en el con `mergeAll`.
+ * The groups are transitive: if A and B share a source and B and C another, the three are one. From each group the one that stays (`keep`) is the one with the most memberships
+ * pointing at it (its own and those of its members), which is the one that breaks the most things if it goes; on a tie, the first of the list, which is the oldest
+ * (entries carry no date and stores append at the end). The others are merged into it with `mergeAll`.
  *
- * El parecido entre entradas (`rank`) usa solo la normalizacion de esta libreria (`Filter.words`); quien quiera uno mas tolerante (faltas de ortografia) le da
- * su propia funcion `similarity`.
+ * The similarity between entries (`rank`) uses only this library's normalization (`Filter.words`); whoever wants a more tolerant one (spelling mistakes) gives it
+ * their own `similarity` function.
  */
 export class Duplicates {
   /**
-   * @param {any[]} entries De una clase (`persons`, `teams`): se compara dentro de ella
+   * @param {any[]} entries Of one kind (`persons`, `teams`): compared within it
    * @param {any[]} memberships
    * @returns {Duplicates.Found}
    */
@@ -52,7 +52,7 @@ export class Duplicates {
     for (const ids of bySignature.values()) if (ids.length > 1) autoLinks.push({ reason: 'identical', ids });
     const auto = Duplicates.#groups(autoLinks, index, ctx, true);
 
-    // Lo que ya se funde solo no se vuelve a proponer
+    // What already merges by itself is not proposed again
     const inAuto = new Map(auto.flatMap((g, n) => g.ids.map(id => [id, n])));
     /** @type {Duplicates.Link[]} */
     const proposalLinks = [];
@@ -67,7 +67,7 @@ export class Duplicates {
     }
     const proposed = (/** @type {'sameName' | 'sameValue'} */ reason, /** @type {Map<string, string[]>} */ map) => {
       for (const [value, ids] of map) {
-        // Los que ya son uno solo no son una propuesta entre ellos
+        // Those that are already one are not a proposal among themselves
         const kept = ids.filter((id, i) => !ids.slice(0, i).some(other => inAuto.has(id) && inAuto.get(other) === inAuto.get(id)));
         if (kept.length > 1) proposalLinks.push({ reason, ids: kept, value });
       }
@@ -78,12 +78,12 @@ export class Duplicates {
   }
 
   /**
-   * Funde cada grupo en el que se queda, con el `merge` de un editor de entradas (`EntryEditor.merge`: roles, fuentes, lo que le falte, lo que apuntaba al otro
-   * pasa a apuntar a el y no quedan pertenencias repetidas).
+   * Merges each group into the one that stays, with the `merge` of an entry editor (`EntryEditor.merge`: roles, sources, what it lacks, what pointed to the other
+   * now points to it and no repeated memberships remain).
    *
-   * @param {{merge: (keepId: string, dropId: string) => Promise<any>}} editor El de la clase de las entradas
-   * @param {Duplicates.Group[]} groups Lo que da `find` (`auto`), o lo que una persona ha aceptado de las propuestas
-   * @returns {Promise<Duplicates.Merged[]>} Lo que se ha fundido, en el orden de los grupos
+   * @param {{merge: (keepId: string, dropId: string) => Promise<any>}} editor That of the kind of the entries
+   * @param {Duplicates.Group[]} groups What `find` gives (`auto`), or what a person has accepted of the proposals
+   * @returns {Promise<Duplicates.Merged[]>} What has been merged, in the order of the groups
    */
   static async mergeAll(editor, groups) {
     /** @type {Duplicates.Merged[]} */
@@ -101,14 +101,14 @@ export class Duplicates {
   }
 
   /**
-   * Las demas entradas por parecido a una: las mas parecidas primero y, a igual parecido, por orden alfabetico del nombre que se ve.
+   * The other entries by similarity to one: the most similar first and, on equal similarity, in alphabetical order of the name that shows.
    *
    * @template {any} T
-   * @param {T & {id: string}} entry La que se mira
+   * @param {T & {id: string}} entry The one looked at
    * @param {T[]} others
-   * @param {{shown?: (entry: T) => string, similarity?: (a: string, b: string) => number}} [options] `shown`: el nombre de cada una (por defecto, `OrganizationsEntry.nameOf`);
-   *   `similarity`: de 0 (nada) a mas (mas parecido) entre dos nombres; por defecto, la parte de palabras que comparten
-   * @returns {T[]} Una copia, ordenada, sin la propia entrada
+   * @param {{shown?: (entry: T) => string, similarity?: (a: string, b: string) => number}} [options] `shown`: the name of each one (by default, `OrganizationsEntry.nameOf`);
+   *   `similarity`: from 0 (nothing) up (more similar) between two names; by default, the share of words they have in common
+   * @returns {T[]} A copy, sorted, without the entry itself
    */
   static rank(entry, others, { shown = e => OrganizationsEntry.nameOf(/** @type {any} */ (e)), similarity = Duplicates.sharedWords } = {}) {
     const mine = shown(entry);
@@ -122,7 +122,7 @@ export class Duplicates {
   /**
    * @param {string} a
    * @param {string} b
-   * @returns {number} De 0 a 1: las palabras que comparten (sin mayusculas ni acentos) entre las que tienen entre las dos
+   * @returns {number} From 0 to 1: the words they share (ignoring case and accents) among those the two have between them
    */
   static sharedWords(a, b) {
     const left = new Set(Filter.words(a));
@@ -132,12 +132,12 @@ export class Duplicates {
   }
 
   /**
-   * Los grupos en los que esta una entrada, para distinguir dos que se llaman igual: el principal primero.
+   * The groups an entry is in, to tell apart two with the same name: the main one first.
    *
    * @param {string} id
-   * @param {any[]} entries Donde estan los grupos (todas las entradas)
+   * @param {any[]} entries Where the groups are (all the entries)
    * @param {any[]} memberships
-   * @param {(group: any) => string} [nameOf] Como se llama cada grupo; por defecto, `OrganizationsEntry.nameOf`
+   * @param {(group: any) => string} [nameOf] What each group is called; by default, `OrganizationsEntry.nameOf`
    * @returns {string[]} Sus nombres
    */
   static groupsOf(id, entries, memberships, nameOf = group => OrganizationsEntry.nameOf(group)) {
@@ -178,10 +178,10 @@ export class Duplicates {
 
   /**
    * @param {Duplicates.Link[]} links
-   * @param {Map<string, number>} index Donde esta cada id en la lista
+   * @param {Map<string, number>} index Where each id is in the list
    * @param {ReturnType<typeof Duplicates.#context>} ctx
    * @param {boolean} chooseKeep
-   * @returns {Duplicates.Group[]} Las componentes conexas, por el orden de su primer id en la lista
+   * @returns {Duplicates.Group[]} The connected components, in the order of their first id in the list
    */
   static #groups(links, index, ctx, chooseKeep) {
     /** @type {Map<string, string>} */
@@ -207,7 +207,7 @@ export class Duplicates {
     }).sort((a, b) => (index.get(a.ids[0]) ?? 0) - (index.get(b.ids[0]) ?? 0));
   }
 
-  /** @param {any} entry @returns {Record<string, any>} Lo suyo sin el id */
+  /** @param {any} entry @returns {Record<string, any>} What is its own, without the id */
   static #fieldsOf(entry) {
     const { id, ...rest } = entry;
     return rest;
@@ -215,7 +215,7 @@ export class Duplicates {
 
   /**
    * @param {any} value
-   * @returns {string} Un json con las claves ordenadas, y los roles tambien: lo mismo en otro orden es lo mismo
+   * @returns {string} A json with the keys sorted, and the roles too: the same in another order is the same
    */
   static #canonical(value) {
     return JSON.stringify(value, (key, item) => {
@@ -224,7 +224,7 @@ export class Duplicates {
     });
   }
 
-  /** @param {any} entry @returns {string[]} Sus correos y telefonos, para compararlos: los correos sin mayusculas y los telefonos solo con cifras (seis o mas) */
+  /** @param {any} entry @returns {string[]} Its emails and phones, to compare them: emails without capitals and phones only with digits (six or more) */
   static #valuesOf(entry) {
     const mails = (entry.email ?? []).map((/** @type {any} */ item) => String(item?.value ?? '').trim().toLowerCase()).filter(Boolean).map((/** @type {string} */ v) => `mail:${v}`);
     const phones = (entry.telephone ?? []).map((/** @type {any} */ item) => String(item?.value ?? '').replace(/\D/g, '')).filter((/** @type {string} */ v) => v.length >= 6).map((/** @type {string} */ v) => `tel:${v}`);
@@ -233,33 +233,33 @@ export class Duplicates {
 }
 
 /**
- * @typedef {object} Duplicates.Link Por que unos ids van juntos
+ * @typedef {object} Duplicates.Link Why some ids go together
  * @property {'sameSource' | 'identical' | 'sameName' | 'sameValue'} reason
  * @property {string[]} ids
- * @property {string} [provider] Con `sameSource`, el proveedor que los une
- * @property {string} [ref] Y su id
- * @property {string} [value] Con `sameName` y `sameValue`, lo que comparten
+ * @property {string} [provider] With `sameSource`, the provider that joins them
+ * @property {string} [ref] And its id
+ * @property {string} [value] With `sameName` and `sameValue`, what they share
  */
 
 /**
- * @typedef {object} Duplicates.Group Unas entradas que son una
- * @property {'sameSource' | 'identical' | 'sameName' | 'sameValue'} reason La primera razon que las junta
- * @property {string[]} reasons Todas, si las junta mas de una
- * @property {string[]} ids Por el orden de la lista
- * @property {string} keep El que se queda al fundirlas
- * @property {Duplicates.Link[]} via Cada razon con lo que la causa: el proveedor y el id de una fuente en comun
+ * @typedef {object} Duplicates.Group Some entries that are one
+ * @property {'sameSource' | 'identical' | 'sameName' | 'sameValue'} reason The first reason that joins them
+ * @property {string[]} reasons All of them, if more than one joins them
+ * @property {string[]} ids In the order of the list
+ * @property {string} keep The one that stays on merging them
+ * @property {Duplicates.Link[]} via Each reason with what causes it: the provider and the id of a source in common
  */
 
 /**
  * @typedef {object} Duplicates.Found
- * @property {Duplicates.Group[]} auto Las que se funden solas (`sameSource`, `identical`)
- * @property {Duplicates.Group[]} proposals Las que solo se proponen (`sameName`, `sameValue`): `keep` es la primera de la lista, y quien decide puede elegir otra
+ * @property {Duplicates.Group[]} auto Those that merge by themselves (`sameSource`, `identical`)
+ * @property {Duplicates.Group[]} proposals Those that are only proposed (`sameName`, `sameValue`): `keep` is the first of the list, and whoever decides can choose another
  */
 
 /**
  * @typedef {object} Duplicates.Merged
  * @property {string} reason
  * @property {string} keep
- * @property {string[]} merged Los que se han ido a `keep`
+ * @property {string[]} merged Those that went to `keep`
  * @property {Duplicates.Link[]} via
  */

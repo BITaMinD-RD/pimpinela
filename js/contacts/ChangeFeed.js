@@ -1,8 +1,8 @@
 // @ts-check
 
 /**
- * Lo que cambia en las entradas y las pertenencias, por id: quien las guarda dice como estaban y como quedan (`record`), y quien las enseña escucha
- * solo lo suyo (`change`), en vez de volver a leerlo y pintarlo todo. Lo mismo escriba quien escriba sobre los mismos datos (`of`).
+ * What changes in the entries and memberships, by id: whoever stores them says how they were and how they are left (`record`), and whoever shows them listens
+ * only to its own (`change`), instead of reading and painting everything again. The same whoever writes over the same data (`of`).
  *
  *   feed.addEventListener('change', event => { const { collection, added, changed, removed } = event.detail; ... });
  */
@@ -11,7 +11,7 @@ export class ChangeFeed extends EventTarget {
   static #feeds = new WeakMap();
 
   /**
-   * @param {object} source Los datos de debajo: el mismo almacen, el mismo aviso
+   * @param {object} source The data underneath: the same store, the same notice
    * @returns {ChangeFeed}
    */
   static of(source) {
@@ -22,7 +22,7 @@ export class ChangeFeed extends EventTarget {
   /**
    * @param {{id: string}[] | null | undefined} before
    * @param {{id: string}[] | null | undefined} after
-   * @returns {ChangeFeed.Change} Por id: lo que no estaba, lo que esta distinto y lo que ya no esta
+   * @returns {ChangeFeed.Change} By id: what was not there, what is different and what is no longer there
    */
   static diff(before, after) {
     const old = new Map((before ?? []).map(item => [item.id, JSON.stringify(item)]));
@@ -35,12 +35,12 @@ export class ChangeFeed extends EventTarget {
   }
 
   /**
-   * Avisa de lo que ha cambiado de una coleccion, si algo ha cambiado.
+   * Notifies what has changed in a collection, if anything has changed.
    *
    * @param {string} collection `entries` o `memberships`
    * @param {{id: string}[] | null | undefined} before
    * @param {{id: string}[] | null | undefined} after
-   * @returns {ChangeFeed.Change | null} Lo que se ha dicho; nada si estaba igual
+   * @returns {ChangeFeed.Change | null} What was said; nothing if it was the same
    */
   record(collection, before, after) {
     const change = ChangeFeed.diff(before, after);

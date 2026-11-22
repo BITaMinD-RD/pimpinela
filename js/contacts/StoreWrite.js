@@ -3,21 +3,21 @@
 import { StoreError } from './StoreError.js';
 
 /**
- * Lo que se escribe en un almacen (`ListStore` u otro adaptador) con sus verbos, para quien trabaja con la lista entera y no con un campo: lee la lista, deja
- * que `change` la deje como la quiere y escribe la diferencia en un solo `set` (crear, cambiar campo a campo y quitar). No es parte del contrato: sirve con
- * cualquier adaptador, porque solo usa `get` y `set`.
+ * What is written to a store (`ListStore` or another adapter) with its verbs, for whoever works with the whole list and not with a field: it reads the list, lets
+ * `change` leave it as it wants and writes the difference in a single `set` (create, change field by field and remove). It is not part of the contract: it works with
+ * any adapter, because it only uses `get` and `set`.
  *
- * Solo dice lo que cambia, no el orden de la lista: un `set` no puede ponerla en otro orden, y lo creado va detras.
+ * It only says what changes, not the order of the list: a `set` cannot put it in another order, and what is created goes last.
  */
 export class StoreWrite {
-  /** Las veces que se vuelve a leer y a escribir si otro cambia la lista entre medias (`stateMismatch`) */
+  /** The number of times it is read and written again if someone else changes the list in between (`stateMismatch`) */
   static TRIES = 5;
 
   /**
    * @param {any[]} before
    * @param {any[]} after
-   * @returns {{create: Record<string, any>, update: Record<string, Record<string, any>>, destroy: string[]}} Lo que hay que hacer para pasar de una lista a
-   *   otra, por id: lo nuevo, lo que cambia (campo de arriba a campo de arriba, `null` el que se quita) y lo que sobra
+   * @returns {{create: Record<string, any>, update: Record<string, Record<string, any>>, destroy: string[]}} What has to be done to go from one list to
+   *   the other, by id: what is new, what changes (top-level field to top-level field, `null` the one that is removed) and what is left over
    */
   static diff(before, after) {
     const old = new Map(before.map(item => [item.id, item]));
@@ -38,7 +38,7 @@ export class StoreWrite {
   /**
    * @param {Record<string, any>} before
    * @param {Record<string, any>} after
-   * @returns {Record<string, any>} Los campos de arriba que cambian, con su valor nuevo, y `null` los que ya no estan (`Patch`)
+   * @returns {Record<string, any>} The top-level fields that change, with their new value, and `null` those that are no longer there (`Patch`)
    */
   static patchOf(before, after) {
     /** @type {Record<string, any>} */
@@ -51,13 +51,13 @@ export class StoreWrite {
   }
 
   /**
-   * Cambia la lista de un almacen: lee, deja que `change` la cambie y escribe la diferencia, solo si el almacen sigue como se leyo (`ifInState`); si no, vuelve
-   * a leer y a empezar.
+   * Changes the list of a store: reads, lets `change` change it and writes the difference, only if the store is still as it was read (`ifInState`); if not, it goes back
+   * to read and start again.
    *
    * @param {any} store
-   * @param {(list: any[]) => any[] | void | Promise<any[] | void>} change La lista de ahora (se puede cambiar) y la que queda; sin devolver nada, no se escribe
+   * @param {(list: any[]) => any[] | void | Promise<any[] | void>} change The current list (can be changed) and the one that remains; returning nothing, nothing is written
    * @returns {Promise<void>}
-   * @throws {Error} Si algun objeto no entra (`notCreated`, `notUpdated`, `notDestroyed`) o la lista no deja de cambiar
+   * @throws {Error} If some object does not go in (`notCreated`, `notUpdated`, `notDestroyed`) or the list does not stop changing
    */
   static async change(store, change) {
     for (let attempt = 0; attempt < StoreWrite.TRIES; attempt++) {
@@ -77,7 +77,7 @@ export class StoreWrite {
   }
 
   /**
-   * @param {{notCreated?: Record<string, StoreError.SetError>, notUpdated?: Record<string, StoreError.SetError>, notDestroyed?: Record<string, StoreError.SetError>}} result Lo que da `set`
+   * @param {{notCreated?: Record<string, StoreError.SetError>, notUpdated?: Record<string, StoreError.SetError>, notDestroyed?: Record<string, StoreError.SetError>}} result What `set` gives
    * @throws {Error} Si algun objeto no entro
    */
   static check(result) {

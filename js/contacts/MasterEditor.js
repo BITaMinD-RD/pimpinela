@@ -9,15 +9,15 @@ import { StoreWrite } from './StoreWrite.js';
 import { StoreError } from './StoreError.js';
 
 /**
- * Escribe en un maestro validando lo que entra: corregir lo tuyo, dar de alta una entrada que no viene de ningun
- * proveedor, añadir fuentes a `sources` sin quitar las que ya hay, fundir duplicados y borrar lo que nada enlaza. Es la base de los demas
- * editores, que ponen sus campos y lo que cuelga de cada uno. No pinta nada: la pantalla es `MasterEditorView`.
+ * Writes to a master validating what comes in: correct what is yours, create an entry that comes from no
+ * provider, add sources to `sources` without removing those already there, merge duplicates and delete what nothing links. It is the base of the other
+ * editors, which add their fields and what hangs from each one. It paints nothing: the screen is `MasterEditorView`.
  *
- * Trabaja sobre el json tal cual, sin pasar por la clase, para no perder nada que no conozca. El repositorio es el de siempre:
- * `getMaster(clase)` y `write(nombre, datos)`.
+ * It works on the json as it is, without going through the class, so as not to lose anything it does not know. The repository is the usual one:
+ * `getMaster(kind)` and `write(name, data)`.
  */
 export class MasterEditor {
-  /** Los textos libres de todas las entradas */
+  /** The free texts of all entries */
   static TEXTS = /** @type {const} */ (['name', 'notes']);
 
   /** @type {MasterEditor.Stores} */
@@ -29,15 +29,15 @@ export class MasterEditor {
   /** @type {string[]} */
   texts;
 
-  /** Los textos sin los que una entrada no vale: vaciarlos es un error */
+  /** The texts without which an entry is worthless: emptying them is an error */
   /** @type {string[]} */
   required;
 
-  /** Si una entrada nueva lleva `survey` como fuente (la de un organizador no tiene `sources`) */
+  /** Whether a new entry carries `survey` as a source (that of an organizer has no `sources`) */
   /** @type {boolean} */
   sources;
 
-  /** Quien apunta a quien: de aqui salen fundir y borrar. Una aplicacion le da la tabla con lo suyo */
+  /** Who points to whom: merge and delete come from here. An application gives it the table with its own things */
   /** @type {References} */
   links = new References();
 
@@ -46,8 +46,8 @@ export class MasterEditor {
 
   /**
    * @param {MasterEditor.Stores} repo
-   * @param {string} kind La clase del maestro, como la pide `getMaster`: `organizations`, `teams`
-   * @param {{texts?: string[], required?: string[], newId?: () => string, sources?: boolean}} [options] Los textos que admite, los obligatorios, como se inventa un id y si guarda fuentes
+   * @param {string} kind The kind of the master, as `getMaster` asks for it: `organizations`, `teams`
+   * @param {{texts?: string[], required?: string[], newId?: () => string, sources?: boolean}} [options] The texts it admits, the required ones, how an id is made up and whether it keeps sources
    */
   constructor(repo, kind, { texts = [...MasterEditor.TEXTS], required = [], newId = MasterEditor.randomId, sources = true } = {}) {
     this.sources = sources;
@@ -58,27 +58,27 @@ export class MasterEditor {
     this.#newId = newId;
   }
 
-  /** @returns {string} Ocho caracteres al azar (como `Identities.randomId`, que esta fuera de esta libreria) */
+  /** @returns {string} Eight random characters (like `Identities.randomId`, which is outside this library) */
   static randomId() {
     return [...crypto.getRandomValues(new Uint8Array(4))].map(b => b.toString(16).padStart(2, '0')).join('');
   }
 
-  /** @returns {Promise<any[]>} Las entradas, por nombre */
+  /** @returns {Promise<any[]>} The entries, by name */
   async list() {
     const entries = await StoreQuery.all(this.repo.storeOf(this.kind));
     return entries.sort((a, b) => (a.name ?? '').localeCompare(b.name ?? '', 'es'));
   }
 
   /**
-   * Cambia lo que se pasa de una entrada. Un valor vacio lo quita; lo que no viene, no se toca.
+   * Changes what is passed of an entry. An empty value removes it; what does not come is not touched.
    *
    * @param {string} id
    * @param {MasterEditor.Values} values
-   * @returns {Promise<any>} La entrada ya guardada
+   * @returns {Promise<any>} The entry, already saved
    */
   async save(id, values) {
     const store = this.repo.storeOf(this.kind);
-    // Si otro cambia la lista entre leer y escribir (`stateMismatch`), se vuelve a leer: dos `save` seguidos no se pisan
+    // If someone else changes the list between reading and writing (`stateMismatch`), it is read again: two `save` in a row do not overwrite each other
     for (let attempt = 0; attempt < StoreWrite.TRIES; attempt++) {
       const { state, list } = await store.get({ ids: [id] });
       if (!list.length) throw new Error(`No hay ninguna entrada ${id}`);
@@ -97,7 +97,7 @@ export class MasterEditor {
   }
 
   /**
-   * Da de alta una entrada a mano: id propio, con `survey` como unica fuente.
+   * Creates an entry by hand: its own id, with `survey` as the only source.
    *
    * @param {MasterEditor.Values} values
    * @returns {Promise<any>}
@@ -105,17 +105,17 @@ export class MasterEditor {
   async create(values) {
     const entry = { id: '' };
     await this.apply(entry, values, { creating: true });
-    // El origen de una entrada a mano eres tu: lo que apuntas queda como fuente `survey`, y lo de arriba se puede cambiar sin perderlo
+    // You are the origin of a hand-made entry: what you note down stays as the `survey` source, and what is above can be changed without losing it
     if (this.sources) entry.sources = [this.surveyOf(entry), ...(entry.sources ?? [])];
 
-    // Una clase de entradas es una parte de la coleccion: lo nuevo toma su rol, como al escribirla entera (`withKind`)
+    // A kind of entries is a part of the collection: what is new takes its role, as when writing it whole (`withKind`)
     const stored = OrganizationsEntry.rolesOf(this.kind) ? OrganizationsEntry.withKind([], this.kind, [entry])[0] : entry;
-    // Un id que ya esta no entra (`invalidProperties` en `id`): se prueba con otro
+    // An id that is already taken does not go in (`invalidProperties` on `id`): another one is tried
     const store = this.repo.storeOf(this.kind);
     for (let attempt = 0; attempt < StoreWrite.TRIES * 20; attempt++) {
       entry.id = stored.id = this.#newId();
       const { created, notCreated } = await store.set({ create: { new: stored } });
-      // El almacen puede dar otro id que el pedido (el de su motor): vale el que vuelve
+      // The store may give another id than the requested one (that of its engine): the one that comes back counts
       if (created?.new) { entry.id = created.new.id; return entry; }
       if (!notCreated.new.properties?.includes('id')) StoreWrite.check({ notCreated });
     }
@@ -124,19 +124,19 @@ export class MasterEditor {
 
   /**
    * @param {Record<string, any>} entry
-   * @returns {Sources.Source} La fuente de lo apuntado a mano
+   * @returns {Sources.Source} The source of what was noted by hand
    */
   surveyOf(entry) {
     return Sources.clean({ provider: Sources.SURVEY, name: entry.name });
   }
 
   /**
-   * Funde un duplicado en otra entrada: el que se va deja en el que se queda sus fuentes y lo que el otro no tenga, y todo lo que lo
-   * nombraba pasa a nombrar al que se queda (`links`). Lo del que se queda manda siempre.
+   * Merges a duplicate into another entry: the one that leaves gives the one that stays its sources and what the other lacks, and everything that
+   * named it now names the one that stays (`links`). What belongs to the one that stays always rules.
    *
-   * @param {string} keepId El que se queda
-   * @param {string} dropId El que se va
-   * @returns {Promise<Record<string, any> & {files: string[]}>} Lo que se cambio
+   * @param {string} keepId The one that stays
+   * @param {string} dropId The one that leaves
+   * @returns {Promise<Record<string, any> & {files: string[]}>} What was changed
    */
   async merge(keepId, dropId) {
     if (keepId === dropId) throw new Error('Hay que elegir otra entrada');
@@ -159,7 +159,7 @@ export class MasterEditor {
   }
 
   /**
-   * Lo que impide borrar una entrada desde fuera de las pertenencias (`links`): partidos, ficheros. Una aplicacion suma lo suyo aqui.
+   * What prevents deleting an entry from outside the memberships (`links`): matches, files. An application adds its own here.
    *
    * @param {string} id
    * @returns {Promise<MasterEditor.Reference[]>}
@@ -169,11 +169,11 @@ export class MasterEditor {
   }
 
   /**
-   * Todo lo que hace falta para confirmar un borrado, segun la politica (`links.policy`): lo que se va, lo que se suelta, lo que lo impide (`blocked`) y lo que
-   * espera una decision (`pending`). No cambia nada.
+   * Everything needed to confirm a deletion, according to the policy (`links.policy`): what goes, what is let go, what prevents it (`blocked`) and what
+   * awaits a decision (`pending`). It changes nothing.
    *
    * @param {string} id
-   * @param {Record<string, boolean>} [decisions] Por id, lo decidido de lo que se pregunta (`Deletion.plan`)
+   * @param {Record<string, boolean>} [decisions] By id, what was decided of what is asked (`Deletion.plan`)
    * @returns {Promise<Deletion.Plan>}
    */
   async plan(id, decisions = {}) {
@@ -184,7 +184,7 @@ export class MasterEditor {
 
   /**
    * @param {string} id
-   * @returns {Promise<MasterEditor.Reference[]>} Lo que impide borrarla; vacio, se puede
+   * @returns {Promise<MasterEditor.Reference[]>} What prevents deleting it; empty, it can be
    */
   async references(id) {
     return (await this.plan(id)).blocked;
@@ -199,11 +199,11 @@ export class MasterEditor {
   }
 
   /**
-   * Borra una entrada con lo que su politica manda (`DeletionPolicy`). Si algo lo impide no se toca nada y el error dice que (y que se puede fundir con otra).
+   * Deletes an entry with what its policy says (`DeletionPolicy`). If something prevents it nothing is touched and the error says what (and that it can be merged with another).
    *
    * @param {string} id
-   * @param {Record<string, boolean>} [decisions] Por id, lo decidido de lo que se pregunta: `false` lo deja y `true` lo borra; lo que se pregunta y no se decide, se queda
-   * @returns {Promise<Record<string, any> & {files: string[]}>} Lo que se cambio
+   * @param {Record<string, boolean>} [decisions] By id, what was decided of what is asked: `false` leaves it and `true` deletes it; what is asked and not decided, stays
+   * @returns {Promise<Record<string, any> & {files: string[]}>} What was changed
    */
   async remove(id, decisions = {}) {
     if (!await StoreQuery.one(this.repo.storeOf(this.kind), id)) throw new Error('No encuentro esa entrada');
@@ -222,28 +222,28 @@ export class MasterEditor {
 
   /**
    * @param {Record<string, any>} entry
-   * @returns {boolean} Si tiene la chincheta puesta
+   * @returns {boolean} Whether it has the pin set
    */
   isPinned(entry) {
     return OrganizationsEntry.isPinned(entry);
   }
 
   /**
-   * Lo que se va con una entrada al borrarla, para decirlo antes de borrar: lo de dentro, por clase, y sus ficheros.
+   * What goes away with an entry when deleting it, to say so before deleting: what is inside, by kind, and its files.
    *
    * @param {string} id
-   * @returns {Promise<MasterEditor.Reference[]>} Vacio, solo se va ella
+   * @returns {Promise<MasterEditor.Reference[]>} Empty, only it goes
    */
   async carried(id) {
     return new Deletion(this.repo, this.links).carried(await this.plan(id));
   }
 
   /**
-   * Cambia un maestro y lo apunta entre los cambiados.
+   * Changes a master and notes it among the changed ones.
    *
    * @param {{files: string[]}} summary
    * @param {string} kind
-   * @param {(entries: any[]) => any[]} change La lista de ahora, y la que queda
+   * @param {(entries: any[]) => any[]} change The current list, and the one that remains
    */
   async put(summary, kind, change) {
     await OrganizationsEntry.changeKind(this.repo.storeOf(kind), kind, change);
@@ -251,9 +251,9 @@ export class MasterEditor {
   }
 
   /**
-   * Lo que cada clase cambia ademas de los textos y las fuentes. Se llama con la entrada ya limpia de `sources`.
+   * What each kind changes besides the texts and the sources. It is called with the entry already clean of `sources`.
    *
-   * @param {Record<string, any>} entry Se cambia
+   * @param {Record<string, any>} entry It is changed
    * @param {MasterEditor.Values} values
    * @param {{creating?: boolean}} [options]
    * @returns {Promise<void>}
@@ -277,8 +277,8 @@ export class MasterEditor {
       if (options.creating && !entry[key]) throw new Error(`Falta ${key}`);
     }
 
-    // La lista de fuentes entera, como la deja quien edita: se quitan las que faltan y las que quedan conservan todo lo que traian. Sin ninguna, no
-    // queda `sources`
+    // The whole list of sources, as whoever edits leaves it: those missing are removed and those that remain keep everything they carried. With none, there
+    // is no `sources` left
     if ('sources' in values) {
       const kept = (values.sources ?? []).map(source => {
         if (!/^[a-z][a-z0-9_-]*$/.test(String(source.provider))) throw new Error(`"${source.provider}" no es un proveedor`);
@@ -287,8 +287,8 @@ export class MasterEditor {
       if (kept.length) entry.sources = kept; else delete entry.sources;
     }
 
-    // Lo que dice de esta entrada otro proveedor, encontrado a mano. Se suma a las fuentes o completa la que ya tenia ese id; las de
-    // antes no se tocan
+    // What another provider says about this entry, found by hand. It is added to the sources or completes the one that already had that id; those from
+    // before are not touched
     const said = [
       ...Object.entries(values.refs ?? {}).map(([provider, ref]) => ({ provider, ref })),
       ...(values.source ? [values.source] : [])
@@ -300,7 +300,7 @@ export class MasterEditor {
       entry.sources = Sources.add(entry.sources ?? [], { provider, ref: id, ...rest });
     }
 
-    // La chincheta, solo a mano: puesta, o quitada con false o null
+    // The pin, by hand only: set, or removed with false or null
     if ('pinned' in values) OrganizationsEntry.setValues(entry, OrganizationsEntry.PINNED, values.pinned ? [true] : []);
 
     await this.applyOwn(entry, values, options);
@@ -308,12 +308,12 @@ export class MasterEditor {
 
   /**
    * @param {Record<string, any>} entry
-   * @param {MasterEditor.Values} values Telefonos, correos y webs (`OrganizationsEntry.LISTS`): una lista vacia los quita
+   * @param {MasterEditor.Values} values Phones, emails and websites (`OrganizationsEntry.LISTS`): an empty list removes them
    */
   applyLists(entry, values) {
     for (const key of OrganizationsEntry.LISTS) {
       if (!(key in values)) continue;
-      // Lo de una aplicacion no sale en el formulario: se queda como estaba
+      // What belongs to an application does not show in the form: it stays as it was
       const kept = key === 'additionalProperty' ? (entry[key] ?? []).filter(OrganizationsEntry.isExtension) : [];
       const list = [...OrganizationsEntry.valueList(values[key]), ...kept];
       if (list.length) entry[key] = list; else delete entry[key];
@@ -322,7 +322,7 @@ export class MasterEditor {
 
   /**
    * @param {Record<string, any>} entry
-   * @param {MasterEditor.Values} values `color`: el principal (`OrganizationsEntry.setColor`); vacio, se quitan y vuelve a heredar los de arriba
+   * @param {MasterEditor.Values} values `color`: the main one (`OrganizationsEntry.setColor`); empty, they are removed and those from above are inherited again
    */
   applyColor(entry, values) {
     if ('color' in values) OrganizationsEntry.setColor(entry, values.color);
@@ -330,7 +330,7 @@ export class MasterEditor {
 
   /**
    * @param {Record<string, any>} entry
-   * @param {MasterEditor.Values} values `address`, con sus partes (`OrganizationsEntry.ADDRESS`): lo que venga vacio se quita
+   * @param {MasterEditor.Values} values `address`, with its parts (`OrganizationsEntry.ADDRESS`): what comes empty is removed
    */
   applyAddress(entry, values) {
     if (!('address' in values)) return;
@@ -340,43 +340,43 @@ export class MasterEditor {
 }
 
 /**
- * @typedef {object} MasterEditor.Reference Lo que enlaza a una entrada y bloquea su borrado
- * @property {string} [reason] Si lo da la politica, por que bloquea (`Deletion.Blocked`); lo de fuera de las pertenencias no lo dice
+ * @typedef {object} MasterEditor.Reference What links to an entry and blocks its deletion
+ * @property {string} [reason] If the policy gives it, why it blocks (`Deletion.Blocked`); what is outside the memberships does not say it
  * @property {number} count
- * @property {string} one Como se dice si es uno («equipo»)
- * @property {string} many Y si son varios («equipos»)
+ * @property {string} one How it is said if it is one («equipo»)
+ * @property {string} many And if there are several («equipos»)
  */
 
 /**
- * @typedef {object} MasterEditor.Values Lo que se puede cambiar de una entrada; cada clase admite ademas lo suyo
+ * @typedef {object} MasterEditor.Values What can be changed of an entry; each kind also admits its own
  * @property {string} [name]
  * @property {string} [notes]
- * @property {string} [color] El principal, `#rrggbb`; vacio quita los suyos (`OrganizationsEntry.setColor`)
- * @property {Sources.Source[]} [sources] Las fuentes enteras, como las deja quien edita: las que no vienen se quitan
- * @property {Record<string, string>} [refs] El id de la entrada en un proveedor, encontrado a mano, como `{osm: 'way/123'}`
- * @property {Sources.Source} [source] Lo que ese proveedor dice (`{provider, ref, name...}`)
+ * @property {string} [color] The main one, `#rrggbb`; empty removes its own (`OrganizationsEntry.setColor`)
+ * @property {Sources.Source[]} [sources] The whole sources, as whoever edits leaves them: those that do not come are removed
+ * @property {Record<string, string>} [refs] The id of the entry in a provider, found by hand, like `{osm: 'way/123'}`
+ * @property {Sources.Source} [source] What that provider says (`{provider, ref, name...}`)
  * @property {any} [parentOrganization]
  * @property {any} [familyName]
- * @property {boolean | null} [pinned] La chincheta, solo a mano: puesta, o quitada con false o null (`DeletionPolicy`)
+ * @property {boolean | null} [pinned] The pin, by hand only: set, or removed with false or null (`DeletionPolicy`)
  */
 
 /**
- * @typedef {object} MasterEditor.Stores Lo que piden los editores de entradas y de pertenencias: almacenes, sin saber donde estan (un fichero, la red)
- * @property {(kind: string) => any} storeOf Ese maestro, o una clase de entradas, como algo a lo que se pregunta (`get`, `query`, `set`, `changes`: `ListStore`)
- * @property {EventTarget} [changes] Si avisa (`change`) cuando algo cambia, las listas se repintan
+ * @typedef {object} MasterEditor.Stores What the editors of entries and memberships ask for: stores, without knowing where they are (a file, the network)
+ * @property {(kind: string) => any} storeOf That master, or a kind of entries, as something that is queried (`get`, `query`, `set`, `changes`: `ListStore`)
+ * @property {EventTarget} [changes] If it notifies (`change`) when something changes, the lists are repainted
  */
 
 /**
- * @typedef {object} MasterEditor.Repo Un `MasterEditor.Stores` que ademas lee y escribe los maestros enteros (de ahi sale `MasterStore`) y los ficheros sueltos
+ * @typedef {object} MasterEditor.Repo A `MasterEditor.Stores` that also reads and writes whole masters (from there comes `MasterStore`) and loose files
  * @property {(kind: string) => Promise<any[]>} getMaster
- * @property {(kind: string) => any} storeOf Ese maestro como algo a lo que se pregunta (`get`, `query`, `set`, `changes`: `ListStore`), para buscar una cosa sin
- *   traerlo entero
- * @property {(kind: string, entries: any[]) => Promise<void>} saveMaster Donde va cada maestro lo sabe quien da el repositorio: esta libreria no
- * @property {(kind: string, change: (entries: any[]) => any[] | void | Promise<any[] | void>) => Promise<void>} updateMaster Lee el maestro, deja que `change` lo cambie y escribe lo que
- *   devuelve (si no devuelve nada, no escribe), sin que nadie escriba entre la lectura y la escritura: por aqui cambian los editores
- * @property {(name: string, change: (json: any) => any | Promise<any>) => Promise<void>} updateFile Lo mismo con un fichero que no es un maestro: `change` recibe lo leido (`null` si no hay) y devuelve lo que
- *   queda, o `undefined` para no escribir
+ * @property {(kind: string) => any} storeOf That master as something that is queried (`get`, `query`, `set`, `changes`: `ListStore`), to look up one thing without
+ *   bringing it whole
+ * @property {(kind: string, entries: any[]) => Promise<void>} saveMaster Where each master goes is known by whoever gives the repository: this library does not
+ * @property {(kind: string, change: (entries: any[]) => any[] | void | Promise<any[] | void>) => Promise<void>} updateMaster Reads the master, lets `change` change it and writes what
+ *   it returns (if it returns nothing, it does not write), with nobody writing between the read and the write: the editors change through here
+ * @property {(name: string, change: (json: any) => any | Promise<any>) => Promise<void>} updateFile The same with a file that is not a master: `change` receives what was read (`null` if there is none) and returns what
+ *   remains, or `undefined` to not write
  * @property {(name: string) => Promise<any>} read
  * @property {() => Promise<string[]>} names
- * @property {(name: string) => Promise<void>} [remove] Borra un fichero: lo necesita lo que se limpia con su fichero (`cleans: 'file'`)
+ * @property {(name: string) => Promise<void>} [remove] Deletes a file: needed by what is cleaned along with its file (`cleans: 'file'`)
  */

@@ -3,23 +3,23 @@
 /** @import { OrganizationsEntry } from './OrganizationsEntry.js' */
 
 /**
- * Lo que dicen de una cosa (una empresa, un departamento, una sede) las fuentes que la conocen: cada proveedor (`odoo`, `osm`,
- * `ldap`...) con su id y lo que cuenta, o `survey`, lo que has visto y apuntado tu, como llama OSM a lo observado en persona.
+ * What the sources that know it say about a thing (a company, a department, a site): each provider (`odoo`, `osm`,
+ * `ldap`...) with its id and what it tells, or `survey`, what you have seen and noted yourself, as OSM calls what is observed in person.
  *
- * La cosa lleva lo suyo arriba (su `name`, lo que corriges a mano) y sus fuentes en `sources`: lo que dijo cada una no se toca, asi que
- * corregir lo de arriba no pierde de donde vino. Una fuente tiene siempre `provider`; `ref`, `name` y lo demas (`lat`, `lon`,
- * `address`...) pueden faltar. Un proveedor puede dar dos ids a lo mismo (duplicados que se han fundido): dos fuentes.
+ * The thing carries its own above (its `name`, what you correct by hand) and its sources in `sources`: what each one said is not touched, so
+ * correcting what is above does not lose where it came from. A source always has `provider`; `ref`, `name` and the rest (`lat`, `lon`,
+ * `address`...) may be missing. A provider can give two ids to the same thing (duplicates that were merged): two sources.
  *
- * Son funciones sobre cualquier cosa con `sources`, sea la clase o su json, que es como trabaja el editor.
+ * They are functions over anything with `sources`, whether the class or its json, which is how the editor works.
  */
 export class Sources {
-  /** El proveedor de lo apuntado a mano */
+  /** The provider of what is noted by hand */
   static SURVEY = 'survey';
 
   /**
    * @param {{sources?: Sources.Source[]}} thing
-   * @returns {Record<string, string | string[]>} El id en cada proveedor que la conoce, como `{odoo: '373', osm: 'way/123'}`; con mas de
-   *   un id, una lista. Las fuentes sin id (`survey`) no cuentan
+   * @returns {Record<string, string | string[]>} The id in each provider that knows it, like `{odoo: '373', osm: 'way/123'}`; with more than
+   *   one id, a list. Sources without an id (`survey`) do not count
    */
   static refsOf(thing) {
     /** @type {Record<string, string[]>} */
@@ -41,7 +41,7 @@ export class Sources {
 
   /**
    * @param {{sources?: Sources.Source[]}} thing
-   * @returns {string | undefined} El nombre que le da la primera fuente que lo dice: el del proveedor, aunque tu le hayas puesto otro
+   * @returns {string | undefined} The name given by the first source that says it: the provider's, even if you have set another
    */
   static nameOf(thing) {
     return (thing.sources ?? []).find(s => s.name)?.name;
@@ -49,7 +49,7 @@ export class Sources {
 
   /**
    * @param {Sources.Source} source
-   * @returns {Sources.Source} Sin lo que no se sabe
+   * @returns {Sources.Source} Without what is not known
    */
   static clean(source) {
     return /** @type {Sources.Source} */ (Object.fromEntries(Object.entries(source).filter(([, v]) => v !== undefined)));
@@ -58,7 +58,7 @@ export class Sources {
   /**
    * @param {Sources.Source[]} a
    * @param {Sources.Source[]} b
-   * @returns {Sources.Source[]} Las fuentes de las dos, sin repetir (el mismo proveedor y el mismo id), con las de `a` primero
+   * @returns {Sources.Source[]} The sources of both, without repeats (the same provider and the same id), with those of `a` first
    */
   static join(a, b) {
     const key = (/** @type {Sources.Source} */ s) => `${s.provider}|${s.ref ?? ''}`;
@@ -67,7 +67,7 @@ export class Sources {
   }
 
   /**
-   * Suma lo que dice una fuente: si ya hay una con ese proveedor y ese id, la completa; si no, se anade.
+   * Adds what a source says: if there is already one with that provider and that id, it completes it; if not, it is added.
    *
    * @param {Sources.Source[]} sources Se cambia
    * @param {Sources.Source} said
@@ -82,8 +82,8 @@ export class Sources {
   }
 
   /**
-   * De unos ids por proveedor (`refs`) y lo que se sabe de ellos, a fuentes. Cada id es una fuente y la primera
-   * lleva lo que se sabia del origen (`origin`); sin ids, nace una fuente `survey` con ello.
+   * From some ids per provider (`refs`) and what is known about them, to sources. Each id is a source and the first
+   * carries what was known of the origin (`origin`); without ids, a `survey` source is born with it.
    *
    * @param {Record<string, string | string[]> | undefined} refs
    * @param {Omit<Sources.Source, 'provider' | 'ref'>} origin
@@ -98,13 +98,13 @@ export class Sources {
 }
 
 /**
- * @typedef {object} Sources.Source Lo que dijo de una cosa una fuente
+ * @typedef {object} Sources.Source What a source said about a thing
  * @property {string} provider Un proveedor (`odoo`, `osm`, `ldap`...) o `survey`
- * @property {string} [ref] El id de la cosa en ese proveedor; `survey` no tiene
+ * @property {string} [ref] The id of the thing in that provider; `survey` has none
  * @property {string} [name]
  * @property {number} [lat]
  * @property {number} [lon]
  * @property {OrganizationsEntry.Address} [address]
  * @property {string} [photo]
- * @property {string} [fetched] AAAA-MM-DD en que se bajo la ficha del proveedor; falta si aun no se ha bajado
+ * @property {string} [fetched] YYYY-MM-DD on which the provider's record was downloaded; missing if it has not been downloaded yet
  */

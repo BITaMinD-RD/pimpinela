@@ -5,41 +5,41 @@ import { Membership } from './Membership.js';
 import { StoreWrite } from './StoreWrite.js';
 
 /**
- * Una entrada: una persona, una organizacion, un equipo, una sede o varias cosas a la vez. Es siempre el mismo objeto, y lo que es lo dicen sus `roles`. Lleva
- * su id, su nombre, sus datos y lo que dijo de ella cada proveedor que la conoce, con su id: eso esta en `sources` (ver `Sources`) y no se toca nunca.
+ * An entry: a person, an organization, a team, a site or several things at once. It is always the same object, and what it is is said by its `roles`. It carries
+ * its id, its name, its data and what each provider that knows it said about it, with its id there: that is in `sources` (see `Sources`) and is never touched.
  *
- * `name` y `familyName` van como en una persona: `Soporte` + `N2`. Un equipo sin nombre se llama como su organizacion mas su apellido, asi que arreglar esta arregla
- * de golpe todos sus equipos. Donde esta alguien es una pertenencia (`Membership`): `parentOrganization` solo la resuelve en memoria. Con `lat` y `lon` cumple el
- * contrato de un lugar (`Place.Contract`, de lib/geo) sin depender de nada mas. Sus colores (`color`, como en schema.org) son una lista de `#rrggbb` y el primero es
- * el principal: los de una marca, azul y rojo; un equipo sin los suyos lleva los de su organizacion.
+ * `name` and `familyName` work as in a person: `Soporte` + `N2`. A team without a name is called like its organization plus its family name, so fixing this one fixes
+ * all its teams at once. Where someone is is a membership (`Membership`): `parentOrganization` only resolves it in memory. With `lat` and `lon` it meets the
+ * contract of a place (`Place.Contract`, from lib/geo) without depending on anything else. Its colors (`color`, as in schema.org) are a list of `#rrggbb` and the first one is
+ * the main one: those of a brand, blue and red; a team without its own carries those of its organization.
  *
  * @implements {Place.Contract}
  */
 export class OrganizationsEntry {
-  /** Las partes de una direccion, que se llaman como en schema.org */
+  /** The parts of an address, named as in schema.org */
   static ADDRESS = /** @type {const} */ (['streetAddress', 'addressLocality', 'postalCode', 'addressRegion', 'addressCountry']);
 
   /**
-   * Lo que es una lista en una entrada, de `{value, type}`: el primero es el principal. `additionalProperty` son datos libres, campo = valor: `type` es el campo, que se puede
-   * repetir para dar varios valores. Las etiquetas son uno de esos: `keywords`, separadas por comas. Una jerarquia va en el nombre del campo con puntos (`app.before`) y en una etiqueta con `/`.
+   * What is a list in an entry, of `{value, type}`: the first one is the main one. `additionalProperty` is free-form data, field = value: `type` is the field, which can be
+   * repeated to give several values. Tags are one of those: `keywords`, separated by commas. A hierarchy goes in the field name with dots (`app.before`) and in a tag with `/`.
    */
   static LISTS = /** @type {const} */ (['telephone', 'email', 'url', 'additionalProperty']);
 
-  /** Los colores que se ofrecen a mano, y los que se reparten entre lo que no tiene ninguno */
+  /** The colors offered by hand, and those handed out among what has none */
   static PALETTE = [
     '#c62828', '#6a1b9a', '#1565c0', '#2e7d32', '#e65100',
     '#00838f', '#827717', '#ad1400', '#4527a0', '#00695c'
   ];
 
-  /** @param {{color?: string[]}} holder Cualquiera que lleve colores: una entrada o una clase de quien use la libreria @returns {string | undefined} Su color principal */
+  /** @param {{color?: string[]}} holder Anyone that carries colors: an entry or a kind of whoever uses the library @returns {string | undefined} Its main color */
   static colorOf(holder) {
     return holder.color?.[0];
   }
 
   /**
-   * @param {{color?: string[]}} holder Se cambia
-   * @param {string | undefined} color El principal; los demas se quedan. Sin el, se van todos
-   * @throws {Error} Si no es `#rrggbb`
+   * @param {{color?: string[]}} holder It is changed
+   * @param {string | undefined} color The main one; the others stay. Without it, all go away
+   * @throws {Error} If it is not `#rrggbb`
    */
   static setColor(holder, color) {
     const text = String(color ?? '').trim().toLowerCase();
@@ -49,17 +49,17 @@ export class OrganizationsEntry {
   }
 
   /**
-   * El campo de la chincheta, la de cada entrada: solo la pone y la quita una persona, nada la pone sola. Que protege lo dice la politica de borrado
-   * (`DeletionPolicy`): por defecto, un borrado en cascada no se la lleva aunque se quede sin nada
+   * The pin field, that of each entry: only a person sets and removes it, nothing sets it by itself. What it protects is said by the deletion policy
+   * (`DeletionPolicy`): by default, a cascade deletion does not take it even if it is left with nothing
    */
   static PINNED = 'contacts.pinned';
 
-  /** @param {{additionalProperty?: {value: any, type?: string}[]}} entry @returns {boolean} Si tiene la chincheta puesta */
+  /** @param {{additionalProperty?: {value: any, type?: string}[]}} entry @returns {boolean} Whether it has the pin set */
   static isPinned(entry) {
     return OrganizationsEntry.valuesOf(entry, OrganizationsEntry.PINNED)[0] === true;
   }
 
-  /** @param {{type?: string}} item Un dato libre @returns {boolean} Si es de una aplicacion: su campo lleva punto (`app.before`), y no se escribe a mano */
+  /** @param {{type?: string}} item A free-form datum @returns {boolean} Whether it belongs to an application: its field carries a dot (`app.before`), and it is not written by hand */
   static isExtension({ type }) {
     return Boolean(type?.includes('.'));
   }
@@ -67,16 +67,16 @@ export class OrganizationsEntry {
   /**
    * @param {{additionalProperty?: {value: any, type?: string}[]}} entry
    * @param {string} field
-   * @returns {any[]} Lo que dice ese campo, que se puede repetir
+   * @returns {any[]} What that field says, which can be repeated
    */
   static valuesOf({ additionalProperty = [] }, field) {
     return additionalProperty.filter(item => item.type === field).map(item => item.value);
   }
 
   /**
-   * @param {{additionalProperty?: {value: any, type?: string}[]}} entry Se cambia
+   * @param {{additionalProperty?: {value: any, type?: string}[]}} entry It is changed
    * @param {string} field
-   * @param {any[]} values Sin ninguno, el campo se va
+   * @param {any[]} values Without any, the field goes away
    */
   static setValues(entry, field, values) {
     const others = (entry.additionalProperty ?? []).filter(item => item.type !== field);
@@ -86,15 +86,15 @@ export class OrganizationsEntry {
 
   /**
    * @param {{additionalProperty?: {value: string, type?: string}[]}} entry
-   * @returns {string[]} Sus etiquetas, sin repetir: `keywords = Cliente, Vip`, en una fila o en varias
+   * @returns {string[]} Its tags, without repeats: `keywords = Cliente, Vip`, in one row or several
    */
   static keywordsOf({ additionalProperty = [] }) {
     return [...new Set(additionalProperty.filter(item => item.type === 'keywords').flatMap(item => String(item.value).split(',')).map(text => text.trim()).filter(Boolean))];
   }
 
   /**
-   * @param {any} value Una lista, o un texto suelto
-   * @returns {OrganizationsEntry.Value[]} Sin lo vacio
+   * @param {any} value A list, or a loose text
+   * @returns {OrganizationsEntry.Value[]} Without the empty ones
    */
   static valueList(value) {
     const items = Array.isArray(value) ? value : [{ value }];
@@ -102,26 +102,26 @@ export class OrganizationsEntry {
       .filter(/** @param {any} item */ item => item.value);
   }
 
-  /** Cada clase, y el rol que la hace: todas las entradas estan en una coleccion, y cada una dice sus roles */
+  /** Each kind, and the role that makes it: all entries are in one collection, and each says its roles */
   static ROLES = /** @type {Record<string, string>} */ ({ persons: 'person', organizations: 'organization', teams: 'team', sites: 'site', users: 'user' });
 
-  /** Los campos que son de un rol y solo valen con el: una entrada que lo pierde los pierde (`withoutFieldsOfMissingRoles`). `userName` y `active` se llaman como en SCIM (RFC 7643, 4.1.1) */
+  /** The fields that belong to a role and are only valid with it: an entry that loses it loses them (`withoutFieldsOfMissingRoles`). `userName` and `active` are named as in SCIM (RFC 7643, 4.1.1) */
   static ROLE_FIELDS = /** @type {Record<string, readonly string[]>} */ ({ user: ['userName', 'active'] });
 
-  /** @param {{active?: boolean}} entry Un usuario @returns {boolean} Si puede entrar: sin decir nada, si. Es el unico sitio de ese valor por defecto */
+  /** @param {{active?: boolean}} entry A user @returns {boolean} Whether it can sign in: saying nothing, yes. It is the only place of that default value */
   static isActive({ active }) {
     return active !== false;
   }
 
-  /** @param {unknown} userName @returns {string} Con lo que se compara un nombre de usuario: sin espacios a los lados y sin mayusculas */
+  /** @param {unknown} userName @returns {string} What a user name is compared by: without spaces at the sides and without capitals */
   static accountKey(userName) {
     return String(userName ?? '').trim().toLowerCase();
   }
 
   /**
-   * @param {Record<string, any>} entry Se cambia
-   * @param {readonly string[]} [roles] Los que se cuentan como suyos; sin ellos, los de la entrada
-   * @returns {Record<string, any>} La misma, sin los campos de un rol que no tiene (el usuario sin rol `user` no guarda cuenta)
+   * @param {Record<string, any>} entry It is changed
+   * @param {readonly string[]} [roles] Those counted as its own; without them, those of the entry
+   * @returns {Record<string, any>} The same one, without the fields of a role it does not have (a user without the `user` role keeps no account)
    */
   static withoutFieldsOfMissingRoles(entry, roles = entry.roles ?? []) {
     for (const [role, fields] of Object.entries(OrganizationsEntry.ROLE_FIELDS)) {
@@ -130,30 +130,30 @@ export class OrganizationsEntry {
     return entry;
   }
 
-  /** Las clases que juntan varios roles, de quien use la libreria (`addGroup`): la libreria no trae ninguna */
+  /** The kinds that join several roles, from whoever uses the library (`addGroup`): the library brings none */
   static GROUPS = /** @type {Record<string, string[]>} */ ({});
 
   /**
-   * Una clase que junta a varias: sus entradas son las de cualquiera de esos roles, y al guardarlas se quedan con el primero si son nuevas.
+   * A kind that joins several: its entries are those of any of those roles, and on saving them the new ones get the first one.
    *
-   * @param {string} kind La clase, en plural
-   * @param {string[]} roles Los roles que la hacen, el primero el de lo nuevo
+   * @param {string} kind The kind, in plural
+   * @param {string[]} roles The roles that make it, the first one that of what is new
    */
   static addGroup(kind, roles) {
     OrganizationsEntry.GROUPS[kind] = [...roles];
   }
 
-  /** Como se llama una entrada de los roles de quien use la libreria (`addKind`)
+  /** What an entry is called, for the roles of whoever uses the library (`addKind`)
    * @type {Record<string, (entry: any, parentName: string | undefined, parent: any) => string>} */
   static #namers = {};
 
   /**
-   * Una clase mas, de quien use la libreria: sus entradas van en la misma coleccion, con su rol.
+   * One more kind, from whoever uses the library: its entries go in the same collection, with their role.
    *
-   * @param {string} kind La clase, en plural
-   * @param {string} role El rol que la hace
-   * @param {{nameOf?: (entry: any, parentName: string | undefined, parent: any) => string}} [options] Como se llama con el nombre de su padre (un grupo, con
-   *   el de su competicion)
+   * @param {string} kind The kind, in plural
+   * @param {string} role The role that makes it
+   * @param {{nameOf?: (entry: any, parentName: string | undefined, parent: any) => string}} [options] How it is called with its parent's name (a group, with
+   *   that of its competition)
    */
   static addKind(kind, role, { nameOf } = {}) {
     OrganizationsEntry.ROLES[kind] = role;
@@ -161,12 +161,12 @@ export class OrganizationsEntry {
   }
 
   /**
-   * Como se llama cada una en una lista, por una sola regla: un equipo sin nombre propio, con el de su organizacion; una persona, nombre y apellido;
-   * lo de quien use la libreria, como diga (`addKind`). El padre es el principal (`Membership.groupByMember`).
+   * What each one is called in a list, by a single rule: a team without a name of its own, with that of its organization; a person, name and family name;
+   * that of whoever uses the library, as they say (`addKind`). The parent is the main one (`Membership.groupByMember`).
    *
-   * @param {any[]} entries Todas: las que se nombran y sus padres
+   * @param {any[]} entries All of them: those that are named and their parents
    * @param {{member: string, memberOf: string, roleName?: string}[]} memberships
-   * @returns {Map<string, string>} Por id
+   * @returns {Map<string, string>} By id
    */
   static shownNames(entries, memberships) {
     const byId = new Map(entries.map(e => [e.id, e]));
@@ -192,7 +192,7 @@ export class OrganizationsEntry {
 
   /**
    * @param {{roles?: string[]}} entry
-   * @returns {string[]} Las clases a las que pertenece, por alguno de sus roles (las que juntan varios roles, tambien)
+   * @returns {string[]} The kinds it belongs to, through any of its roles (those that join several roles too)
    */
   static kindsOf(entry) {
     const roles = entry.roles ?? [];
@@ -202,24 +202,24 @@ export class OrganizationsEntry {
 
   /**
    * @param {string} kind
-   * @returns {string[] | undefined} Los roles que hacen esa clase, el primero el de lo nuevo; nada si no es una clase de entradas
+   * @returns {string[] | undefined} The roles that make that kind, the first one that of what is new; nothing if it is not a kind of entries
    */
   static rolesOf(kind) {
     return OrganizationsEntry.GROUPS[kind] ?? (OrganizationsEntry.ROLES[kind] ? [OrganizationsEntry.ROLES[kind]] : undefined);
   }
 
   /**
-   * @param {string} kind Una clase
-   * @returns {{operator: 'OR', conditions: {role: string}[]}} El filtro de las de esa clase, para buscarlas en un almacen (`ListStore.query`): las que tienen alguno de sus roles
+   * @param {string} kind A kind
+   * @returns {{operator: 'OR', conditions: {role: string}[]}} The filter of those of that kind, to look for them in a store (`ListStore.query`): those that have any of its roles
    */
   static filterOf(kind) {
     return { operator: 'OR', conditions: (OrganizationsEntry.rolesOf(kind) ?? []).map(role => ({ role })) };
   }
 
   /**
-   * @param {any[]} entries La coleccion entera
-   * @param {string} kind Una clase
-   * @returns {any[]} Las de esa clase
+   * @param {any[]} entries The whole collection
+   * @param {string} kind A kind
+   * @returns {any[]} Those of that kind
    */
   static ofKind(entries, kind) {
     const roles = OrganizationsEntry.rolesOf(kind) ?? [];
@@ -227,12 +227,12 @@ export class OrganizationsEntry {
   }
 
   /**
-   * Cambia la lista de una clase (o de un maestro que no es una clase) en su almacen (`StoreWrite.change`). En una clase, lo que sale de la lista solo
-   * pierde el rol de la clase, y la entrada se va cuando se queda sin ninguno (`withKind`).
+   * Changes the list of a kind (or of a master that is not a kind) in its store (`StoreWrite.change`). In a kind, what leaves the list only
+   * loses the role of the kind, and the entry goes away when it is left with none (`withKind`).
    *
-   * @param {any} store El de esa clase (`repo.storeOf(kind)`)
+   * @param {any} store That of the kind (`repo.storeOf(kind)`)
    * @param {string} kind
-   * @param {(list: any[]) => any[] | void | Promise<any[] | void>} change La lista de ahora y la que queda; sin devolver nada, no se escribe
+   * @param {(list: any[]) => any[] | void | Promise<any[] | void>} change The current list and the one that remains; returning nothing, nothing is written
    * @returns {Promise<void>}
    */
   static async changeKind(store, kind, change) {
@@ -244,11 +244,11 @@ export class OrganizationsEntry {
   }
 
   /**
-   * La coleccion con esa clase cambiada: lo nuevo toma su rol y lo que falta lo pierde, y una entrada solo desaparece cuando se queda sin ninguno.
+   * The collection with that kind changed: what is new takes its role and what is missing loses it, and an entry only disappears when it is left with none.
    *
-   * @param {any[]} entries La coleccion entera
-   * @param {string} kind Una clase
-   * @param {any[]} list Lo que debe quedar de esa clase
+   * @param {any[]} entries The whole collection
+   * @param {string} kind A kind
+   * @param {any[]} list What must remain of that kind
    * @returns {any[]}
    */
   static withKind(entries, kind, list) {
@@ -270,7 +270,7 @@ export class OrganizationsEntry {
 
   /**
    * @param {{name?: string, familyName?: string}} entry
-   * @returns {string} Nombre y apellido: `Ana Gil`, `Soporte N2`, `Tomates SA`
+   * @returns {string} Name and family name: `Ana Gil`, `Soporte N2`, `Tomates SA`
    */
   static fullName({ name, familyName }) {
     return [name, familyName].filter(Boolean).join(' ');
@@ -278,8 +278,8 @@ export class OrganizationsEntry {
 
   /**
    * @param {{name?: string, familyName?: string, sources?: Sources.Source[]}} entry
-   * @param {string} [parent] El nombre de lo que cuelga
-   * @returns {string} Por orden: su nombre y apellido; si no, el nombre de lo que cuelga mas el apellido; y si no, el que le da su proveedor o su apellido
+   * @param {string} [parent] The name of what it hangs from
+   * @returns {string} In order: its name and family name; otherwise, the name of what it hangs from plus the family name; and otherwise, the one its provider gives or its family name
    */
   static nameOf(entry, parent) {
     if (entry.name) return OrganizationsEntry.fullName(entry);
@@ -287,10 +287,10 @@ export class OrganizationsEntry {
   }
 
   /**
-   * Como se llama visto desde fuera de su padre: el padre y lo que lo distingue. Un equipo con apellido es `Tomates SA Soporte N2`; uno sin el, `Tomates SA Ventas`.
+   * What it is called seen from outside its parent: the parent and what tells it apart. A team with a family name is `Tomates SA Soporte N2`; one without it, `Tomates SA Ventas`.
    *
    * @param {{name?: string, familyName?: string}} entry
-   * @param {string} [parent] El nombre de su padre
+   * @param {string} [parent] The name of its parent
    * @returns {string}
    */
   static nameOutside(entry, parent) {
@@ -298,21 +298,21 @@ export class OrganizationsEntry {
   }
 
   /**
-   * @param {{siteId?: string, siteIds?: string[]}} json Una entrada, con una sede suelta (`siteId`, la de un motor) o con la lista
-   * @returns {string[]} Sus sedes, la principal primero y sin repetir
+   * @param {{siteId?: string, siteIds?: string[]}} json An entry, with a loose site (`siteId`, that of an engine) or with the list
+   * @returns {string[]} Its sites, the main one first and without repeats
    */
   static siteList({ siteId, siteIds }) {
     return [...new Set([siteId, ...(siteIds ?? [])].filter(/** @returns {id is string} */ id => Boolean(id)))];
   }
 
   /**
-   * Lo que cambia en una sede cuando un proveedor da su ficha: la fuente guarda todo lo que dijo y arriba solo se rellena lo que falte, para no pisar lo tuyo.
+   * What changes in a site when a provider gives its record: the source keeps everything it said and above only what is missing is filled in, so as not to overwrite what is yours.
    *
-   * @param {{sources?: Sources.Source[], address?: OrganizationsEntry.Address}} ground Una sede o su json
+   * @param {{sources?: Sources.Source[], address?: OrganizationsEntry.Address}} ground A site or its json
    * @param {string} provider
-   * @param {OrganizationsEntry} extra La ficha que ha dado el proveedor
-   * @param {string} fetched AAAA-MM-DD en que se bajo
-   * @returns {{sources: Sources.Source[], address?: OrganizationsEntry.Address}} Para aplicar a la sede
+   * @param {OrganizationsEntry} extra The record the provider gave
+   * @param {string} fetched YYYY-MM-DD on which it was downloaded
+   * @returns {{sources: Sources.Source[], address?: OrganizationsEntry.Address}} To apply to the site
    */
   static fetchedPatch(ground, provider, extra, fetched) {
     const dicho = Sources.of(extra, extra.sources[0]?.provider ?? provider);
@@ -343,8 +343,8 @@ export class OrganizationsEntry {
   }
 
   /**
-   * @param {Record<string, any>} json Como se guarda; las coordenadas que eran texto pasan a numero
-   * @param {Map<string, OrganizationsEntry>} [groups] Donde se busca `parentOrganization`, por id
+   * @param {Record<string, any>} json As it is stored; coordinates that were text become numbers
+   * @param {Map<string, OrganizationsEntry>} [groups] Where `parentOrganization` is looked up, by id
    * @returns {OrganizationsEntry}
    */
   static fromJSON(json, groups = new Map()) {
@@ -363,17 +363,17 @@ export class OrganizationsEntry {
   /** @type {Sources.Source[]} */
   sources;
 
-  /** Sus sedes, ya resueltas, la de por defecto primero */
+  /** Its sites, already resolved, the default one first */
   /** @type {string[]} */
   siteIds;
 
-  /** Donde esta, ya resuelto: su organizacion o su equipo de ahora */
+  /** Where it is, already resolved: its organization or its current team */
   /** @type {OrganizationsEntry | undefined} */
   parentOrganization;
 
   /**
-   * @param {Record<string, any> & {id: string}} fields Lo que no conozca se queda tal cual, para no perderlo al guardar
-   * @throws {RangeError} Si las coordenadas no existen
+   * @param {Record<string, any> & {id: string}} fields What it does not know stays as it is, so as not to lose it on saving
+   * @throws {RangeError} If the coordinates do not exist
    */
   constructor({ sources = [], siteId, siteIds, parentOrganization, ...rest }) {
     if (rest.lat < -90 || rest.lat > 90) throw new RangeError('Latitude must be between -90 and 90');
@@ -384,42 +384,42 @@ export class OrganizationsEntry {
     this.parentOrganization = parentOrganization;
   }
 
-  /** @returns {Record<string, string | string[]>} Su id en cada proveedor que la conoce: `{odoo: '81'}` */
+  /** @returns {Record<string, string | string[]>} Its id in each provider that knows it: `{odoo: '81'}` */
   get refs() {
     return Sources.refsOf(this);
   }
 
-  /** @returns {string} Como la llama el proveedor (el nombre de su primera fuente); vacio si ninguna lo dice */
+  /** @returns {string} What the provider calls it (the name of its first source); empty if none says it */
   get providerName() {
     return Sources.nameOf(this) ?? '';
   }
 
-  /** @returns {string} Ver `nameOf` */
+  /** @returns {string} See `nameOf` */
   get displayName() {
     return OrganizationsEntry.nameOf(this, this.parentOrganization?.name);
   }
 
-  /** @returns {string | undefined} Su sede principal: la primera de la lista */
+  /** @returns {string | undefined} Its main site: the first of the list */
   get siteId() {
     return this.siteIds[0];
   }
 
-  /** @param {string | undefined} id La nueva sede principal: pasa a ser la primera; sin ella, se quita la principal */
+  /** @param {string | undefined} id The new main site: it becomes the first; without it, the main one is removed */
   set siteId(id) {
     this.siteIds = id === undefined ? this.siteIds.slice(1) : OrganizationsEntry.siteList({ siteId: id, siteIds: this.siteIds });
   }
 
-  /** @returns {string | undefined} Su sede: la suya y, si no tiene, se sube por el arbol hasta quien la tenga. No se copia */
+  /** @returns {string | undefined} Its site: its own and, if it has none, it climbs the tree until whoever has one. It is not copied */
   get mainSiteId() {
     return this.siteId ?? this.parentOrganization?.mainSiteId;
   }
 
-  /** @returns {OrganizationsEntry | undefined} Lo mas alto de lo que cuelga: de un empleado, `Tomates SA`, no `Tomates SA Ventas` */
+  /** @returns {OrganizationsEntry | undefined} The highest of what it hangs from: of an employee, `Tomates SA`, not `Tomates SA Ventas` */
   get topOrganization() {
     return this.parentOrganization?.topOrganization ?? this.parentOrganization;
   }
 
-  /** @returns {Record<string, any>} Como se guarda: solo lo que se sabe. Donde esta y sus sedes no van aqui: son pertenencias */
+  /** @returns {Record<string, any>} As it is stored: only what is known. Where it is and its sites do not go here: they are memberships */
   toJSON() {
     const { parentOrganization, siteIds, meters, ...json } = /** @type {Record<string, any>} */ ({ ...this });
     for (const key of Object.keys(json)) if (json[key] === undefined) delete json[key];
@@ -429,16 +429,16 @@ export class OrganizationsEntry {
 }
 
 /**
- * @typedef {object} OrganizationsEntry.Value Un telefono, un correo o una web
+ * @typedef {object} OrganizationsEntry.Value A phone, an email or a website
  * @property {string} value
- * @property {string} [type] El que le pones: `móvil`, `trabajo`
+ * @property {string} [type] What you call it: `móvil`, `trabajo`
  */
 
 /**
- * @typedef {object} OrganizationsEntry.Address Una direccion, como `PostalAddress` en schema.org
+ * @typedef {object} OrganizationsEntry.Address An address, as `PostalAddress` in schema.org
  * @property {string} [streetAddress]
  * @property {string} [addressLocality]
  * @property {string} [postalCode]
- * @property {string} [addressRegion] La provincia o la comunidad
- * @property {string} [addressCountry] El pais, mejor con su codigo ISO: `ES`
+ * @property {string} [addressRegion] The province or the region
+ * @property {string} [addressCountry] The country, better with its ISO code: `ES`
  */

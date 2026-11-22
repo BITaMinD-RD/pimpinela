@@ -1,23 +1,23 @@
 // @ts-check
 
 /**
- * Las pruebas de cumplimiento del contrato de los almacenes (`cases.json`, explicado en `README.md`): lee los casos como datos, los pasa a un almacen y
- * dice cual no contesta lo que debe. No sabe de `node:test` ni de ficheros, para que sirva en un navegador; quien lo llama le da los casos ya leidos.
+ * The compliance tests of the store contract (`cases.json`, explained in `README.md`): it reads the cases as data, passes them to a store and
+ * says which one does not answer what it should. It knows nothing about `node:test` or files, so that it works in a browser; whoever calls it gives it the cases already read.
  */
 export class Compliance {
   /**
    * @typedef {{verb: string, args: any, expect: {response?: any, contains?: any, error?: string}, capture?: Record<string, string>}} Compliance.Step
    * @typedef {{name: string, optional?: string, conditions: string, items: string | any[], steps: Compliance.Step[]}} Compliance.Case
    * @typedef {{looseRoles: string[], datasets: Record<string, any[]>, cases: Compliance.Case[]}} Compliance.Cases
-   * @typedef {(setup: {items: any[], conditions: string}) => any | Promise<any>} Compliance.MakeStore Un almacen nuevo con esos objetos y esas condiciones
+   * @typedef {(setup: {items: any[], conditions: string}) => any | Promise<any>} Compliance.MakeStore A new store with those objects and those conditions
    *   (`entries` o `memberships`)
    */
 
   /**
    * @param {Compliance.Cases} data El contenido de `cases.json`
    * @param {Compliance.MakeStore} makeStore
-   * @param {string[] | null} [features] Lo opcional que sabe hacer el almacen (el `optional` de los casos); sin decirlo, todo
-   * @returns {Promise<{name: string, error: Error | null}[]>} Cada caso con su fallo, si lo tuvo; los que piden lo que el almacen no sabe, no salen
+   * @param {string[] | null} [features] The optional things the store can do (the `optional` of the cases); without it, everything
+   * @returns {Promise<{name: string, error: Error | null}[]>} Each case with its failure, if it had one; those that ask for what the store cannot do do not appear
    */
   static async run(data, makeStore, features = null) {
     const results = [];
@@ -29,8 +29,8 @@ export class Compliance {
 
   /**
    * @param {Compliance.Case} testCase
-   * @param {string[] | null} [features] Lo opcional que sabe hacer el almacen; sin decirlo, todo
-   * @returns {boolean} Si el caso es para ese almacen: el que no es opcional, o el opcional que el almacen sabe
+   * @param {string[] | null} [features] The optional things the store can do; without it, everything
+   * @returns {boolean} Whether the case is for that store: the one that is not optional, or the optional one the store can do
    */
   static applies(testCase, features = null) {
     return testCase.optional === undefined || features === null || features.includes(testCase.optional);
@@ -39,9 +39,9 @@ export class Compliance {
   /**
    * @param {Compliance.Case} testCase
    * @param {Compliance.MakeStore} makeStore
-   * @param {Record<string, any[]>} [datasets] Los conjuntos con nombre a los que puede apuntar `items`
+   * @param {Record<string, any[]>} [datasets] The named sets that `items` can point to
    * @returns {Promise<void>}
-   * @throws {Error} Con el paso que no cumple y por que
+   * @throws {Error} With the step that fails and why
    */
   static async runCase(testCase, makeStore, datasets = {}) {
     const items = typeof testCase.items === 'string' ? datasets[testCase.items] : testCase.items;
@@ -81,7 +81,7 @@ export class Compliance {
     return value && typeof value === 'object' && !Array.isArray(value) && ('$ref' in value || '$differs' in value) ? value : null;
   }
 
-  /** @param {any} value @param {Record<string, any>} captured @returns {any} Con cada `$ref` cambiado por lo capturado; en `$differs` el nombre pasa a ser lo capturado, para comparar luego */
+  /** @param {any} value @param {Record<string, any>} captured @returns {any} With each `$ref` replaced by what was captured; in `$differs` the name becomes what was captured, to compare later */
   static #resolve(value, captured) {
     const holder = Compliance.#placeholder(value);
     if (holder?.$ref !== undefined) {
@@ -100,9 +100,9 @@ export class Compliance {
   /**
    * @param {any} want
    * @param {any} got
-   * @param {boolean} partial Si en un objeto solo cuentan las claves de `want` (un `{}` quiere decir vacio); las listas, siempre enteras
+   * @param {boolean} partial Whether in an object only the keys of `want` count (a `{}` means empty); lists, always whole
    * @param {string} at
-   * @returns {string | null} Donde no coincide, o nada si coincide
+   * @returns {string | null} Where it does not match, or nothing if it does
    */
   static #differences(want, got, partial, at) {
     const holder = Compliance.#placeholder(want);

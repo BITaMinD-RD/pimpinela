@@ -1,12 +1,12 @@
 // @ts-check
 
 /**
- * Lo que sale mal al preguntar a un almacen (`ListStore` o cualquier otro adaptador), con los nombres de JMAP (RFC 8620): `type` dice que ha pasado
- * (`stateMismatch`, `unsupportedFilter`, `unsupportedSort`, `cannotCalculateChanges`, `invalidArguments`, `anchorNotFound`, `invalidPatch`...), para
- * que quien llama decida sin leer el texto.
+ * What goes wrong when asking a store (`ListStore` or any other adapter), with JMAP's names (RFC 8620): `type` says what happened
+ * (`stateMismatch`, `unsupportedFilter`, `unsupportedSort`, `cannotCalculateChanges`, `invalidArguments`, `anchorNotFound`, `invalidPatch`...), so
+ * that whoever calls decides without reading the text.
  *
- * Esto es lo que falla de una llamada entera. Lo que falla de un solo objeto dentro de `set` no se lanza: vuelve en `notCreated`, `notUpdated` o
- * `notDestroyed` como un `StoreError.SetError`, y los demas objetos siguen.
+ * This is what fails for a whole call. What fails for a single object inside `set` is not thrown: it comes back in `notCreated`, `notUpdated` or
+ * `notDestroyed` as a `StoreError.SetError`, and the other objects go on.
  */
 export class StoreError extends Error {
   /** @type {string} */
@@ -26,7 +26,7 @@ export class StoreError extends Error {
    * @param {string} type `notFound`, `forbidden`, `invalidPatch`, `invalidProperties`...
    * @param {string} [description]
    * @param {string[]} [properties] Con `invalidProperties`, cuales
-   * @returns {StoreError.SetError} Lo que le pasa a un objeto de un `set`
+   * @returns {StoreError.SetError} What happens to an object of a `set`
    */
   static setError(type, description, properties) {
     return { type, ...(description && { description }), ...(properties && { properties }) };

@@ -6,18 +6,18 @@ import { StoreQuery } from './StoreQuery.js';
 /** @import { MasterEditor } from './MasterEditor.js' */
 
 /**
- * Quien apunta a quien: una tabla, una linea por cada sitio donde se guarda el id de otra cosa. Es lo unico que hay que tocar cuando aparece una
- * referencia nueva: fundir, borrar y comprobar salen de aqui, y si un dia los datos van a una base de datos, cada linea es una clave foranea.
+ * Who points to whom: a table, one line for each place where the id of something else is stored. It is the only thing to touch when a new
+ * reference appears: merge, delete and check come from here, and if one day the data goes to a database, each line is a foreign key.
  *
- * Cada linea (`References.Link`) dice a que apunta (`target`), de donde sale (`collection`, un maestro, o `file`, ficheros de quien la anade) y por
- * que camino dentro de el (`path`, con `*` para cada elemento de una lista). Al borrar, una linea bloquea o se limpia sola (`cleans`). Una aplicacion suma las
+ * Each line (`References.Link`) says what it points to (`target`), where it comes from (`collection`, a master, or `file`, files of whoever adds it) and by
+ * which path inside it (`path`, with `*` for each element of a list). On deleting, a line blocks or cleans itself (`cleans`). An application adds its
  * suyas a `References.ORGANIZATIONS`.
  *
- * Las pertenencias (`memberships`) tambien estan en la tabla, para fundir y comprobar, pero no al borrar: lo que pasa con lo que hay dentro de una entrada que se
- * borra lo dice la politica (`policy`, ver `DeletionPolicy`) y lo hace `Deletion`. Aqui queda lo que se nombra desde fuera de ellas: partidos, ficheros.
+ * The memberships (`memberships`) are also in the table, for merging and checking, but not on deleting: what happens to what is inside an entry that is
+ * deleted is said by the policy (`policy`, see `DeletionPolicy`) and done by `Deletion`. What remains here is what is named from outside them: matches, files.
  */
 export class References {
-  /** Las de esta libreria */
+  /** Those of this library */
   /** @type {References.Link[]} */
   static ORGANIZATIONS = [
     { target: 'persons', collection: 'memberships', path: '*.member', one: 'pertenencia', many: 'pertenencias', summary: 'memberships' },
@@ -35,13 +35,13 @@ export class References {
   /** @type {References.Link[]} */
   links;
 
-  /** Que pasa con lo que hay dentro de lo que se borra */
+  /** What happens to what is inside what is deleted */
   /** @type {DeletionPolicy} */
   policy;
 
   /**
    * @param {References.Link[]} [links]
-   * @param {{policy?: DeletionPolicy | DeletionPolicy.Data}} [options] La politica de borrado de la aplicacion; sin ella, la de la libreria (`DeletionPolicy.DEFAULT`)
+   * @param {{policy?: DeletionPolicy | DeletionPolicy.Data}} [options] The application's deletion policy; without it, the library's (`DeletionPolicy.DEFAULT`)
    */
   constructor(links = References.ORGANIZATIONS, { policy } = {}) {
     this.links = links;
@@ -50,7 +50,7 @@ export class References {
 
   /**
    * @param {(link: References.Link) => boolean} [filter]
-   * @returns {References.Link[]} Las que se miran al borrar: todas menos las pertenencias, que son de la politica
+   * @returns {References.Link[]} Those looked at on deleting: all but the memberships, which belong to the policy
    */
   #external(filter = () => true) {
     return this.links.filter(l => l.collection !== 'memberships' && filter(l));
@@ -60,9 +60,9 @@ export class References {
    * @param {any} node
    * @param {string[]} path
    * @param {References.Spot[]} [spots]
-   * @param {{list: any[], item: any} | undefined} [row] El elemento de una lista por el que se va
-   * @param {{owner: any, key: string} | undefined} [holder] Quien tiene la lista por la que se va
-   * @returns {References.Spot[]} Donde esta cada valor de ese camino
+   * @param {{list: any[], item: any} | undefined} [row] The element of a list being walked
+   * @param {{owner: any, key: string} | undefined} [holder] Whoever holds the list being walked
+   * @returns {References.Spot[]} Where each value of that path is
    */
   static #spots(node, path, spots = [], row, holder) {
     if (node === null || typeof node !== 'object') return spots;
@@ -84,7 +84,7 @@ export class References {
   /**
    * @param {any} json
    * @param {References.Link} link
-   * @returns {References.Spot[]} Donde esta cada id de esa linea: en las filas que ella dice (`rows`), si dice cuales
+   * @returns {References.Spot[]} Where each id of that line is: in the rows it says (`rows`), if it says which
    */
   static #on(json, link) {
     const spots = References.#spots(json, link.path.split('.'));
@@ -95,7 +95,7 @@ export class References {
   /**
    * @param {MasterEditor.Repo} repo
    * @param {References.Link} link
-   * @returns {Promise<{name: string, json: any}[]>} Lo que esa linea mira
+   * @returns {Promise<{name: string, json: any}[]>} What that line looks at
    */
   static async #sources(repo, link) {
     return Promise.all((await References.#names(repo, link)).map(async name => ({ name, json: link.collection ? await StoreQuery.all(repo.storeOf(name)) : await repo.read(name) })));
@@ -104,7 +104,7 @@ export class References {
   /**
    * @param {MasterEditor.Repo} repo
    * @param {References.Link} link
-   * @returns {Promise<string[]>} Donde mira esa linea: su maestro, o los ficheros que hay con su nombre
+   * @returns {Promise<string[]>} Where that line looks: its master, or the files with its name
    */
   static async #names(repo, link) {
     if (link.collection) return [link.collection];
@@ -112,12 +112,12 @@ export class References {
   }
 
   /**
-   * Cambia lo que mira una linea en uno de sus sitios, leyendolo y escribiendolo en la misma vuelta de la cola del repositorio.
+   * Changes what a line looks at in one of its places, reading and writing it in the same turn of the repository's queue.
    *
    * @param {MasterEditor.Repo} repo
    * @param {References.Link} link
    * @param {string} name
-   * @param {(json: any) => boolean} change Cambia lo leido en su sitio y dice si ha cambiado algo: si no, no se escribe
+   * @param {(json: any) => boolean} change Changes what was read in its place and says whether anything changed: if not, it is not written
    */
   static async #edit(repo, link, name, change) {
     /** @param {any} json */
@@ -128,7 +128,7 @@ export class References {
 
   /**
    * @param {References.Spot} spot
-   * @param {boolean} [wholeRow] Sin ese id la fila no significa nada: se va entera
+   * @param {boolean} [wholeRow] Without that id the row means nothing: it goes whole
    */
   static #cut({ container, key, holder, row }, wholeRow = false) {
     if (wholeRow && row) { row.list.splice(row.list.indexOf(row.item), 1); return; }
@@ -138,8 +138,8 @@ export class References {
   }
 
   /**
-   * Pone `keep` donde hay `drop`. En una lista no se repite; y si el id es unico en sus filas (`unique`) y la de `keep` ya estaba, las dos se juntan
-   * en una y manda la suya. Con una funcion, solo entre las filas que ella dice que son la misma cosa.
+   * Puts `keep` where there is `drop`. In a list it is not repeated; and if the id is unique among its rows (`unique`) and that of `keep` was already there, the two are joined
+   * into one and that of `keep` rules. With a function, only among the rows it says are the same thing.
    *
    * @param {References.Spot} spot
    * @param {string} keep
@@ -162,8 +162,8 @@ export class References {
    * @param {MasterEditor.Repo} repo
    * @param {string} target
    * @param {string} id
-   * @param {Set<string>} [skip] Ficheros que no se miran: los que se van a borrar con el
-   * @returns {Promise<MasterEditor.Reference[]>} Lo que impide borrarlo
+   * @param {Set<string>} [skip] Files that are not looked at: those that are going to be deleted with it
+   * @returns {Promise<MasterEditor.Reference[]>} What prevents deleting it
    */
   async count(repo, target, id, skip = new Set()) {
     /** @type {Map<string, MasterEditor.Reference>} */
@@ -190,7 +190,7 @@ export class References {
   }
 
   /**
-   * Los ficheros que se van con lo que se borra (`cleans: 'file'`).
+   * The files that go with what is deleted (`cleans: 'file'`).
    *
    * @param {MasterEditor.Repo} repo
    * @param {{kind: string, id: string}[]} items
@@ -210,13 +210,13 @@ export class References {
   }
 
   /**
-   * Lo que nombraba a `dropId` pasa a nombrar a `keepId`.
+   * What named `dropId` now names `keepId`.
    *
    * @param {MasterEditor.Repo} repo
    * @param {string} target
    * @param {string} keepId
    * @param {string} dropId
-   * @param {Record<string, any> & {files: string[]}} summary Dice cuanto ha cambiado, por el `summary` de cada linea
+   * @param {Record<string, any> & {files: string[]}} summary Says how much has changed, by the `summary` of each line
    */
   async rename(repo, target, keepId, dropId, summary) {
     const links = this.links.filter(l => l.target === target);
@@ -236,7 +236,7 @@ export class References {
   }
 
   /**
-   * Quita lo que se limpia solo al borrar (`cleans`): lo que no impide borrar.
+   * Removes what cleans itself on deleting (`cleans`): what does not prevent deleting.
    *
    * @param {MasterEditor.Repo} repo
    * @param {string} target
@@ -269,7 +269,7 @@ export class References {
   }
 
   /**
-   * Lo que apunta a algo que no existe. Una clase sin ninguna entrada no se mira: no se sabe que hay en ella.
+   * What points to something that does not exist. A kind without any entry is not looked at: it is not known what is in it.
    *
    * @param {MasterEditor.Repo} repo
    * @returns {Promise<References.Loose[]>}
@@ -279,8 +279,8 @@ export class References {
   }
 
   /**
-   * Arregla lo que se puede: si un id suelto es el de un proveedor de algo que existe, se traduce; si no, se quita si la linea dice que se puede
-   * (`loose: 'remove'`). Lo demas se queda y se devuelve para que lo mire alguien.
+   * Fixes what can be fixed: if a loose id is that of a provider of something that exists, it is translated; if not, it is removed if the line says it can be
+   * (`loose: 'remove'`). The rest stays and is returned for someone to look at.
    *
    * @param {MasterEditor.Repo} repo
    * @returns {Promise<{fixed: number, left: References.Loose[]}>}
@@ -291,7 +291,7 @@ export class References {
     const left = [];
     const hits = await this.#walk(repo);
     const refs = await this.#byRef(repo, hits);
-    /** @type {Map<string, {name: string, fixes: Map<References.Link, Map<string, string | undefined>>}>} Por fichero, que id suelto de cada linea se traduce (a que) o se quita */
+    /** @type {Map<string, {name: string, fixes: Map<References.Link, Map<string, string | undefined>>}>} By file, which loose id of each line is translated (to what) or removed */
     const plan = new Map();
 
     for (const { link, id, name } of hits) {
@@ -301,7 +301,7 @@ export class References {
       file.fixes.set(link, (file.fixes.get(link) ?? new Map()).set(id, translated));
       plan.set(`${link.collection ?? ''}|${name}`, file);
     }
-    // Lo que se arregla se busca otra vez dentro de la cola: lo leido antes puede haber cambiado
+    // What is fixed is looked up again inside the queue: what was read before may have changed
     for (const { name, fixes } of plan.values()) {
       await References.#edit(repo, [...fixes.keys()][0], name, json => {
         const before = fixed;
@@ -321,7 +321,7 @@ export class References {
   /**
    * @param {MasterEditor.Repo} repo
    * @param {{link: References.Link}[]} hits
-   * @returns {Promise<Map<string, Map<string, string>>>} Por clase, el id propio de cada id de proveedor
+   * @returns {Promise<Map<string, Map<string, string>>>} By kind, the own id of each provider id
    */
   async #byRef(repo, hits) {
     /** @type {Map<string, Map<string, string>>} */
@@ -335,18 +335,18 @@ export class References {
 
   /**
    * @param {MasterEditor.Repo} repo
-   * @returns {Promise<{link: References.Link, id: string, name: string, json: any, spot: References.Spot}[]>} Cada valor sin destino
+   * @returns {Promise<{link: References.Link, id: string, name: string, json: any, spot: References.Spot}[]>} Each value without a destination
    */
   async #walk(repo) {
     /** @type {Map<string, Set<string>>} */
     const known = new Map();
     const hits = [];
-    /** @type {Map<string, any>} Un mismo fichero se lee una vez: varias lineas pueden arreglarlo */
+    /** @type {Map<string, any>} A same file is read once: several lines may fix it */
     const read = new Map();
 
     const links = this.links;
     for (const target of new Set(links.map(l => l.target))) known.set(target, await StoreQuery.ids(repo.storeOf(target)));
-    // Una pertenencia apunta a una organizacion o a un equipo: se mira contra las dos
+    // A membership points to an organization or a team: it is checked against both
     const targets = (/** @type {References.Link} */ link) => links.filter(l => l.path === link.path && l.collection === link.collection && String(l.file) === String(link.file)).map(l => l.target);
 
     for (const link of links) {
@@ -366,31 +366,31 @@ export class References {
 }
 
 /**
- * @typedef {object} References.Link Un sitio donde se guarda el id de otra cosa
- * @property {string} target La clase a la que apunta
- * @property {string} [collection] El maestro de donde sale
- * @property {RegExp} [file] O los ficheros de donde sale, si no es un maestro
- * @property {string} path El camino hasta el id: `*.memberOf`
- * @property {string} one Como se dice si es uno («grupo»)
+ * @typedef {object} References.Link A place where the id of something else is stored
+ * @property {string} target The kind it points to
+ * @property {string} [collection] The master it comes from
+ * @property {RegExp} [file] Or the files it comes from, if it is not a master
+ * @property {string} path The path to the id: `*.memberOf`
+ * @property {string} one How it is said if it is one («grupo»)
  * @property {string} many Y si son varios («grupos»)
- * @property {string} [summary] La cuenta de lo que cambia al fundir
- * @property {boolean | 'row' | 'file'} [cleans] No impide borrar: se quita sola; con `row`, se va la fila entera, y con `file`, el fichero entero
- * @property {(row: any) => boolean} [rows] Solo las filas que cumplan esto: de una lista de campos (`additionalProperty`), los de un tipo
- * @property {boolean | ((row: any, other: any) => boolean)} [unique] El id sale una vez entre sus filas: si al fundir quedan dos iguales, se juntan. Una
- *   funcion dice que filas son la misma cosa: solo esas se juntan
- * @property {'remove'} [loose] Si apunta a algo que no existe, se puede quitar
+ * @property {string} [summary] The count of what changes on merging
+ * @property {boolean | 'row' | 'file'} [cleans] Does not prevent deleting: it removes itself; with `row`, the whole row goes, and with `file`, the whole file
+ * @property {(row: any) => boolean} [rows] Only the rows that meet this: of a list of fields (`additionalProperty`), those of one type
+ * @property {boolean | ((row: any, other: any) => boolean)} [unique] The id appears once among its rows: if on merging two equal ones remain, they are joined. A
+ *   function says which rows are the same thing: only those are joined
+ * @property {'remove'} [loose] If it points to something that does not exist, it can be removed
  */
 
 /**
- * @typedef {object} References.Spot Donde esta un id
+ * @typedef {object} References.Spot Where an id is
  * @property {any} container
  * @property {string | number} key
- * @property {{list: any[], item: any}} [row] La fila de una lista en la que esta
- * @property {{owner: any, key: string}} [holder] Quien tiene la lista en la que esta
+ * @property {{list: any[], item: any}} [row] The row of a list it is in
+ * @property {{owner: any, key: string}} [holder] Whoever holds the list it is in
  */
 
 /**
- * @typedef {object} References.Loose Algo que apunta a lo que no existe
+ * @typedef {object} References.Loose Something that points to what does not exist
  * @property {string} target
  * @property {string} id
  * @property {string} source

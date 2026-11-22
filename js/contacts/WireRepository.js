@@ -6,17 +6,17 @@ import { ViewStore } from './ViewStore.js';
 import { WireStore } from './WireStore.js';
 
 /**
- * Lo que necesitan los editores (`MasterEditor.Stores`) sobre almacenes que estan al otro lado de la red: las entradas y las pertenencias vienen por el cable de
- * Rosetta (`WireStore`), y cada clase (`users`, `persons`, `teams`...) es una parte de las entradas (`ViewStore`), como en `ContactsRepository` es una parte del
- * maestro. Nada se lee ni se escribe entero: los editores preguntan y escriben por los verbos del almacen, y un `stateMismatch` lo reintentan ellos (`StoreWrite`).
+ * What the editors (`MasterEditor.Stores`) need over stores that are on the other side of the network: entries and memberships come over Rosetta's
+ * wire (`WireStore`), and each kind (`users`, `persons`, `teams`...) is a part of the entries (`ViewStore`), as in `ContactsRepository` it is a part of the
+ * master. Nothing is read or written whole: the editors ask and write through the store's verbs, and a `stateMismatch` is retried by them (`StoreWrite`).
  */
 export class WireRepository {
-  /** Los tipos del cable */
+  /** The wire types */
   static KINDS = { entries: 'entries', memberships: 'memberships' };
 
   /**
-   * @param {string} url Donde contesta el servidor (`POST`)
-   * @param {{capability: string, fetch?: typeof fetch, headers?: Record<string, string>}} options `capability`: la que el servidor acepta en `using`
+   * @param {string} url Where the server answers (`POST`)
+   * @param {{capability: string, fetch?: typeof fetch, headers?: Record<string, string>}} options `capability`: the one the server accepts in `using`
    * @returns {WireRepository}
    */
   static http(url, { capability, ...options }) {
@@ -30,15 +30,15 @@ export class WireRepository {
   /** @type {Map<string, ViewStore>} */
   #views = new Map();
 
-  /** @param {Record<string, any>} stores Los almacenes de `entries` y `memberships`, o los que haya, por tipo */
+  /** @param {Record<string, any>} stores The stores of `entries` and `memberships`, or whichever there are, by type */
   constructor(stores) {
     this.#stores = stores;
   }
 
   /**
-   * @param {string} kind Un tipo del cable, o una clase de entradas
-   * @returns {any} Ese almacen; una clase, la parte de las entradas que tiene sus roles
-   * @throws {Error} Si no es ninguno de los dos
+   * @param {string} kind A wire type, or a kind of entries
+   * @returns {any} That store; a kind, the part of the entries that has its roles
+   * @throws {Error} If it is neither of the two
    */
   storeOf(kind) {
     if (Object.hasOwn(this.#stores, kind)) return this.#stores[kind];

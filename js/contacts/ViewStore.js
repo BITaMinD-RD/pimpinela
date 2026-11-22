@@ -4,11 +4,11 @@ import { StoreError } from './StoreError.js';
 import { Filter } from './Filter.js';
 
 /**
- * Una parte de un almacen como si fuera un almacen entero: lo que cumple un filtro (las sedes entre las entradas), con los mismos verbos. Quien pregunta
- * por las sedes no ve lo demas ni puede tocarlo: lo que no cumple, para el no existe (`notFound`), y lo que crea tiene que cumplir.
+ * A part of a store as if it were a whole store: what meets a filter (the sites among the entries), with the same verbs. Whoever asks
+ * about the sites does not see the rest nor can touch it: what does not meet it does not exist for them (`notFound`), and what they create has to meet it.
  *
- * Sirve con cualquier adaptador, porque solo usa sus verbos. El estado es el del almacen entero (`getState`), asi que cambia tambien con lo que no es de la parte; y en
- * `changes`, de lo quitado no se puede saber si era de la parte: sale todo lo quitado.
+ * It works with any adapter, because it only uses its verbs. The state is that of the whole store (`getState`), so it also changes with what does not belong to the part; and in
+ * `changes`, of what was removed it cannot be known whether it belonged to the part: everything removed comes out.
  */
 export class ViewStore {
   /** @type {any} */
@@ -23,18 +23,18 @@ export class ViewStore {
   /**
    * @param {object} options
    * @param {any} options.store El almacen entero (`ListStore` u otro adaptador)
-   * @param {Filter.Any} options.filter Lo que cumple la parte
-   * @param {Filter.Conditions} options.conditions Las condiciones de ese filtro, para mirar aqui si un objeto que aun no esta es de la parte
+   * @param {Filter.Any} options.filter What the part meets
+   * @param {Filter.Conditions} options.conditions The conditions of that filter, to look here at whether an object that is not there yet belongs to the part
    */
   constructor({ store, filter, conditions }) {
     this.#store = store;
     this.#filter = filter;
     this.#conditions = conditions;
-    // Falla ya, y no al primer uso, si el filtro no se sabe contestar
+    // It fails now, and not on first use, if the filter cannot be answered
     Filter.matcher(filter, conditions);
   }
 
-  /** @returns {Promise<(item: any) => boolean>} Si un objeto, este o por crear, es de la parte, segun la lista de ahora */
+  /** @returns {Promise<(item: any) => boolean>} Whether an object, existing or to be created, belongs to the part, according to the current list */
   async #belongs() {
     return Filter.matcher(this.#filter, this.#conditions, (await this.#store.get()).list);
   }
@@ -45,8 +45,8 @@ export class ViewStore {
   }
 
   /**
-   * Una sola lectura del almacen: la lista, su estado y lo que es de la parte salen de la misma foto. Preguntar antes los ids y despues las fichas dejaba
-   * que otra escritura se colara entre las dos, y el estado que volvia era el de una lista que la respuesta no tenia.
+   * A single read of the store: the list, its state and what belongs to the part come from the same snapshot. Asking for the ids first and the records afterwards let
+   * another write slip in between the two, and the state that came back was that of a list the response did not have.
    *
    * @param {{ids?: string[] | null, properties?: string[] | null}} [args]
    * @returns {Promise<{state: string, list: any[], notFound: string[]}>}
@@ -66,14 +66,14 @@ export class ViewStore {
     };
   }
 
-  /** @param {Record<string, any>} [args] Como los del almacen @returns {Promise<any>} */
+  /** @param {Record<string, any>} [args] Like those of the store @returns {Promise<any>} */
   query(args = {}) {
     return this.#store.query({ ...args, filter: args.filter ? { operator: 'AND', conditions: [this.#filter, args.filter] } : this.#filter });
   }
 
   /**
    * @param {{ifInState?: string | null, create?: Record<string, any> | null, update?: Record<string, Record<string, any>> | null, destroy?: string[] | null}} [args]
-   * @returns {Promise<any>} Como el del almacen; lo que no es de la parte no se crea (`invalidProperties`) ni se cambia ni se quita (`notFound`)
+   * @returns {Promise<any>} Like that of the store; what does not belong to the part is not created (`invalidProperties`) nor changed nor removed (`notFound`)
    */
   async set({ ifInState = null, create = null, update = null, destroy = null } = {}) {
     /** @type {Record<string, StoreError.SetError>} */
@@ -97,7 +97,7 @@ export class ViewStore {
     };
   }
 
-  /** @param {{sinceState: string, maxChanges?: number | null}} args @returns {Promise<any>} Lo creado y lo cambiado que es de la parte; lo quitado, todo */
+  /** @param {{sinceState: string, maxChanges?: number | null}} args @returns {Promise<any>} What was created and changed that belongs to the part; what was removed, all of it */
   async changes(args) {
     const result = await this.#store.changes(args);
     const alive = [...result.created, ...result.updated];

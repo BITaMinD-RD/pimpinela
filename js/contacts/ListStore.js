@@ -6,42 +6,42 @@ import { Filter } from './Filter.js';
 import { Journal } from './Journal.js';
 
 /**
- * Un tipo de cosas (las entradas, las pertenencias) al que se le pregunta, con los cuatro verbos de JMAP (RFC 8620) y sus mismos argumentos, respuestas y errores:
+ * A kind of things (the entries, the memberships) that is queried, with the four JMAP verbs (RFC 8620) and their same arguments, responses and errors:
  *
- *   get({ ids, properties })                           las que tienen esos ids (o todas), enteras o solo con esos campos
- *   query({ filter, sort, position, limit })           los ids de las que cumplen, en orden y por trozos
- *   set({ ifInState, create, update, destroy })        crear, cambiar campo a campo y quitar; cada objeto entra o no entra por separado
- *   changes({ sinceState })                            que se ha creado, cambiado y quitado desde un estado
+ *   get({ ids, properties })                           those with those ids (or all), whole or only with those fields
+ *   query({ filter, sort, position, limit })           the ids of those that match, in order and in chunks
+ *   set({ ifInState, create, update, destroy })        create, change field by field and remove; each object goes in or not on its own
+ *   changes({ sinceState })                            what was created, changed and removed since a state
  *
- * Ese es el contrato: quien lo usa no sabe que hay debajo, y otro adaptador (SQL, CardDAV, LDAP, Odoo) da lo mismo con su motor. Este es el de lo que
- * se lee y se escribe entero, una lista: un fichero, o la memoria (`ListStore.memory`). Busca mirando la lista, que es lo que hay; el que tenga un motor
- * que sepa buscar, busca alli.
+ * That is the contract: whoever uses it does not know what is underneath, and another adapter (SQL, CardDAV, LDAP, Odoo) gives the same with its engine. This is the one for what is
+ * read and written whole, a list: a file, or memory (`ListStore.memory`). It searches by looking at the list, which is what there is; one that has an engine
+ * that knows how to search, searches there.
  *
- * Como en JMAP, no hay transaccion de varios objetos: en un `set` unos entran y otros no (`notCreated`, `notUpdated`, `notDestroyed` dicen por que), y
- * ninguno queda a medias. El estado es de la lista entera, no de cada objeto: `ifInState` falla si ha cambiado cualquier cosa.
+ * As in JMAP, there is no multi-object transaction: in a `set` some go in and others do not (`notCreated`, `notUpdated`, `notDestroyed` say why), and
+ * none is left half done. The state belongs to the whole list, not to each object: `ifInState` fails if anything has changed.
  *
- * El estado sale de lo guardado (`Journal.fingerprint` de la lista que se lee), no de lo que este almacen ha visto pasar: cualquier instancia, o pestana, que lea
- * la misma lista lo ve igual, y un `set` lo compara con la lista que de verdad hay al escribir. Cada respuesta trae el estado de la lista que se leyo para
- * contestarla. Se pide con `getState()`.
+ * The state comes from what is stored (`Journal.fingerprint` of the list that is read), not from what this store has seen happen: any instance, or tab, that reads
+ * the same list sees it the same, and a `set` compares it with the list that really exists when writing. Each response brings the state of the list that was read to
+ * answer it. It is asked for with `getState()`.
  *
- * Una lista puede dar ademas un `stamp` barato (una version guardada con los datos, la fecha de un fichero...): mientras no cambie, no se vuelve a leer la lista
- * entera en cada pregunta, se usa la de la ultima lectura (y su estado).
+ * A list may also give a cheap `stamp` (a version stored with the data, the date of a file...): as long as it does not change, the whole list is not read again
+ * on every question, the one from the last read is used (and its state).
  *
- * Lo que ha ido cambiando (para `changes`) lo lleva su `Journal`, que es de la lista: dos almacenes sobre la misma lista comparten el suyo. De un estado que
- * no ha visto (el de otra pestana, el de otra vez) no sabe que cambio: `cannotCalculateChanges`.
+ * What has been changing (for `changes`) is kept by its `Journal`, which belongs to the list: two stores over the same list share theirs. Of a state it
+ * has not seen (that of another tab, of another time) it does not know what changed: `cannotCalculateChanges`.
  *
- * Por que campos se puede ordenar (`sorts`) es un dato, como lo que se puede filtrar (`conditions`): este almacen no tiene esquema y no sabe cual de los campos
- * de lo guardado es ordenable. Pedir otro es `unsupportedSort` (RFC 8620, 5.5); sin `sorts`, ninguno se puede ordenar.
+ * Which fields can be sorted by (`sorts`) is a datum, like what can be filtered (`conditions`): this store has no schema and does not know which of the fields
+ * of what is stored is sortable. Asking for another is `unsupportedSort` (RFC 8620, 5.5); without `sorts`, none can be sorted.
  *
- * Un id en `create` se respeta si viene (este almacen lo hace), pero quien crea tiene que usar siempre el que vuelve en `created`: un almacen cuyos ids pone
- * su motor (Odoo, LDAP) puede ignorarlo o rechazarlo. Un id en `update` y en `destroy` a la vez: el cambio no se hace (`willDestroy`) y el borrado si.
+ * An id in `create` is respected if it comes (this store does it), but whoever creates must always use the one that comes back in `created`: a store whose ids are set by
+ * its engine (Odoo, LDAP) may ignore or reject it. An id in `update` and in `destroy` at once: the change is not made (`willDestroy`) and the deletion is.
  *
- * Lo que este no hace todavia: `queryChanges` (`canCalculateChanges` es siempre false), permisos, y recordar los cambios de antes de crearse (a un
- * `sinceState` que no ha visto contesta `cannotCalculateChanges`, y quien pregunta lo lee todo de nuevo, como manda JMAP).
+ * What this one does not do yet: `queryChanges` (`canCalculateChanges` is always false), permissions, and remembering the changes from before it was created (to a
+ * `sinceState` it has not seen it answers `cannotCalculateChanges`, and whoever asks reads everything again, as JMAP says).
  */
 export class ListStore {
   /**
-   * Una lista en memoria, para pruebas o para lo que no se guarda.
+   * A list in memory, for tests or for what is not stored.
    *
    * @param {any[]} [items]
    * @returns {ListStore.List}
@@ -75,18 +75,18 @@ export class ListStore {
   /** @type {Journal} */
   #journal;
 
-  /** La ultima lectura, mientras la lista diga con su `stamp` que no ha cambiado @type {{stamp: string, list: any[], state: string} | null} */
+  /** The last read, as long as the list says with its `stamp` that it has not changed @type {{stamp: string, list: any[], state: string} | null} */
   #cache = null;
 
   /**
    * @param {object} options
-   * @param {ListStore.List} options.list La lista de debajo: se lee entera y se cambia en una vuelta (`update`, como `Repository.updateMaster`)
-   * @param {Filter.Conditions} [options.conditions] Lo que se puede preguntar al buscar (`Conditions.js`)
-   * @param {readonly string[]} [options.sorts] Los campos por los que se puede ordenar al buscar (`Conditions.js`); sin ellos, ninguno
-   * @param {() => string} [options.newId] El id de lo que se crea sin el
-   * @param {(object: any) => string[]} [options.check] Los campos que estan mal de un objeto que se va a guardar; ninguno, vale
-   * @param {Journal} [options.journal] Lo que ha ido cambiando en esa lista; el mismo para todos los almacenes que la miren. Sin el, uno suyo, que solo sabe
-   *   lo que se cambia por aqui
+   * @param {ListStore.List} options.list The list underneath: it is read whole and changed in one turn (`update`, like `Repository.updateMaster`)
+   * @param {Filter.Conditions} [options.conditions] What can be asked when searching (`Conditions.js`)
+   * @param {readonly string[]} [options.sorts] The fields that can be sorted by when searching (`Conditions.js`); without them, none
+   * @param {() => string} [options.newId] The id of what is created without one
+   * @param {(object: any) => string[]} [options.check] The fields that are wrong in an object about to be stored; none, it is fine
+   * @param {Journal} [options.journal] What has been changing in that list; the same for all stores looking at it. Without it, one of its own, which only knows
+   *   what is changed through here
    */
   constructor({ list, conditions = {}, sorts = [], newId = () => crypto.randomUUID(), check = () => [], journal = new Journal() }) {
     this.#list = list;
@@ -98,14 +98,14 @@ export class ListStore {
   }
 
   /**
-   * La lista de ahora con su estado: de la misma lectura, asi que el estado es de lo que se devuelve y no de otra lista que otro escribio mientras tanto.
+   * The list as it is now with its state: from the same read, so the state belongs to what is returned and not to another list that someone else wrote in the meantime.
    *
-   * @returns {Promise<{list: any[], state: string}>} La lista es compartida (puede ser la de la lectura anterior): quien la recibe no la cambia
+   * @returns {Promise<{list: any[], state: string}>} The list is shared (it may be that of the previous read): whoever receives it does not change it
    */
   async #snapshot() {
     const stamp = this.#list.stamp ? await this.#list.stamp() : null;
     if (stamp !== null && this.#cache?.stamp === stamp) return this.#cache;
-    // Si se escribe entre el sello y la lectura, la lista es mas nueva que su sello y la proxima vez se lee otra vez: nunca al reves
+    // If it is written between the stamp and the read, the list is newer than its stamp and next time it is read again: never the other way round
     const list = await this.#list.read();
     const state = Journal.fingerprint(list);
     this.#journal.observe(state);
@@ -113,14 +113,14 @@ export class ListStore {
     return { list, state };
   }
 
-  /** @returns {Promise<string>} Por donde va: cambia con cada cosa que se crea, se cambia o se quita, y es el mismo para quien lea la misma lista */
+  /** @returns {Promise<string>} Where it stands: it changes with each thing that is created, changed or removed, and it is the same for whoever reads the same list */
   async getState() {
     return (await this.#snapshot()).state;
   }
 
   /**
-   * @param {{ids?: string[] | null, properties?: string[] | null}} [args] Sin `ids`, todas; sin `properties`, enteras (el `id` viene siempre)
-   * @returns {Promise<{state: string, list: any[], notFound: string[]}>} En el orden pedido; las que no existen, en `notFound`
+   * @param {{ids?: string[] | null, properties?: string[] | null}} [args] Without `ids`, all; without `properties`, whole (the `id` always comes)
+   * @returns {Promise<{state: string, list: any[], notFound: string[]}>} In the order asked; those that do not exist, in `notFound`
    */
   async get({ ids = null, properties = null } = {}) {
     const { list: all, state } = await this.#snapshot();
@@ -134,17 +134,17 @@ export class ListStore {
   /**
    * @param {object} [args]
    * @param {Filter.Any | null} [args.filter]
-   * @param {{property: string, isAscending?: boolean}[] | null} [args.sort] Por esos campos, el primero manda; sin nada, como estan guardadas
-   * @param {number} [args.position] Desde cual (0 la primera; negativo, contando desde el final)
-   * @param {string | null} [args.anchor] O desde la que tiene ese id (y entonces `position` no cuenta), movida `anchorOffset`
+   * @param {{property: string, isAscending?: boolean}[] | null} [args.sort] By those fields, the first one rules; with nothing, as they are stored
+   * @param {number} [args.position] From which (0 the first; negative, counting from the end)
+   * @param {string | null} [args.anchor] Or from the one with that id (and then `position` does not count), moved `anchorOffset`
    * @param {number} [args.anchorOffset]
-   * @param {number | null} [args.limit] Cuantas como mucho
-   * @param {boolean} [args.calculateTotal] Si se quiere saber cuantas cumplen en total
+   * @param {number | null} [args.limit] How many at most
+   * @param {boolean} [args.calculateTotal] Whether you want to know how many match in total
    * @returns {Promise<{queryState: string, canCalculateChanges: false, position: number, ids: string[], total?: number}>}
-   * @throws {StoreError} `unsupportedFilter`, `unsupportedSort` (un campo que no esta en `sorts`), `anchorNotFound`, `invalidArguments`
+   * @throws {StoreError} `unsupportedFilter`, `unsupportedSort` (a field that is not in `sorts`), `anchorNotFound`, `invalidArguments`
    */
   async query({ filter = null, sort = null, position = 0, anchor = null, anchorOffset = 0, limit = null, calculateTotal = false } = {}) {
-    // Se comprueba el filtro entero antes de mirar ningun objeto, pero las condiciones de lista entera necesitan leerla antes
+    // The whole filter is checked before looking at any object, but the whole-list conditions need to read it first
     const { list: all, state: queryState } = await this.#snapshot();
     const matches = Filter.matcher(filter, this.#conditions, all);
     if (limit !== null && (!Number.isInteger(limit) || limit < 0)) throw new StoreError('invalidArguments', 'limit');
@@ -169,7 +169,7 @@ export class ListStore {
     };
   }
 
-  /** Lo que no dice el campo va detras; los numeros, como numeros; lo demas, como texto en su idioma */
+  /** What the field does not say goes last; numbers, as numbers; the rest, as text in its language */
   static #compare(/** @type {any} */ a, /** @type {any} */ b, /** @type {{property: string, isAscending?: boolean}[]} */ sort) {
     for (const { property, isAscending = true } of sort) {
       const [x, y] = [a[property], b[property]];
@@ -183,13 +183,13 @@ export class ListStore {
   }
 
   /**
-   * Crea, cambia y quita, todo en una vuelta de la lista. Cada objeto por separado: el que no puede, vuelve con su porque y los demas siguen.
+   * Creates, changes and removes, all in one turn of the list. Each object on its own: the one that cannot comes back with its why and the others go on.
    *
    * @param {object} [args]
-   * @param {string | null} [args.ifInState] Solo si la lista sigue en ese estado
-   * @param {Record<string, any> | null} [args.create] Lo nuevo, por un nombre que le pone quien llama; el id de verdad vuelve en `created`. Si trae `id` se respeta (otro almacen puede no hacerlo: se usa el de `created`)
-   * @param {Record<string, Record<string, any>> | null} [args.update] Por id, el cambio campo a campo (`Patch`)
-   * @param {string[] | null} [args.destroy] Si un id esta tambien en `update`, el cambio vuelve en `notUpdated` como `willDestroy`
+   * @param {string | null} [args.ifInState] Only if the list is still in that state
+   * @param {Record<string, any> | null} [args.create] What is new, by a name given by whoever calls; the real id comes back in `created`. If it carries `id` it is respected (another store may not do it: the one in `created` is used)
+   * @param {Record<string, Record<string, any>> | null} [args.update] By id, the change field by field (`Patch`)
+   * @param {string[] | null} [args.destroy] If an id is also in `update`, the change comes back in `notUpdated` as `willDestroy`
    * @returns {Promise<{oldState: string, newState: string, created: Record<string, {id: string}>, updated: Record<string, null>, destroyed: string[],
    *   notCreated: Record<string, StoreError.SetError>, notUpdated: Record<string, StoreError.SetError>, notDestroyed: Record<string, StoreError.SetError>}>}
    * @throws {StoreError} `stateMismatch`
@@ -202,7 +202,7 @@ export class ListStore {
     let written = null;
 
     await this.#list.update(list => {
-      // El estado es el de la lista que de verdad hay al escribir, no el de lo que se leyo antes
+      // The state is that of the list that really exists when writing, not that of what was read before
       result.oldState = Journal.fingerprint(list);
       this.#journal.observe(result.oldState);
       if (ifInState !== null && ifInState !== result.oldState) { mismatch = true; return undefined; }
@@ -245,7 +245,7 @@ export class ListStore {
 
     this.#cache = null;
     if (mismatch) throw new StoreError('stateMismatch');
-    // Si se entera el solo de lo que cambia en la lista, ya lo sabe
+    // If it finds out by itself what changes in the list, it already knows
     if (!this.#journal.told) {
       this.#journal.record(Object.values(result.created).map((/** @type {{id: string}} */ o) => o.id), 'created');
       this.#journal.record(Object.keys(result.updated), 'updated');
@@ -258,9 +258,9 @@ export class ListStore {
 
   /**
    * @param {{sinceState: string, maxChanges?: number | null}} args
-   * @returns {Promise<{oldState: string, newState: string, hasMoreChanges: boolean, created: string[], updated: string[], destroyed: string[]}>} Cada id una
-   *   vez, por como estaba y como queda: lo creado y quitado entre medias no sale. Con `maxChanges`, hasta ahi: se sigue preguntando desde `newState`
-   * @throws {StoreError} `cannotCalculateChanges` si el estado no es de esta vez: hay que leerlo todo
+   * @returns {Promise<{oldState: string, newState: string, hasMoreChanges: boolean, created: string[], updated: string[], destroyed: string[]}>} Each id
+   *   once, as it was and as it is left: what was created and removed in between does not show up. With `maxChanges`, up to there: keep asking from `newState`
+   * @throws {StoreError} `cannotCalculateChanges` if the state is not from this time: everything has to be read
    */
   async changes({ sinceState, maxChanges = null }) {
     return this.#journal.since(sinceState, await this.getState(), maxChanges);
@@ -268,9 +268,9 @@ export class ListStore {
 }
 
 /**
- * @typedef {object} ListStore.List Una lista que se lee y se escribe entera
+ * @typedef {object} ListStore.List A list that is read and written whole
  * @property {() => Promise<any[]>} read
- * @property {() => string | Promise<string>} [stamp] Algo barato que cambia siempre que cambia la lista (una version guardada con los datos): si es el mismo, no se lee de nuevo
- * @property {(change: (list: any[]) => any[] | void | Promise<any[] | void>) => Promise<void>} update Lee y escribe en la misma vuelta: `change` recibe la
- *   lista de ahora y devuelve la que queda; sin devolver nada, no se escribe
+ * @property {() => string | Promise<string>} [stamp] Something cheap that changes whenever the list changes (a version stored with the data): if it is the same, it is not read again
+ * @property {(change: (list: any[]) => any[] | void | Promise<any[] | void>) => Promise<void>} update Reads and writes in the same turn: `change` receives the
+ *   current list and returns the one that remains; returning nothing, nothing is written
  */

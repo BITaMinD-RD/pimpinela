@@ -7,12 +7,12 @@ import { StoreWrite } from './StoreWrite.js';
 /** @import { References } from './References.js' */
 
 /**
- * Lo que se va al borrar una entrada, segun la politica de la aplicacion (`DeletionPolicy`): lo que tiene dentro por pertenencias, que se queda, que se va tambien, que
- * impide borrarla y que espera una decision. Solo lee: `plan` no cambia nada, y `removeRelations` quita las pertenencias de lo que se va. Lo que nombra una entrada
- * desde fuera de las pertenencias (partidos, ficheros) sigue siendo de `References`.
+ * What goes away on deleting an entry, according to the application's policy (`DeletionPolicy`): what it has inside by memberships, which stays, which goes too, what
+ * prevents deleting it and what awaits a decision. It only reads: `plan` changes nothing, and `removeRelations` removes the memberships of what goes. What names an entry
+ * from outside the memberships (matches, files) is still up to `References`.
  *
- * Lo que se lleva por `cascade` o `ask` se busca desde la entrada hacia dentro, y una entrada solo se va si todo lo que la tiene dentro de modo que la
- * lleve consigo (otra relacion `cascade` o `ask`) se va tambien: con un ciclo, se van todas o ninguna. Las que se quedan, y por que, salen en `detached`.
+ * What is taken along by `cascade` or `ask` is looked for from the entry inwards, and an entry only goes if everything that has it inside in a way that
+ * takes it along (another `cascade` or `ask` relation) goes too: with a cycle, all go or none. Those that stay, and why, come out in `detached`.
  */
 export class Deletion {
   /** @type {MasterEditor.Repo} */
@@ -23,7 +23,7 @@ export class Deletion {
 
   /**
    * @param {MasterEditor.Repo} repo
-   * @param {References} references Sus enlaces de fuera de las pertenencias y su politica (`policy`)
+   * @param {References} references Its links from outside the memberships and its policy (`policy`)
    */
   constructor(repo, references) {
     this.repo = repo;
@@ -45,10 +45,10 @@ export class Deletion {
   /**
    * El plan de un borrado.
    *
-   * @param {string} kind La clase por la que se borra
+   * @param {string} kind The kind it is deleted through
    * @param {string} id
-   * @param {Record<string, boolean>} [decisions] Por id, lo que se ha decidido de lo que se pregunta (`ask`) o de lo que se confirma una por una (`each`): `false`
-   *   lo deja, `true` lo borra. Lo que se pregunta y no tiene decision se queda, y sale en `pending`
+   * @param {Record<string, boolean>} [decisions] By id, what has been decided of what is asked (`ask`) or confirmed one by one (`each`): `false`
+   *   leaves it, `true` deletes it. What is asked and has no decision stays, and comes out in `pending`
    * @returns {Promise<Deletion.Plan>}
    */
   async plan(kind, id, decisions = {}) {
@@ -65,7 +65,7 @@ export class Deletion {
     const owns = (/** @type {{contents?: string}} */ rule) => rule.contents === 'cascade' || rule.contents === 'ask';
     const known = (/** @type {string} */ each) => entries.has(each);
 
-    // Lo que podria irse: lo que cuelga de la entrada por relaciones que se lo llevan, y de eso lo mismo
+    // What could go: what hangs from the entry through relations that take it along, and of that the same
     /** @type {Map<string, {rule: ReturnType<typeof policy.rule>, parent: string, depth: number}>} */
     const reached = new Map();
     for (const queue = [{ each: id, depth: 0 }]; queue.length;) {
@@ -78,7 +78,7 @@ export class Deletion {
       }
     }
 
-    /** @param {string} each @returns {{kind: string, id: string}[]} Lo que se borra de ella: su clase, o las que su regla nombra */
+    /** @param {string} each @returns {{kind: string, id: string}[]} What of it is deleted: its kind, or those its rule names */
     const itemsOf = each => {
       if (each === id) return [{ kind, id }];
       const to = /** @type {any} */ (reached.get(each)).rule.to;
@@ -89,8 +89,8 @@ export class Deletion {
     /**
      * @param {string} each
      * @param {Set<string>} going
-     * @param {Set<string>} skip Los ficheros que se van con lo que se va
-     * @returns {Promise<string | undefined>} Por que no se va, si no se va
+     * @param {Set<string>} skip The files that go with what goes
+     * @returns {Promise<string | undefined>} Why it does not go, if it does not go
      */
     const staysBecause = async (each, going, skip) => {
       const { rule } = /** @type {any} */ (reached.get(each));
@@ -116,7 +116,7 @@ export class Deletion {
     /** @param {Set<string>} going @returns {Promise<Set<string>>} */
     const filesOf = async going => new Set((await references.files(repo, [...going].flatMap(itemsOf))).map(f => f.name));
 
-    // Se parte de que se va todo lo que podria irse y se va quitando lo que se queda, hasta que nada cambia: asi un ciclo no se atasca
+    // It starts from everything that could go going, and what stays is removed from it, until nothing changes: that way a cycle does not get stuck
     const going = new Set([id, ...reached.keys()]);
     let skip = await filesOf(going);
     for (let changed = true; changed;) {
@@ -186,10 +186,10 @@ export class Deletion {
   }
 
   /**
-   * Quita las pertenencias de lo que se va, las de los dos sentidos, de una vez.
+   * Removes the memberships of what goes, those of both directions, at once.
    *
    * @param {Deletion.Plan} plan
-   * @param {Record<string, any> & {files: string[]}} summary Suma lo que quita a `memberships`
+   * @param {Record<string, any> & {files: string[]}} summary Adds what it removes to `memberships`
    */
   async removeRelations(plan, summary) {
     const ids = new Set(plan.goes.map(g => g.id));
@@ -203,7 +203,7 @@ export class Deletion {
   }
 
   /**
-   * Lo que se va con la entrada, contado para decirlo antes: lo de dentro por clase y los ficheros, de arriba abajo.
+   * What goes with the entry, counted to say it beforehand: what is inside by kind and the files, from top to bottom.
    *
    * @param {Deletion.Plan} plan
    * @returns {{count: number, one: string, many: string}[]}
@@ -228,25 +228,25 @@ export class Deletion {
 }
 
 /**
- * @typedef {object} Deletion.Item Una entrada que se va
+ * @typedef {object} Deletion.Item An entry that goes
  * @property {string} kind
  * @property {string} id
  * @property {string} [name]
- * @property {number} depth A cuantas relaciones esta de la que se borra: 0 es ella
+ * @property {number} depth How many relations away from the one being deleted: 0 is it
  */
 
 /**
- * @typedef {object} Deletion.Detached Una entrada que estaba dentro de lo que se va y se queda
+ * @typedef {object} Deletion.Detached An entry that was inside what goes and stays
  * @property {string} kind
  * @property {string} id
  * @property {string} [name]
- * @property {string} from De que se suelta
- * @property {string} why `detach` (su relacion lo dice), o por que se libra de una cascada: `owned` (esta tambien en otra cosa que se queda), `pinned`, `kept`,
- *   `contents` (tiene algo dentro que impide borrarla), `within`, `referenced` (algo de fuera la nombra), `declined` (se decidio que no), `ask`, `askPinned`, `askKept` (sin decidir)
+ * @property {string} from What it is let go of
+ * @property {string} why `detach` (its relation says so), or why it escapes a cascade: `owned` (it is also in something else that stays), `pinned`, `kept`,
+ *   `contents` (it has something inside that prevents deleting it), `within`, `referenced` (something outside names it), `declined` (it was decided no), `ask`, `askPinned`, `askKept` (undecided)
  */
 
 /**
- * @typedef {object} Deletion.Blocked Lo que impide borrar
+ * @typedef {object} Deletion.Blocked What prevents deleting
  * @property {string} reason `contents`, `within`, `pinned`, `kept` o `pinnedSelf`
  * @property {number} count
  * @property {string} one
@@ -254,22 +254,22 @@ export class Deletion {
  */
 
 /**
- * @typedef {object} Deletion.Pending Una entrada que espera una decision
+ * @typedef {object} Deletion.Pending An entry that awaits a decision
  * @property {string} kind
  * @property {string} id
  * @property {string} [name]
- * @property {string} from De que cuelga
- * @property {'ask' | 'pinned' | 'kept'} why Por la regla (`contents: 'ask'`), porque tiene chincheta (`pinned: 'ask'`) o porque la aplicacion la guarda (`kept: 'ask'`)
+ * @property {string} from What it hangs from
+ * @property {'ask' | 'pinned' | 'kept'} why By the rule (`contents: 'ask'`), because it has a pin (`pinned: 'ask'`) or because the application keeps it (`kept: 'ask'`)
  */
 
 /**
- * @typedef {object} Deletion.Plan Todo lo que hace falta para confirmar un borrado
+ * @typedef {object} Deletion.Plan Everything needed to confirm a deletion
  * @property {{kind: string, id: string}} root
- * @property {'once' | 'each'} confirm Una confirmacion con el resumen, o una por una de las entradas que se van (`goes`)
- * @property {Deletion.Item[]} goes Lo que se va, lo de mas abajo primero y la entrada al final
- * @property {Deletion.Detached[]} detached Lo que estaba dentro y se queda
- * @property {Deletion.Blocked[]} blocked Lo que impide borrar; vacio, se puede
- * @property {Deletion.Pending[]} pending Lo que hay que decidir antes de borrar; se vuelve a pedir el plan con `decisions`. Sin decidir, se queda
- * @property {{link: References.Link, name: string, of: {kind: string, id: string}}[]} files Los ficheros que se van con ello
- * @property {number} relations Las pertenencias que se quitan
+ * @property {'once' | 'each'} confirm One confirmation with the summary, or one for each of the entries that go (`goes`)
+ * @property {Deletion.Item[]} goes What goes, the lowest first and the entry last
+ * @property {Deletion.Detached[]} detached What was inside and stays
+ * @property {Deletion.Blocked[]} blocked What prevents deleting; empty, it can be
+ * @property {Deletion.Pending[]} pending What has to be decided before deleting; the plan is requested again with `decisions`. Undecided, it stays
+ * @property {{link: References.Link, name: string, of: {kind: string, id: string}}[]} files The files that go with it
+ * @property {number} relations The memberships that are removed
  */

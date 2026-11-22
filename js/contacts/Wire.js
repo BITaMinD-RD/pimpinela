@@ -3,21 +3,21 @@
 import { StoreError } from './StoreError.js';
 
 /**
- * El lado del servidor del cable de Rosetta (`WIRE.md`) sobre un diccionario de almacenes con nombre: lo que `rosetta/wire.py` hace en Python. Es una funcion
- * pura sobre json ya leido, sin HTTP ni marco: cada llamada del pedido se contesta en orden con su resultado o con su `error`, y un fallo de una no para las
- * siguientes. Sin referencias a resultados, sin `accountId`, sin sesion (los limites de `WIRE.md`).
+ * The server side of Rosetta's wire (`WIRE.md`) over a dictionary of named stores: what `rosetta/wire.py` does in Python. It is a pure
+ * function over json already read, without HTTP or framework: each call of the request is answered in order with its result or its `error`, and a failure of one does not stop the
+ * following ones. Without references to results, without `accountId`, without a session (the limits of `WIRE.md`).
  *
- * Las reglas de quien puede tocar que no son de aqui: van en `guard`.
+ * The rules about who can touch what are not from here: they go in `guard`.
  */
 export class Wire {
-  /** Los verbos que viajan */
+  /** The verbs that travel */
   static VERBS = ['get', 'query', 'set', 'changes'];
 
-  /** Los fallos de todo el pedido (RFC 8620, 3.6.1) */
+  /** The failures of the whole request (RFC 8620, 3.6.1) */
   static NOT_REQUEST = 'urn:ietf:params:jmap:error:notRequest';
   static UNKNOWN_CAPABILITY = 'urn:ietf:params:jmap:error:unknownCapability';
 
-  /** Un fallo de todo el pedido: `type` es el de JMAP (`Wire.NOT_REQUEST`, `Wire.UNKNOWN_CAPABILITY`) */
+  /** A failure of the whole request: `type` is that of JMAP (`Wire.NOT_REQUEST`, `Wire.UNKNOWN_CAPABILITY`) */
   static RequestError = class RequestError extends Error {
     /** @param {string} type @param {string} [detail] */
     constructor(type, detail = '') {
@@ -28,16 +28,16 @@ export class Wire {
     }
   };
 
-  /** Argumentos que no se usan: no hay cuentas */
+  /** Arguments that are not used: there are no accounts */
   static IGNORED = ['accountId'];
 
   /**
    * @param {any} request Ya leido
    * @param {Record<string, any>} stores Por tipo
-   * @param {Iterable<string>} capabilities Las que se aceptan en `using`
-   * @param {(kind: string, verb: string, args: Record<string, any>) => Record<string, any> | Promise<Record<string, any>>} [guard] Se llama antes de cada llamada ya entendida; devuelve los argumentos (cambiados) o lanza `StoreError` para vetarla
+   * @param {Iterable<string>} capabilities Those accepted in `using`
+   * @param {(kind: string, verb: string, args: Record<string, any>) => Record<string, any> | Promise<Record<string, any>>} [guard] Called before each already understood call; it returns the (changed) arguments or throws `StoreError` to veto it
    * @returns {Promise<{methodResponses: [string, any, string][]}>}
-   * @throws {Wire.RequestError} Si el pedido entero no vale: nada se ejecuta
+   * @throws {Wire.RequestError} If the whole request is not valid: nothing is run
    */
   static async handle(request, stores, capabilities, guard = (_kind, _verb, args) => args) {
     Wire.#check(request, new Set(capabilities));
@@ -50,8 +50,8 @@ export class Wire {
    * @param {Record<string, any>} stores
    * @param {Iterable<string>} capabilities
    * @param {Parameters<typeof Wire.handle>[3]} [guard]
-   * @returns {import('./WireStore.js').WireStore.Send} Un `send` de `WireStore` que no sale del proceso: el pedido y la respuesta pasan por json, como por la red, y un
-   *   fallo de todo el pedido se lanza como `Wire.RequestError`. Para probar un cliente sin servidor
+   * @returns {import('./WireStore.js').WireStore.Send} A `WireStore` `send` that does not leave the process: the request and the response go through json, as over the network, and a
+   *   failure of the whole request is thrown as `Wire.RequestError`. For testing a client without a server
    */
   static local(stores, capabilities, guard) {
     const names = [...capabilities];

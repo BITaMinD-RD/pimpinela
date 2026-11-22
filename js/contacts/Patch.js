@@ -3,27 +3,27 @@
 import { StoreError } from './StoreError.js';
 
 /**
- * Un cambio a un objeto, campo a campo, como el `PatchObject` de JMAP (RFC 8620, 5.3): cada clave es un camino dentro del objeto (`name`,
- * `address/postalCode`, `telephone/0/value`; un puntero JSON sin la barra del principio) y su valor, lo que queda ahi. `null` quita el campo.
+ * A change to an object, field by field, like JMAP's `PatchObject` (RFC 8620, 5.3): each key is a path inside the object (`name`,
+ * `address/postalCode`, `telephone/0/value`; a JSON pointer without the leading slash) and its value, what stays there. `null` removes the field.
  *
- * Asi dos que cambian campos distintos de la misma entrada no se pisan, y un adaptador que solo sabe escribir la entrada entera la escribe con lo que sale.
+ * That way two that change different fields of the same entry do not overwrite each other, and an adapter that only knows how to write the whole entry writes it with the result.
  *
- * Reglas, las de JMAP: el camino de arriba tiene que existir; en una lista solo se cambia un elemento que ya esta (para añadir o quitar se pone la lista
- * entera); y ninguna clave puede ser el principio de otra. Si una falla no se aplica ninguna.
+ * Rules, those of JMAP: the path above has to exist; in a list only an element that is already there is changed (to add or remove, the whole list
+ * is set); and no key can be the beginning of another. If one fails none is applied.
  */
 export class Patch {
   /**
    * @param {string} path
-   * @returns {string[]} Sus pasos, con `~1` y `~0` deshechos
+   * @returns {string[]} Its steps, with `~1` and `~0` undone
    */
   static steps(path) {
     return path.split('/').map(step => step.replace(/~1/g, '/').replace(/~0/g, '~'));
   }
 
   /**
-   * @param {Record<string, any>} object No se toca
+   * @param {Record<string, any>} object Not touched
    * @param {Record<string, any>} patch
-   * @returns {Record<string, any>} Una copia con el cambio hecho
+   * @returns {Record<string, any>} A copy with the change made
    * @throws {StoreError} `invalidPatch`
    */
   static apply(object, patch) {
@@ -51,7 +51,7 @@ export class Patch {
     return result;
   }
 
-  /** @param {any} list @param {string} step @returns {boolean} Si es el sitio de un elemento que ya esta en la lista */
+  /** @param {any} list @param {string} step @returns {boolean} Whether it is the place of an element that is already in the list */
   static #isIndex(list, step) {
     return Array.isArray(list) && /^(0|[1-9]\d*)$/.test(step) && Number(step) < list.length;
   }

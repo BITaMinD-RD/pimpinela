@@ -3,14 +3,14 @@
 import { StoreError } from './StoreError.js';
 
 /**
- * Lo que ha pasado en una lista desde que se mira, en orden: que id se creo, se cambio o se quito. De ahi sale lo que contesta `changes` (que ha cambiado desde
- * un estado), como en JMAP (RFC 8620, 5.2). El estado en si no es suyo sino de lo guardado (`Journal.fingerprint`): lo mismo lo lea quien lo lea. El registro
- * solo apunta, de cada estado que ha visto, por donde iba el suyo (`observe`).
+ * What has happened in a list since it is watched, in order: which id was created, changed or removed. From there comes what `changes` answers (what has changed since
+ * a state), as in JMAP (RFC 8620, 5.2). The state itself is not its own but that of what is stored (`Journal.fingerprint`): the same whoever reads it. The record
+ * only notes, for each state it has seen, where its own stood (`observe`).
  *
- * Es de la lista, no de quien pregunta: varios almacenes sobre la misma lista comparten el suyo. Con quien avise de lo que cambia en ella lo escriba quien lo
- * escriba (`ChangeFeed`), se entera por el; sin el, de lo que le digan (`record`).
+ * It belongs to the list, not to whoever asks: several stores over the same list share theirs. With whoever notifies what changes in it, whoever writes it
+ * (`ChangeFeed`), it finds out through it; without it, from what it is told (`record`).
  *
- * Vive en memoria: de un estado que no ha visto no sabe nada (`cannotCalculateChanges`, p. ej. el de otra pestana), y quien pregunta lo lee todo de nuevo.
+ * It lives in memory: of a state it has not seen it knows nothing (`cannotCalculateChanges`, e.g. that of another tab), and whoever asks reads everything again.
  */
 export class Journal {
   /** @type {string} */
@@ -19,24 +19,24 @@ export class Journal {
   /** @type {{id: string, what: 'created' | 'updated' | 'destroyed'}[]} */
   #log = [];
 
-  /** Por donde iba el registro la primera vez que se vio cada estado @type {Map<string, number>} */
+  /** Where the record stood the first time each state was seen @type {Map<string, number>} */
   #marks = new Map();
 
-  /** El ultimo estado visto, y por donde iba el registro entonces
+  /** The last state seen, and where the record stood then
    * @type {string | null} */
   #current = null;
 
   /** @type {number} */
   #currentAt = 0;
 
-  /** Si se entera el solo de lo que cambia: entonces quien escribe no tiene que decirselo */
+  /** Whether it finds out by itself what changes: then whoever writes does not have to tell it */
   /** @type {boolean} */
   told;
 
   /**
    * @param {object} [options]
-   * @param {{feed: EventTarget, collection: string}} [options.told] Quien avisa de lo que cambia en la lista, y como se llama alli
-   * @param {string} [options.token] Lo que distingue los estados de en medio de `changes` partido (`@token:n`) de los de otra vez
+   * @param {{feed: EventTarget, collection: string}} [options.told] Whoever notifies what changes in the list, and what it is called there
+   * @param {string} [options.token] What tells apart the intermediate states of a split `changes` (`@token:n`) from those of another time
    */
   constructor({ told, token = Math.random().toString(36).slice(2, 10) } = {}) {
     this.#token = token;
@@ -51,8 +51,8 @@ export class Journal {
   }
 
   /**
-   * @param {any} list La lista entera, como esta guardada
-   * @returns {string} Su estado: sale de lo que hay, asi que dos que lean la misma lista dan el mismo y cualquier cambio lo cambia (hash de 53 bits de su JSON)
+   * @param {any} list The whole list, as it is stored
+   * @returns {string} Its state: it comes from what is there, so two that read the same list give the same and any change changes it (53-bit hash of its JSON)
    */
   static fingerprint(list) {
     const text = JSON.stringify(list);
@@ -68,11 +68,11 @@ export class Journal {
   }
 
   /**
-   * Apunta un estado que se ha visto, con lo que llevaba registrado hasta ese momento; el primero que se ve, que es el mas bajo, manda: si se vuelve a ver, no se
-   * mueve, y `changes` desde el da de mas (nunca de menos).
+   * Notes a state that has been seen, with what the record held up to that moment; the first one seen, which is the lowest, rules: if it is seen again, it is not
+   * moved, and `changes` from it gives more (never less).
    *
-   * Si el estado es otro y entre uno y otro no se ha registrado nada, alguien escribio sin decirlo (otra pestana, otro almacen sin aviso): no se sabe que cambio,
-   * y de los estados de antes no se puede contar los cambios (`cannotCalculateChanges`).
+   * If the state is another one and nothing has been recorded between them, someone wrote without saying so (another tab, another store without notice): it is not known what changed,
+   * and the changes of the states before cannot be counted (`cannotCalculateChanges`).
    *
    * @param {string} state
    */
@@ -89,12 +89,12 @@ export class Journal {
   }
 
   /**
-   * @param {string} sinceState Un estado que se ha visto, o uno de los de en medio que da este mismo cuando se parte con `maxChanges`
+   * @param {string} sinceState A state that has been seen, or one of the intermediate ones this same store gives when split with `maxChanges`
    * @param {string} nowState El estado de ahora
    * @param {number | null} [maxChanges]
-   * @returns {{oldState: string, newState: string, hasMoreChanges: boolean, created: string[], updated: string[], destroyed: string[]}} Cada id una vez, por
-   *   como estaba y como queda: lo creado y quitado entre medias no sale. Con `maxChanges`, hasta ahi: se sigue preguntando desde `newState`
-   * @throws {StoreError} `cannotCalculateChanges` si el estado no es de esta vez
+   * @returns {{oldState: string, newState: string, hasMoreChanges: boolean, created: string[], updated: string[], destroyed: string[]}} Each id once, as
+   *   it was and as it is left: what was created and removed in between does not show up. With `maxChanges`, up to there: keep asking from `newState`
+   * @throws {StoreError} `cannotCalculateChanges` if the state is not from this time
    */
   since(sinceState, nowState, maxChanges = null) {
     const inside = /^@(.+):(\d+)$/.exec(String(sinceState));

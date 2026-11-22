@@ -9,14 +9,14 @@ import { StoreWrite } from './StoreWrite.js';
 /** @import { References } from './References.js' */
 
 /**
- * El editor de cualquier entrada: una persona, una organizacion, un equipo, una sede o todo a la vez. Es uno solo, y lo unico que cambia es la clase (`persons`,
- * `teams`...) por la que se le mira. Una entrada puede tener varios roles: quitarle uno no la borra hasta que se queda sin ninguno, y eso lo hace el repositorio.
+ * The editor of any entry: a person, an organization, a team, a site or everything at once. It is a single one, and the only thing that changes is the kind (`persons`,
+ * `teams`...) through which it is looked at. An entry can have several roles: removing one does not delete it until it is left with none, and the repository does that.
  *
- * Telefonos, correos y webs son listas de `{value, type}`, y el primero es el principal. Las reglas de cada rol estan en `RULES`, y quien use la
- * libreria puede añadir las de sus roles, con sus textos y lo que hace al guardar (`addRole`).
+ * Phones, emails and websites are lists of `{value, type}`, and the first one is the main one. The rules of each role are in `RULES`, and whoever uses the
+ * library can add those of their roles, with their texts and what they do on saving (`addRole`).
  */
 export class EntryEditor extends MasterEditor {
-  /** Lo que exige cada rol a una entrada que lo tenga */
+  /** What each role demands of an entry that has it */
   /** @type {Record<string, (entry: Record<string, any>) => string | null>} */
   static RULES = {
     site: entry => (!entry.name ? 'Falta el nombre' : entry.lat === undefined ? 'Una sede necesita coordenadas' : null),
@@ -24,13 +24,13 @@ export class EntryEditor extends MasterEditor {
     user: entry => (!entry.roles?.includes('person') ? 'Un usuario tiene que ser una persona' : !entry.userName ? 'Falta el nombre de usuario' : null)
   };
 
-  /** Lo que añade cada rol de quien use la libreria
+  /** What each role adds, from whoever uses the library
    * @type {Record<string, EntryEditor.Role>} */
   static #roles = {};
 
   /**
    * @param {string} role
-   * @param {EntryEditor.Role} own Sus textos y lo que hace al guardar, que puede rechazar con un error
+   * @param {EntryEditor.Role} own Their texts and what they do on saving, which can reject with an error
    */
   static addRole(role, own) {
     EntryEditor.#roles[role] = own;
@@ -41,7 +41,7 @@ export class EntryEditor extends MasterEditor {
 
   /**
    * @param {MasterEditor.Stores} repo
-   * @param {string} kind La clase por la que se mira: `persons`, `organizations`, `teams`, `sites`
+   * @param {string} kind The kind it is looked at through: `persons`, `organizations`, `teams`, `sites`
    * @param {{newId?: () => string, links?: References}} [options]
    */
   constructor(repo, kind, { newId = MasterEditor.randomId, links } = {}) {
@@ -52,15 +52,15 @@ export class EntryEditor extends MasterEditor {
   }
 
   /**
-   * @param {number | string | undefined | null} value Como viene del formulario: con coma decimal tambien vale
-   * @returns {number | undefined} Vacia es que no se sabe
+   * @param {number | string | undefined | null} value As it comes from the form: a decimal comma is also valid
+   * @returns {number | undefined} Empty means it is not known
    */
   static #coordinate(value) {
     const text = String(value ?? '').trim().replace(',', '.');
     return text === '' ? undefined : Number(text);
   }
 
-  /** @returns {Promise<any[]>} Por el nombre que se ve */
+  /** @returns {Promise<any[]>} By the name that shows */
   async list() {
     const [entries, organizations, memberships] = await Promise.all([this.kind, 'organizations', 'memberships'].map(kind => StoreQuery.all(this.repo.storeOf(kind))));
     const groups = Membership.groupByMember(memberships);
@@ -69,10 +69,10 @@ export class EntryEditor extends MasterEditor {
   }
 
   /**
-   * Donde esta es una pertenencia: solo se escribe cuando ya se sabe su id, y solo cambia la de ahora: las de otros periodos se quedan.
+   * Where it is is a membership: it is only written when its id is already known, and only the current one changes: those of other periods stay.
    *
    * @param {string} id
-   * @param {MasterEditor.Values} values `parentOrganization`: vacia, deja de estar en ninguna. `site`: una sede que se suma
+   * @param {MasterEditor.Values} values `parentOrganization`: empty, it stops being in any. `site`: a site that is added
    */
   async #place(id, values) {
     const parent = 'parentOrganization' in values ? String(values.parentOrganization ?? '').trim() : undefined;
@@ -100,7 +100,7 @@ export class EntryEditor extends MasterEditor {
 
   /**
    * @param {Record<string, any>} entry
-   * @returns {Sources.Source} Lo apuntado a mano, y si tiene coordenadas, con ellas
+   * @returns {Sources.Source} What was noted by hand, and if it has coordinates, with them
    */
   surveyOf(entry) {
     return Sources.clean({ ...super.surveyOf(entry), lat: entry.lat, lon: entry.lon });
@@ -113,12 +113,12 @@ export class EntryEditor extends MasterEditor {
    */
   async applyOwn(entry, values, options = {}) {
     const parent = String(values.parentOrganization ?? '').trim();
-    // Su padre es otra entrada: una organizacion, un equipo, la clase de quien use la libreria
+    // Its parent is another entry: an organization, a team, the kind of whoever uses the library
     if (parent && (parent === entry.id || !await StoreQuery.one(this.repo.storeOf('entries'), parent))) throw new Error(`No hay ninguna entrada ${parent}`);
-    // Un equipo se llama como su organizacion, asi que puede no tener nombre propio
+    // A team is called like its organization, so it may have no name of its own
     const named = entry.name || entry.familyName || Sources.nameOf(/** @type {any} */ (entry)) || parent;
     if (!named && (options.creating || this.role !== 'team')) throw new Error('Falta el nombre');
-    if ('name' in values) delete entry.guessed;   // un nombre puesto a mano ya no es una apuesta
+    if ('name' in values) delete entry.guessed;   // a name set by hand is no longer a guess
 
     this.applyLists(entry, values);
     this.applyColor(entry, values);
@@ -157,7 +157,7 @@ export class EntryEditor extends MasterEditor {
   }
 
   /**
-   * Una sola entrada al final: el que se queda suma los roles del otro, que desaparece del todo.
+   * A single entry at the end: the one that stays adds the roles of the other, which disappears completely.
    *
    * @param {string} keepId
    * @param {string} dropId
@@ -169,8 +169,8 @@ export class EntryEditor extends MasterEditor {
       const drop = entries.find(e => e.id === dropId);
       if (!keep || !drop || keepId === dropId) return;
       keep.roles = [...new Set([...(keep.roles ?? []), ...(drop.roles ?? [])])];
-      if (keep.address && drop.address) keep.address = { ...drop.address, ...keep.address };   // lo que le falta al que se queda
-      // Los datos libres de los dos; lo de una aplicacion que ya tenga el que se queda, manda el suyo
+      if (keep.address && drop.address) keep.address = { ...drop.address, ...keep.address };   // what the one that stays lacks
+      // The free-form data of both; of what belongs to an application that the one that stays already has, its own rules
       const own = keep.additionalProperty ?? [];
       const joined = [...own, ...(drop.additionalProperty ?? []).filter((/** @type {any} */ item) => !own.some((/** @type {any} */ mine) => mine.type === item.type && (mine.value === item.value || OrganizationsEntry.isExtension(item))))];
       if (joined.length) keep.additionalProperty = joined;
@@ -178,8 +178,8 @@ export class EntryEditor extends MasterEditor {
       return entries;
     });
     const summary = await super.merge(keepId, dropId);
-    // Si los dos tenian lo mismo (los dos de un mismo grupo, con el mismo rol: una sede con dos equipos fundidos), una sola vez; un rol distinto en el mismo
-    // grupo es otra pertenencia. Y nadie es miembro de si mismo: fundir un equipo con su organizacion no deja una que se apunte a si misma
+    // If both had the same (both in the same group, with the same role: a site with two merged teams), only once; a different role in the same
+    // group is another membership. And nobody is a member of themselves: merging a team with its organization does not leave one pointing at itself
     await StoreWrite.change(this.repo.storeOf('memberships'), memberships => {
       const seen = new Set();
       const unique = memberships.filter(m => {
@@ -196,18 +196,18 @@ export class EntryEditor extends MasterEditor {
 
 /**
  * @typedef {object} EntryEditor.Role
- * @property {string[]} [texts] Sus textos libres, ademas de los de todas
- * @property {(entry: Record<string, any>, values: MasterEditor.Values, repo: MasterEditor.Stores) => void | Promise<void>} [apply] Lo suyo al guardar: cambia la
- *   entrada, o lanza un error si no vale
+ * @property {string[]} [texts] Their free-form texts, besides those of all
+ * @property {(entry: Record<string, any>, values: MasterEditor.Values, repo: MasterEditor.Stores) => void | Promise<void>} [apply] What is its own on saving: it changes the
+ *   entry, or throws an error if it is not valid
  */
 
-// La cuenta de un usuario: su nombre (unico entre los usuarios, sin contar mayusculas) y si esta activo. Nunca una contraseña: el editor solo escribe lo que conoce
+// The account of a user: its name (unique among users, ignoring case) and whether it is active. Never a password: the editor only writes what it knows
 EntryEditor.addRole('user', {
   async apply(entry, values, repo) {
     if ('userName' in values) {
       const userName = String(values.userName ?? '').trim();
       if (userName) entry.userName = userName; else delete entry.userName;
-      // Se pregunta al almacen de los usuarios, sin leerlos todos
+      // The users store is asked, without reading them all
       if (userName && (await repo.storeOf('users').query({ filter: { userName } })).ids.some((/** @type {string} */ id) => id !== entry.id)) throw new Error(`Ya hay un usuario ${userName}`);
     }
     if ('active' in values) {

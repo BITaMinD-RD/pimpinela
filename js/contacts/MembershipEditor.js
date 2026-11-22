@@ -6,25 +6,25 @@ import { StoreQuery } from './StoreQuery.js';
 import { StoreWrite } from './StoreWrite.js';
 
 /**
- * Las pertenencias: apuntar que una persona esta en una organizacion o en un equipo y con que rol, cambiarlo o quitarlo. Ver `MasterEditor`. Una pertenencia no viene de ningun proveedor: no lleva fuentes.
+ * The memberships: note that a person is in an organization or a team and with what role, change it or remove it. See `MasterEditor`. A membership does not come from any provider: it carries no sources.
  */
 export class MembershipEditor extends MasterEditor {
-  /** Lo que se elige sin decir nada: personas en organizaciones y equipos, sin clases que esten en un solo sitio */
+  /** What is chosen without saying anything: people in organizations and teams, without kinds that are in a single place */
   static DEFAULTS = { members: ['persons'], groups: ['organizations', 'teams'], single: /** @type {string[]} */ ([]) };
 
-  /** @type {string[]} Las clases que pueden ser miembros */
+  /** @type {string[]} The kinds that can be members */
   #members;
 
-  /** @type {string[]} Las clases a las que se puede pertenecer */
+  /** @type {string[]} The kinds that can be belonged to */
   #groups;
 
-  /** @type {string[]} Las clases cuyos miembros estan en un sitio: entrar en otro es salir de donde estaba */
+  /** @type {string[]} The kinds whose members are in a single place: entering another is leaving where it was */
   #single;
 
   /**
    * @param {MasterEditor.Stores} repo
    * @param {() => string} [newId]
-   * @param {{members?: string[], groups?: string[], single?: string[]}} [options] Por defecto, personas en organizaciones y equipos. `single`: las clases que estan en un solo sitio
+   * @param {{members?: string[], groups?: string[], single?: string[]}} [options] By default, people in organizations and teams. `single`: the kinds that are in a single place
    */
   constructor(repo, newId = MasterEditor.randomId, options = {}) {
     super(repo, 'memberships', { texts: ['roleName'], sources: false, newId });
@@ -40,7 +40,7 @@ export class MembershipEditor extends MasterEditor {
    */
   async create(values) {
     const made = await super.create(values);
-    // Estar en un solo sitio no quita aquello en lo que participa
+    // Being in a single place does not remove what it takes part in
     if (!Membership.isLoose(made) && await this.#exists(this.#single, made.member)) {
       await StoreWrite.change(this.repo.storeOf(this.kind), memberships => memberships.filter(m => m.member !== made.member || m.id === made.id || Membership.isLoose(m)));
     }
@@ -48,8 +48,8 @@ export class MembershipEditor extends MasterEditor {
   }
 
   /**
-   * @param {string[]} ids Ya en su orden: el primero es el principal
-   * @param {'member' | 'memberOf'} among Entre los miembros de un grupo o entre los grupos de un miembro (`Membership.reordered`)
+   * @param {string[]} ids Already in their order: the first one is the main one
+   * @param {'member' | 'memberOf'} among Among the members of a group or among the groups of a member (`Membership.reordered`)
    */
   async reorder(ids, among) {
     await StoreWrite.change(this.repo.storeOf(this.kind), memberships => Membership.reordered(memberships, ids, among));
@@ -75,11 +75,11 @@ export class MembershipEditor extends MasterEditor {
       entry.memberOf = values.memberOf;
     }
     if (entry.member === entry.memberOf) throw new Error('Nada pertenece a sí mismo');
-    // Los grupos de un grupo no pueden dar la vuelta hasta el: estar en lo que cuelga de uno es estar debajo
+    // The groups of a group cannot loop back to it: being in what hangs from one is being below it
     if (!Membership.isLoose(entry) && Membership.reach((await StoreQuery.list(this.repo.storeOf(this.kind))).filter(m => m.id !== entry.id), entry.memberOf, 'up').has(entry.member)) {
       throw new Error('Un grupo no puede estar dentro de lo que cuelga de él');
     }
-    // En su grupo entra el ultimo
+    // It enters its group last
     if (options.creating) entry.position = Membership.nextPosition(await StoreQuery.list(this.repo.storeOf(this.kind), { filter: { memberOf: entry.memberOf } }), entry.memberOf);
   }
 }

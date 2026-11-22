@@ -3,56 +3,56 @@
 import { KIND_OF_ROLE } from './Conditions.js';
 
 /**
- * Una entrada como una ficha de JSContact (RFC 9553) y al reves: el formato en que se entiende con lo de fuera (un servidor JMAP, y por RFC 9555 una vCard),
- * no la forma en que se guarda. Lo que el estandar tiene va en su sitio (`uid`, `kind`, `name`, `phones`, `emails`, `links`, `addresses`, `keywords`); lo que
- * no tiene va con el prefijo de quien lo usa (`vendor`, un dominio suyo: `ejemplo.com:sources`), que es como JSContact manda llevar lo propio, y quien no lo
- * entienda tiene que conservarlo.
+ * An entry as a JSContact card (RFC 9553) and back: the format in which it talks to the outside (a JMAP server, and by RFC 9555 a vCard),
+ * not the way it is stored. What the standard has goes in its place (`uid`, `kind`, `name`, `phones`, `emails`, `links`, `addresses`, `keywords`); what
+ * it does not have goes with the prefix of whoever uses it (`vendor`, a domain of theirs: `example.com:sources`), which is how JSContact says to carry what is one's own, and whoever does not
+ * understand it has to keep it.
  *
- * No se pierde nada en ninguno de los dos sentidos:
+ * Nothing is lost in either direction:
  *
- * - De entrada a ficha y vuelta sale la misma entrada. Lo que la ficha no sabe decir (los roles cuando son varios, el apellido de un grupo, el color, las
- *   fuentes, los datos libres y cualquier otro campo) viaja con el prefijo.
- * - De ficha a entrada y vuelta sale la misma ficha. Lo que la entrada no sabe decir (un cargo, una segunda direccion, la fecha de alta) se queda guardado
- *   en ella tal cual, en un dato libre (`JSContact.EXTRA`), y vuelve a su sitio. Si aqui se cambia algo de lo que si se entiende (un telefono), manda lo de
- *   aqui en esa propiedad y lo demas sigue volviendo.
+ * - From entry to card and back comes out the same entry. What the card cannot say (the roles when there are several, the family name of a group, the color, the
+ *   sources, the free-form data and any other field) travels with the prefix.
+ * - From card to entry and back comes out the same card. What the entry cannot say (a job title, a second address, the date of creation) stays stored
+ *   in it as it is, in a free-form datum (`JSContact.EXTRA`), and goes back to its place. If something that is understood here is changed (a phone), what is
+ *   here rules in that property and the rest keeps coming back.
  *
- * Las pertenencias no van en la ficha: son otro tipo. Solo los miembros de un grupo, que JSContact si lleva (`members`), se dan y se leen aparte.
+ * Memberships do not go in the card: they are another type. Only the members of a group, which JSContact does carry (`members`), are given and read separately.
  */
 export class JSContact {
-  /** El dato libre de una entrada donde se queda lo de una ficha que la entrada no sabe decir */
+  /** The free-form datum of an entry where what a card has and the entry cannot say stays */
   static EXTRA = 'jscontact.extra';
 
-  /** Las listas de una entrada, y donde va cada una en la ficha: la propiedad, el campo de su valor y la letra de sus claves */
+  /** The lists of an entry, and where each one goes in the card: the property, the field of its value and the letter of its keys */
   static LISTS = /** @type {const} */ ([
     { field: 'telephone', property: 'phones', value: 'number', key: 'p' },
     { field: 'email', property: 'emails', value: 'address', key: 'e' },
     { field: 'url', property: 'links', value: 'uri', key: 'l' }
   ]);
 
-  /** El tipo de un telefono o un correo que es un contexto de JSContact; cualquier otro es su etiqueta (`label`) */
+  /** The type of a phone or an email that is a JSContact context; any other is its label (`label`) */
   static CONTEXT_OF_TYPE = /** @type {Record<string, string>} */ ({ work: 'work', home: 'private' });
 
-  /** Las partes de una direccion, y la clase de componente de cada una; la calle va entera en `name`, que aqui no se parte en calle y numero */
+  /** The parts of an address, and the kind of component of each; the street goes whole in `name`, which is not split here into street and number */
   static ADDRESS = /** @type {const} */ ([
     ['streetAddress', 'name'], ['addressLocality', 'locality'], ['postalCode', 'postcode'], ['addressRegion', 'region'], ['addressCountry', 'country']
   ]);
 
-  /** Los componentes de una direccion de fuera que aqui son la calle */
+  /** The components of an outside address that here are the street */
   static STREET = ['name', 'number', 'building', 'apartment', 'floor', 'room', 'block', 'direction', 'landmark', 'postOfficeBox'];
 
-  /** Lo de una entrada que se sabe poner en la ficha; lo demas viaja junto, con el prefijo */
+  /** What of an entry can be put in the card; the rest travels together, with the prefix */
   static KNOWN = ['id', 'roles', 'name', 'familyName', 'telephone', 'email', 'url', 'address', 'lat', 'lon', 'additionalProperty', 'color', 'sources'];
 
   /** @type {string} */
   #vendor;
 
-  /** @param {{vendor: string}} options `vendor`: un dominio de quien lo usa, para nombrar lo que no es del estandar */
+  /** @param {{vendor: string}} options `vendor`: a domain of whoever uses it, to name what is not from the standard */
   constructor({ vendor }) {
     if (!/^[a-z0-9][a-z0-9.-]*\.[a-z]{2,}$/i.test(String(vendor ?? ''))) throw new Error('JSContact: vendor is a domain name');
     this.#vendor = vendor;
   }
 
-  /** @param {string} name @returns {string} Como se llama en la ficha una propiedad que no es del estandar */
+  /** @param {string} name @returns {string} What a property that is not from the standard is called in the card */
   #own(name) {
     return `${this.#vendor}:${name}`;
   }
@@ -62,25 +62,25 @@ export class JSContact {
     return JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
   }
 
-  /** @param {number} n @returns {string} Sin exponente, que un `geo:` no lo admite */
+  /** @param {number} n @returns {string} Without exponent, since a `geo:` does not admit it */
   static #plain(n) {
     return String(n).includes('e') ? n.toFixed(12).replace(/\.?0+$/, '') : String(n);
   }
 
-  /** @param {Record<string, any>} object @returns {Record<string, any>} Sin lo que no dice nada */
+  /** @param {Record<string, any>} object @returns {Record<string, any>} Without what says nothing */
   static #clean(object) {
     return Object.fromEntries(Object.entries(object).filter(([, value]) => value !== undefined && value !== null && value !== ''));
   }
 
   /**
    * @param {Record<string, any>} entry
-   * @param {{members?: string[]}} [options] `members`: los ids de sus miembros, si es un grupo y se quieren en la ficha
+   * @param {{members?: string[]}} [options] `members`: the ids of its members, if it is a group and they are wanted in the card
    * @returns {Record<string, any>} Su ficha
    */
   card(entry, { members } = {}) {
     if (!entry?.id) throw new Error('JSContact: an entry has an id');
     const card = this.#plainCard(entry, members);
-    // Lo que vino en una ficha y la entrada no sabe decir, a su sitio: salvo que aqui se haya cambiado esa propiedad
+    // What came in a card and the entry cannot say, back to its place: unless that property was changed here
     const extra = (entry.additionalProperty ?? []).find((/** @type {any} */ item) => item.type === JSContact.EXTRA)?.value ?? {};
     for (const [property, { was, original }] of Object.entries(extra)) {
       if (!JSContact.#same(card[property], was)) continue;
@@ -89,7 +89,7 @@ export class JSContact {
     return card;
   }
 
-  /** La ficha con lo que dice la entrada, sin lo guardado de otra ficha */
+  /** The card with what the entry says, without what was stored from another card */
   #plainCard(/** @type {Record<string, any>} */ entry, /** @type {string[] | undefined} */ members) {
     const roles = entry.roles ?? [];
     const kind = roles.map((/** @type {string} */ role) => KIND_OF_ROLE[role]).find(Boolean);
@@ -98,7 +98,7 @@ export class JSContact {
 
     /** @type {Record<string, any>} */
     const card = { '@type': 'Card', version: '1.0', uid: entry.id, ...(kind && { kind }) };
-    // Sin `kind`, una ficha es de una persona: lo que no es nada de eso lo dice, aunque no tenga ningun rol
+    // Without `kind`, a card is a person's: what is none of that says so, even if it has no role
     if (!kind || !JSContact.#same(roles, [role])) card[this.#own('roles')] = roles;
 
     if (person && (entry.name || entry.familyName)) {
@@ -116,7 +116,7 @@ export class JSContact {
         return [`${key}${i + 1}`, {
           [value]: item.value,
           ...(context ? { contexts: { [context]: true } } : item.type ? { label: item.type } : {}),
-          ...(i === 0 && list.length > 1 && { pref: 1 })   // la primera es la principal
+          ...(i === 0 && list.length > 1 && { pref: 1 })   // the first one is the main one
         }];
       }));
     }
@@ -139,7 +139,7 @@ export class JSContact {
     return card;
   }
 
-  /** @param {Record<string, any>} entry @returns {Record<string, any> | undefined} Su direccion y donde esta, juntas: en JSContact las coordenadas son de una direccion */
+  /** @param {Record<string, any>} entry @returns {Record<string, any> | undefined} Its address and where it is, together: in JSContact the coordinates belong to an address */
   static #address(entry) {
     const parts = entry.address ?? {};
     const code = /^[A-Z]{2}$/.test(parts.addressCountry ?? '');
@@ -155,7 +155,7 @@ export class JSContact {
 
   /**
    * @param {Record<string, any>} card
-   * @returns {string[]} Los ids de sus miembros, si es un grupo que los lleva
+   * @returns {string[]} The ids of its members, if it is a group that carries them
    */
   static membersOf(card) {
     return Object.keys(card?.members ?? {}).filter(id => card.members[id] === true);
@@ -163,13 +163,13 @@ export class JSContact {
 
   /**
    * @param {Record<string, any>} card
-   * @returns {Record<string, any>} Su entrada. Lo que no sabe decir se queda en ella (`JSContact.EXTRA`) para volver a la ficha
+   * @returns {Record<string, any>} Its entry. What it cannot say stays in it (`JSContact.EXTRA`) to go back to the card
    */
   entry(card) {
     if (!card?.uid) throw new Error('JSContact: a card has a uid');
     const entry = this.#plainEntry(card);
 
-    // Lo que no vuelve a salir igual de la entrada se guarda tal cual, con como sale de ella: asi se sabe despues si aqui se ha cambiado
+    // What does not come out the same from the entry again is stored as it is, with how it comes out of it: that way it is known later whether it was changed here
     const back = this.#plainCard(entry, undefined);
     /** @type {Record<string, {was: any, original: any}>} */
     const extra = {};
@@ -180,7 +180,7 @@ export class JSContact {
     return entry;
   }
 
-  /** La entrada con lo que se entiende de la ficha */
+  /** The entry with what is understood of the card */
   #plainEntry(/** @type {Record<string, any>} */ card) {
     const kind = card.kind ?? 'individual';
     const role = Object.keys(KIND_OF_ROLE).find(name => KIND_OF_ROLE[name] === kind);
@@ -220,7 +220,7 @@ export class JSContact {
     return { ...entry, ...structuredClone(own('entry') ?? {}) };
   }
 
-  /** @param {Record<string, any> | undefined} map @returns {any[]} Lo de un mapa de la ficha, lo preferido primero y lo demas como esta */
+  /** @param {Record<string, any> | undefined} map @returns {any[]} What is in a map of the card, the preferred first and the rest as it is */
   static #byPreference(map) {
     return Object.values(map ?? {}).map((item, i) => ({ item, i })).sort((a, b) => (a.item?.pref ?? 101) - (b.item?.pref ?? 101) || a.i - b.i).map(({ item }) => item);
   }
@@ -228,7 +228,7 @@ export class JSContact {
   /**
    * @param {{full?: string, components?: {kind: string, value: string}[]} | undefined} name
    * @param {boolean} person
-   * @param {string | undefined} familyName El apellido de lo que no es una persona, que viaja aparte
+   * @param {string | undefined} familyName The family name of what is not a person, which travels apart
    * @returns {{name?: string, familyName?: string}}
    */
   static #names(name, person, familyName) {
