@@ -98,7 +98,7 @@ export class VCard {
   static parse(text) {
     return VCard.#blocks(text).flatMap(block => {
       const lines = block.map(VCard.#cleanLine).filter(line => line !== null);
-      // Quien lee 2.1 es esto: para ical.js ya es como una 3.0
+      // This is what reads 2.1: for ical.js it is already like a 3.0
       const body = lines.map(line => line.replace(/^VERSION:2\.1\s*$/i, 'VERSION:3.0'));
       try {
         return [VCard.#card(new ICAL.Component(ICAL.parse(['BEGIN:VCARD', ...body, 'END:VCARD', ''].join('\r\n'))))];

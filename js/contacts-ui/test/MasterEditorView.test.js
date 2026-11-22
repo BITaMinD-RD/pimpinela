@@ -14,7 +14,7 @@ const relations = {
   ]
 };
 
-test('MasterEditorView.matches: sin filtros pasa todo; los que sigues, los que sigues y sus rivales, y una competicion', () => {
+test('MasterEditorView.matches: without filters everything passes; the ones you follow, the ones you follow and their rivals, and a competition', () => {
   assert.equal(MasterEditorView.matches(['nobody'], {}, relations), true);
 
   assert.deepEqual(['mine', 'rival', 'other'].map(id => MasterEditorView.matches([id], { view: 'following' }, relations)), [true, false, false]);
@@ -28,14 +28,14 @@ test('MasterEditorView.matches: sin filtros pasa todo; los que sigues, los que s
   assert.equal(MasterEditorView.matches(['mine'], { competition: 'borrada' }, relations), false);
 });
 
-test('MasterEditorView.matches: un club pasa si le vale alguno de sus equipos, y sin equipos solo con los filtros vacios', () => {
+test('MasterEditorView.matches: a club passes if any of its teams fits, and without teams only with empty filters', () => {
   assert.equal(MasterEditorView.matches(['other', 'mine'], { view: 'following' }, relations), true, 'uno de sus equipos lo sigues');
   assert.equal(MasterEditorView.matches(['other', 'cup'], { view: 'following' }, relations), false);
   assert.equal(MasterEditorView.matches([], { view: 'following' }, relations), false, 'un club sin equipos no es de los que sigues');
   assert.equal(MasterEditorView.matches([], {}, relations), true);
 });
 
-test('MasterEditorView.valueOf: el valor de un campo sale de su valueFrom o de la entrada, y nunca del valueOf que todo objeto trae heredado', () => {
+test('MasterEditorView.valueOf: the value of a field comes from its valueFrom or from the entry, and never from the valueOf that every object inherits', () => {
   const entry = { name: 'Club', notes: 'una nota', n: 0 };
   assert.equal(MasterEditorView.valueOf({ key: 'name' }, entry, {}), 'Club');
   assert.equal(MasterEditorView.valueOf({ key: 'n' }, entry, {}), 0, 'un cero es un valor');
@@ -55,7 +55,7 @@ test('DetailsBlock: the same fields for everyone, and everything that is known i
   assert.deepEqual(DetailsBlock.known([{ key: 'a', label: 'A', value: '600' }, { key: 'b', label: 'B', value: '' }, { key: 'c', label: 'C' }, { key: 'd', label: 'D', value: 0 }]).map(i => i.key), ['a', 'd']);
 });
 
-test('MasterEditorView.underOf: lo que no tiene lo sube por memberOf con el mismo campo; si nadie dice nada, lo de su clase', async () => {
+test('MasterEditorView.underOf: what it lacks it climbs through memberOf with the same field; if nobody says anything, that of its kind', async () => {
   const { DetailsBlock } = await load();
   const street = DetailsBlock.FIELDS.find(f => f.key === 'address.streetAddress');
   const entries = [
@@ -73,7 +73,7 @@ test('MasterEditorView.underOf: lo que no tiene lo sube por memberOf con el mism
   assert.deepEqual(MasterEditorView.underOf(before, team, above, {}), { value: 60 }, 'lo de su clase no es de nadie');
 });
 
-test('MasterEditorView.underOf: Pepito, de Ventas dentro de Tomasa, lleva el color de Ventas y el telefono de Tomasa; lo mas cercano manda', async () => {
+test('MasterEditorView.underOf: Pepito, of Ventas inside Tomasa, gets the color of Ventas and the phone of Tomasa; the nearest rules', async () => {
   const { DetailsBlock } = await load();
   const field = (/** @type {string} */ key) => DetailsBlock.FIELDS.find(f => f.key === key);
   const entries = [
@@ -87,7 +87,7 @@ test('MasterEditorView.underOf: Pepito, de Ventas dentro de Tomasa, lleva el col
   assert.deepEqual(MasterEditorView.underOf(field('telephone'), pepito, above, {}), { value: [{ value: '910 000 000' }], from: 'Tomasa SL' }, 'Ventas no tiene: se sigue subiendo');
 });
 
-test('MasterEditorView.similarity: iguales 1, con una falta casi, sin nada en comun 0; ordena los candidatos de fundir', () => {
+test('MasterEditorView.similarity: equal 1, with one typo almost, with nothing in common 0; it sorts the merge candidates', () => {
   assert.equal(MasterEditorView.similarity('Club Valls B', 'club valls b'), 1);
   assert.ok(MasterEditorView.similarity('Club Valls B', 'Club Vals B') > 0 && MasterEditorView.similarity('Club Valls B', 'Club Vals B') < 1);
   assert.equal(MasterEditorView.similarity('Club Valls B', 'Zebra'), 0);

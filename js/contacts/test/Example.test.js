@@ -13,9 +13,9 @@ import { Wire } from '../Wire.js';
 import { WireStore } from '../WireStore.js';
 import { JSContact } from '../JSContact.js';
 
-// El ejemplo trabajado de `spec/EXAMPLE.md`. Los datos son `spec/example/data.json`; lo que contesta cada paso, `spec/example/answers.json`, y el
-// documento enseña esos mismos json (cada bloque lleva encima un comentario `<!-- json: camino -->` con su sitio en `{data, answers}`), asi que
-// documento, datos y codigo no se pueden separar sin que esto falle. Para rehacer `answers.json` despues de un cambio de verdad: EXAMPLE_WRITE=1
+// The worked example of `spec/EXAMPLE.md`. The data is `spec/example/data.json`; what each step answers, `spec/example/answers.json`, and the
+// document shows those same json (each block carries above it a comment `<!-- json: path -->` with its place in `{data, answers}`), so
+// document, data and code cannot be separated without this failing. To redo `answers.json` after a real change: EXAMPLE_WRITE=1
 
 const DIR = new URL('../../../spec/example/', import.meta.url);
 const read = (/** @type {string} */ name) => readFileSync(new URL(name, DIR), 'utf8');
@@ -23,7 +23,7 @@ const DATA = JSON.parse(read('data.json'));
 const CAPABILITY = 'urn:example:rosetta';
 const VENDOR = 'acme.example';
 
-/** Los estados son cadenas opacas: en el documento salen como `<state-1>`, `<state-2>`... por orden de aparicion, y la misma cadena es el mismo marcador */
+/** States are opaque strings: in the document they show as `<state-1>`, `<state-2>`... in order of appearance, and the same string is the same marker */
 class States {
   static KEYS = ['state', 'queryState', 'oldState', 'newState', 'ifInState', 'sinceState'];
 
@@ -36,7 +36,7 @@ class States {
     return /** @type {string} */ (this.#names.get(state));
   }
 
-  /** @param {any} value @returns {any} Una copia en json con los estados cambiados por su marcador */
+  /** @param {any} value @returns {any} A json copy with the states replaced by their marker */
   normalize(value) {
     if (value === undefined) return undefined;
     const walk = (/** @type {any} */ node) => {
@@ -50,7 +50,7 @@ class States {
   }
 }
 
-/** Un repositorio con las entradas y las pertenencias como listas, de lo que hay en `data.json` (el mismo que usan las pruebas de borrado) */
+/** A repository with the entries and the memberships as lists, from what is in `data.json` (the same one the deletion tests use) */
 const repoOf = (/** @type {any} */ data) => {
   const self = {
     data: structuredClone(data),
@@ -70,10 +70,10 @@ const repoOf = (/** @type {any} */ data) => {
   return self;
 };
 
-/** Lo que queda en el repositorio, por ids */
+/** What is left in the repository, by ids */
 const idsOf = (/** @type {any} */ repo) => ({ entries: repo.data.entries.map((/** @type {any} */ e) => e.id).sort(), memberships: repo.data.memberships.map((/** @type {any} */ m) => m.id).sort() });
 
-/** @returns {Promise<Record<string, any>>} Todo el ejemplo, paso a paso, con lo que de verdad contesta el codigo */
+/** @returns {Promise<Record<string, any>>} The whole example, step by step, with what the code really answers */
 async function walk() {
   const states = new States();
   const repo = repoOf(DATA);
@@ -82,7 +82,7 @@ async function walk() {
   /** @type {Record<string, any>} */
   const answers = {};
 
-  /** Una llamada: sus argumentos y lo que contesta, o el `type` del error si la llamada entera falla */
+  /** A call: its arguments and what it answers, or the error `type` if the whole call fails */
   const call = async (/** @type {Function} */ run, /** @type {any} */ args) => {
     try {
       const answer = await run(args);
@@ -93,7 +93,7 @@ async function walk() {
     }
   };
 
-  // 3. Sources: lo que Odoo ya dijo, y un sincronizador que encuentra a Ana tambien en CardDAV y lo suma
+  // 3. Sources: what Odoo already said, and a synchronizer that finds Ana in CardDAV too and adds it
   const persons = new EntryEditor(repo, 'persons');
   const found = { source: { provider: 'carddav', ref: '/books/main/ana.vcf', name: 'Ana Vega' } };
   answers.sources = {
@@ -102,7 +102,7 @@ async function walk() {
     refs: Sources.refsOf(repo.data.entries.find((/** @type {any} */ e) => e.id === 'ana'))
   };
 
-  // 4. Preguntas
+  // 4. Questions
   answers.memberDeep = {
     query: await call((/** @type {any} */ a) => memberships.query(a), { filter: { memberDeep: 'ana' } })
   };
@@ -121,7 +121,7 @@ async function walk() {
   };
   answers.roleName.get = await call((/** @type {any} */ a) => memberships.get(a), { ids: answers.roleName.query.answer.ids, properties: ['member', 'roleName'] });
 
-  // 5. Escribir: con el estado que se leyo, y con un estado que ya no es el de la lista
+  // 5. Writing: with the state that was read, and with a state that is no longer the list's
   const read = await entries.get({ ids: ['ana'] });
   const before = read.state;
   answers.write = {
@@ -129,7 +129,7 @@ async function walk() {
     stale: await call((/** @type {any} */ a) => entries.set(a), { ifInState: before, update: { ana: { 'telephone/0/value': '+1 555 0199' } } })
   };
 
-  // Alguien escribe entre la lectura de `StoreWrite.change` y su escritura: se ve cada llamada al almacen, y el cambio se hace sobre la lista nueva
+  // Someone writes between the read of `StoreWrite.change` and its write: each call to the store is seen, and the change is made on the new list
   /** @type {any[]} */
   const log = [];
   let rival = false;
@@ -165,7 +165,7 @@ async function walk() {
   });
   answers.write.retry = { runs, log, ana: await call((/** @type {any} */ a) => entries.get(a), { ids: ['ana'], properties: ['telephone', 'email', 'url'] }) };
 
-  // 7. El mismo trabajo por el cable: la llamada que manda `WireStore` y lo que contesta `Wire.handle`, tal como pasan por la red (json)
+  // 7. The same work over the wire: the call `WireStore` sends and what `Wire.handle` answers, as they go over the network (json)
   /** @type {any[]} */
   const traffic = [];
   const server = Wire.local({ entries, memberships }, [CAPABILITY]);
@@ -182,13 +182,13 @@ async function walk() {
   assert.ok(stale instanceof StoreError);
   answers.wire = { query: traffic[0], stale: traffic[1] };
 
-  // 8. Su ficha de JSContact
+  // 8. Its JSContact card
   const ana = (await entries.get({ ids: ['ana'] })).list[0];
   const depot = (await entries.get({ ids: ['north-depot'] })).list[0];
   const card = new JSContact({ vendor: VENDOR });
   answers.card = { ana: card.card(ana), northDepot: card.card(depot) };
 
-  // 6. Borrar Sales con dos politicas, cada una sobre los datos de partida
+  // 6. Deleting Sales with two policies, each over the starting data
   const detachRepo = repoOf(DATA);
   const detach = { default: { contents: 'detach' } };
   const detaching = new EntryEditor(detachRepo, 'teams', { links: new References(undefined, { policy: detach }) });

@@ -76,7 +76,7 @@ export class Compliance {
     }
   }
 
-  /** @param {any} value @returns {{$ref?: string, $differs?: any} | null} Si es un `{ "$ref": nombre }` o un `{ "$differs": nombre }` */
+  /** @param {any} value @returns {{$ref?: string, $differs?: any} | null} Whether it is a `{ "$ref": name }` or a `{ "$differs": name }` */
   static #placeholder(value) {
     return value && typeof value === 'object' && !Array.isArray(value) && ('$ref' in value || '$differs' in value) ? value : null;
   }

@@ -5,7 +5,7 @@ import { load } from './load.js';
 
 const { VCard } = await load();
 
-test('VCard.parse: una tarjeta 3.0 de un movil, con grupos, tipos y varios telefonos', () => {
+test('VCard.parse: a 3.0 card from a mobile phone, with groups, types and several phones', () => {
   const [ana] = VCard.parse([
     'BEGIN:VCARD', 'VERSION:3.0', 'N:Gil;Ana;;;', 'FN:Ana Gil', 'ORG:Acme;Marketing', 'TITLE:Jefa', 'item1.TEL;type=CELL;type=pref:+34 600 000 000',
     'TEL;TYPE=WORK:900000000', 'EMAIL;type=INTERNET:ana@acme.example', 'ADR;type=HOME:;;c/ del Riu\\, 4;Robledo;Cataluña;08999;ES', 'NOTE:Una linea\\nOtra', 'UID:abc', 'END:VCARD', ''
@@ -16,7 +16,7 @@ test('VCard.parse: una tarjeta 3.0 de un movil, con grupos, tipos y varios telef
   });
 });
 
-test('VCard.parse: 4.0 y 2.1, lineas partidas, quoted-printable, varias tarjetas y lo que no conoce se salta', () => {
+test('VCard.parse: 4.0 and 2.1, folded lines, quoted-printable, several cards and what it does not know is skipped', () => {
   const cards = VCard.parse([
     '\uFEFFBEGIN:VCARD', 'VERSION:4.0', 'FN:Un nombre muy', '  largo', 'KIND:org', 'X-RARO:algo', 'PHOTO:data:image/png;base64,AAAA', 'END:VCARD',
     'BEGIN:VCARD', 'VERSION:2.1', 'FN;CHARSET=UTF-8;ENCODING=QUOTED-PRINTABLE:Jos=C3=A9 Mu=', '=C3=B1oz', 'END:VCARD', 'esto no es nada'
@@ -24,7 +24,7 @@ test('VCard.parse: 4.0 y 2.1, lineas partidas, quoted-printable, varias tarjetas
   assert.deepEqual(cards.map(c => [c.fn, c.kind]), [['Un nombre muy largo', 'org'], ['José Muñoz', undefined]]);
 });
 
-test('VCard.file: escribe 3.0, escapa, parte las lineas largas y lo que escribe se vuelve a leer igual', () => {
+test('VCard.file: writes 3.0, escapes, splits long lines and what it writes reads back the same', () => {
   const ana = { fn: 'Ana; Gil, la de siempre', n: { family: 'Gil', given: 'Ana' }, org: ['Acme'], title: 'Jefa', tel: [{ value: '+34 600', type: 'cell' }], email: [{ value: 'ana@acme.example' }], url: [{ value: 'https://acme.example' }],
     adr: { street: 'c/ del Riu, 4', locality: 'Robledo', region: '', postalCode: '08999', country: 'ES' }, note: 'ñ'.repeat(80), uid: 'a', kind: 'org' };
   const text = VCard.file([ana]);
@@ -34,7 +34,7 @@ test('VCard.file: escribe 3.0, escapa, parte las lineas largas y lo que escribe 
   assert.deepEqual(VCard.parse(text)[0], ana);
 });
 
-test('VCard.parse: una tarjeta que no se entiende no se lleva por delante a las demas, y los parametros sueltos de 2.1 valen', () => {
+test('VCard.parse: a card that is not understood does not take the others down with it, and the bare parameters of 2.1 are valid', () => {
   const cards = VCard.parse(['BEGIN:VCARD', 'VERSION:2.1', 'FN:Ana', 'TEL;CELL;PREF:600', 'esto no es nada', 'END:VCARD',
     'BEGIN:VCARD', 'VERSION:3.0', 'FN:Rota', 'TEL;=:1', 'END:VCARD', 'BEGIN:VCARD', 'VERSION:3.0', 'FN:Luis', 'END:VCARD'].join('\r\n'));
   assert.deepEqual(cards.map(c => c.fn).filter(n => n !== 'Rota'), ['Ana', 'Luis']);

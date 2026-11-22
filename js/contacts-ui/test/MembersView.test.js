@@ -4,7 +4,7 @@ import { MembersView } from '../MembersView.js';
 
 const choices = [{ value: 'a', label: 'A' }, { value: 'b', label: 'B' }];
 
-test('MembersView.offered: con once, no se ofrece lo que ya esta; sin once, todo (otro rol en el mismo sitio es otra pertenencia)', () => {
+test('MembersView.offered: with once, what is already there is not offered; without once, everything (another role in the same place is another membership)', () => {
   const mine = [{ id: 'm1', member: 'u', memberOf: 'a' }];
   assert.deepEqual(MembersView.offered(choices, mine, 'memberOf', true).map(c => c.value), ['b']);
   assert.deepEqual(MembersView.offered(choices, mine, 'memberOf', false).map(c => c.value), ['a', 'b']);

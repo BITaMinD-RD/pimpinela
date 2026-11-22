@@ -10,21 +10,21 @@ import { Compliance } from '../compliance/Compliance.js';
 
 /** @type {Compliance.Cases} */
 const DATA = loadCases();
-// Los roles que solo dicen en que participa algo, y que el almacen no sigue al subir ni al bajar (`looseRoles` de `cases.json`)
+// The roles that only say what something takes part in, and that the store does not follow going up or down (`looseRoles` of `cases.json`)
 for (const role of DATA.looseRoles) Membership.addLooseRole(role);
 const CONDITIONS = { entries: ENTRY_CONDITIONS, memberships: MEMBERSHIP_CONDITIONS };
 const SORTS = { entries: ENTRY_SORTS, memberships: MEMBERSHIP_SORTS };
 
-/** @type {Record<string, Compliance.MakeStore>} Los almacenes que tienen que cumplir los mismos casos */
+/** @type {Record<string, Compliance.MakeStore>} The stores that have to meet the same cases */
 const STORES = {
   ListStore: ({ items, conditions }) => new ListStore({ list: ListStore.memory(items), conditions: CONDITIONS[/** @type {'entries'} */ (conditions)], sorts: SORTS[/** @type {'entries'} */ (conditions)] }),
-  // un repositorio de mentira que lee y escribe el maestro entero
+  // a fake repository that reads and writes the whole master
   MasterStore: ({ items, conditions }) => {
     let master = items;
     const repo = { getMaster: async () => structuredClone(master), updateMaster: async (/** @type {string} */ _kind, /** @type {any} */ change) => { master = (await change(structuredClone(master))) ?? master; } };
     return MasterStore.of(repo, conditions, { conditions: CONDITIONS[/** @type {'entries'} */ (conditions)] });
   },
-  // una parte que lo deja pasar todo
+  // a part that lets everything through
   ViewStore: ({ items, conditions }) => {
     const conds = CONDITIONS[/** @type {'entries'} */ (conditions)];
     return new ViewStore({ store: new ListStore({ list: ListStore.memory(items), conditions: conds, sorts: SORTS[/** @type {'entries'} */ (conditions)] }), filter: {}, conditions: conds });
@@ -37,7 +37,7 @@ for (const [storeName, makeStore] of Object.entries(STORES)) {
   }
 }
 
-// un almacen cuyos ids pone su motor: ignora el que trae el objeto; pasa todo lo que no es de `clientId`
+// a store whose ids are set by its engine: it ignores the one the object brings; everything that is not `clientId`'s passes
 test('a store that ignores the ids of create passes every case that is not clientId', async () => {
   const engine = ({ items, conditions }) => {
     const store = new ListStore({ list: ListStore.memory(items), conditions: CONDITIONS[/** @type {'entries'} */ (conditions)], sorts: SORTS[/** @type {'entries'} */ (conditions)] });

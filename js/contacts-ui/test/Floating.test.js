@@ -5,7 +5,7 @@ import { load } from './load.js';
 
 const { Floating } = await load();
 
-test('Floating.orderChoices: las preferidas primero y en su orden; las que no existen se ignoran, y el resto no se repite', () => {
+test('Floating.orderChoices: the preferred ones first and in their order; those that do not exist are ignored, and the rest is not repeated', () => {
   const choices = [{ value: 'a', label: 'A' }, { value: 'b', label: 'B' }, { value: 'c', label: 'C' }];
   assert.deepEqual(Floating.orderChoices(choices, ['c', 'a', 'zz']), {
     preferred: [{ value: 'c', label: 'C' }, { value: 'a', label: 'A' }],
@@ -14,7 +14,7 @@ test('Floating.orderChoices: las preferidas primero y en su orden; las que no ex
   assert.deepEqual(Floating.orderChoices(choices), { preferred: [], others: choices });
 });
 
-test('Floating.searchChoices: filtra lo escrito (sin acentos ni mayusculas, perdonando una falta) con las preferidas primero', () => {
+test('Floating.searchChoices: filters what is typed (ignoring accents and case, forgiving a typo) with the preferred ones first', () => {
   const choices = [
     { value: 'a', label: 'CAMP DE FUTBOL MPAL. GERMANS PRADO (1)' },
     { value: 'b', label: 'CAMP D´ESPORTS MPAL. VALLSOMBRA' },
