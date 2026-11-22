@@ -1,16 +1,16 @@
-"""Pertenencias (Membership.js): solo lo que hace falta para leer, el recorrido de la cadena de grupos."""
+"""Memberships (Membership.js): only what is needed to read, the walk of the chain of groups."""
 
 
 def is_loose(membership, loose_roles):
-    """Si dice en que participa algo y no donde esta."""
+    """Whether it says what something takes part in and not where it is."""
     role = membership.get("roleName")
     return role is not None and role in loose_roles
 
 
 def reach(memberships, start, direction, loose_roles):
-    """El y todo lo que alcanza, subiendo ('up') o bajando ('down') por los grupos, sin las sueltas.
+    """It and everything it reaches, going up ('up') or down ('down') through the groups, without the loose ones.
 
-    Un circulo no se repite: cada uno entra una vez.
+    A circle is not repeated: each one enters once.
     """
     source, target = ("member", "memberOf") if direction == "up" else ("memberOf", "member")
     reached = {start}

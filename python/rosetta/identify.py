@@ -1,8 +1,8 @@
-"""Entrar: quien es este usuario y en que grupos esta, sobre cualquier directorio con `entries`, `memberships` y `passwords`.
+"""Signing in: who this user is and which groups they are in, over any directory with `entries`, `memberships` and `passwords`.
 
-El directorio es lo que se da: dos almacenes (`get` y `query`) y un puerto `passwords.check(user_id, password) -> bool`. Pueden ser de una lista en memoria, de LDAP o de otra cosa.
-Aqui no se registra nada: si falla, el resultado dice por que (`reason`) y quien llama decide si lo anota. La contrasena solo cruza por `check`: no esta en el resultado.
-Lo que cada grupo deja hacer no es de aqui: es de cada aplicacion.
+The directory is what is given: two stores (`get` and `query`) and a port `passwords.check(user_id, password) -> bool`. They can be from an in-memory list, from LDAP or from anything else.
+Nothing is logged here: if it fails, the result says why (`reason`) and whoever calls decides whether to note it. The password only crosses through `check`: it is not in the result.
+What each group lets you do is not from here: it belongs to each application.
 """
 from dataclasses import dataclass
 
@@ -10,7 +10,7 @@ from .entry import is_active
 
 USER_ROLE = "user"
 
-# Por que no entro
+# Why it did not get in
 UNKNOWN_USER = "unknownUser"
 INACTIVE = "inactive"
 WRONG_PASSWORD = "wrongPassword"
@@ -18,7 +18,7 @@ WRONG_PASSWORD = "wrongPassword"
 
 @dataclass(frozen=True)
 class Identity:
-    """`user` (la entrada) y `groups` (ids de los grupos, subiendo por la jerarquia) si entro; si no, `reason`."""
+    """`user` (the entry) and `groups` (ids of the groups, going up the hierarchy) if it got in; otherwise, `reason`."""
 
     user: dict = None
     groups: tuple = ()
@@ -30,7 +30,7 @@ class Identity:
 
 
 def user_named(entries, user_name):
-    """La entrada con rol `user` de ese nombre, o None si no hay o hay mas de una. Es lo que usa `identify`, para quien necesita encontrar a un usuario sin entrar."""
+    """The entry with role `user` of that name, or None if there is none or there is more than one. It is what `identify` uses, for whoever needs to find a user without signing in."""
     ids = entries.query({"filter": {"userName": user_name}})["ids"]
     found = entries.get({"ids": ids})["list"] if ids else []
     users = [entry for entry in found if USER_ROLE in entry.get("roles", [])]
@@ -38,14 +38,14 @@ def user_named(entries, user_name):
 
 
 def groups_of(memberships, user_id):
-    """Los ids de los grupos de una entrada, subiendo por la jerarquia, sin repetir."""
+    """The ids of the groups of an entry, going up the hierarchy, without repeats."""
     ids = memberships.query({"filter": {"memberDeep": user_id}})["ids"]
     found = memberships.get({"ids": ids})["list"] if ids else []
     return tuple(dict.fromkeys(m["memberOf"] for m in found))
 
 
 def identify(directory, user_name, password):
-    """Un `Identity`. Una contrasena vacia o un nombre vacio no llegan al directorio."""
+    """An `Identity`. An empty password or an empty name does not reach the directory."""
     if not isinstance(user_name, str) or not user_name.strip():
         return Identity(reason=UNKNOWN_USER)
     if not isinstance(password, str) or not password:

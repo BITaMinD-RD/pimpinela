@@ -1,6 +1,6 @@
-"""Lo que viene de fuera, antes de ir dentro de un filtro LDAP (RFC 4515) o de un DN (RFC 4514).
+"""What comes from outside, before going inside an LDAP filter (RFC 4515) or a DN (RFC 4514).
 
-Todo valor que no escribimos nosotros pasa por aqui: sin esto, un nombre como `x)(uid=*` cambiaria la pregunta.
+Every value we do not write ourselves goes through here: without this, a name like `x)(uid=*` would change the question.
 """
 import re
 
@@ -9,12 +9,12 @@ _DN = re.compile(r'[\\",+;<>]')
 
 
 def filter_value(text):
-    """El texto como valor de un filtro: `\\`, `*`, `(`, `)` y NUL, en hexadecimal."""
+    """The text as a filter value: `\\`, `*`, `(`, `)` and NUL, in hexadecimal."""
     return "".join(_FILTER.get(c, c) for c in str(text))
 
 
 def dn_value(text):
-    """El texto como valor de un RDN: los especiales con `\\`, NUL en hexadecimal, y `#` o espacio al principio y espacio al final."""
+    """The text as an RDN value: the special characters with `\\`, NUL in hexadecimal, and `#` or a space at the start and a space at the end."""
     text = str(text)
     escaped = _DN.sub(lambda m: "\\" + m.group(), text).replace("\0", r"\00")
     if text.endswith(" "):

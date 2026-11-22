@@ -1,7 +1,7 @@
-"""Las pruebas de cumplimiento del contrato (`cases.json`): lee los casos como datos, se los pasa a un almacen y dice cual no contesta lo que debe.
+"""The compliance tests of the contract (`cases.json`): it reads the cases as data, passes them to a store and says which one does not answer what it should.
 
-Un caso es para un almacen si lo opcional que pide lo sabe hacer y si los verbos de sus pasos los tiene el almacen (se saca de los propios pasos).
-Los que no son para el no se pasan en silencio: salen como `skipped`, con por que.
+A case is for a store if the optional things it asks for the store can do and if the verbs of its steps are ones the store has (taken from the steps themselves).
+Those that are not for it are not passed silently: they come out as `skipped`, with why.
 """
 import copy
 import json
@@ -15,7 +15,7 @@ DEFAULT_CASES = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__f
 
 
 def cases_path():
-    """El fichero de casos: el de la variable de entorno o el de spec/ en este repositorio."""
+    """The file of cases: the one in the environment variable or the one in spec/ in this repository."""
     return os.path.normpath(os.environ.get(CASES_ENV) or DEFAULT_CASES)
 
 
@@ -32,7 +32,7 @@ def verbs_of(test_case):
 
 
 def skip_reason(test_case, features=None, verbs=None):
-    """Por que el caso no es para ese almacen, o None si lo es. Sin decir `features` o `verbs`, lo sabe todo."""
+    """Why the case is not for that store, or None if it is. Without `features` or `verbs`, it knows everything."""
     optional = test_case.get("optional")
     if optional is not None and features is not None and optional not in features:
         return f"needs the optional {optional}"
@@ -41,7 +41,7 @@ def skip_reason(test_case, features=None, verbs=None):
 
 
 def run(data, make_store, features=None, verbs=None):
-    """Cada caso con su resultado: `{name, status: passed | failed | skipped, error?, reason?}`."""
+    """Each case with its result: `{name, status: passed | failed | skipped, error?, reason?}`."""
     results = []
     for test_case in data["cases"]:
         reason = skip_reason(test_case, features, verbs)
@@ -57,7 +57,7 @@ def run(data, make_store, features=None, verbs=None):
 
 
 def run_case(test_case, make_store, datasets=None):
-    """Pasa un caso. Falla con un `AssertionError` que dice el paso que no cumple y por que."""
+    """Passes a case. Fails with an `AssertionError` that says the step that is not met and why."""
     items = test_case["items"]
     items = (datasets or {})[items] if isinstance(items, str) else items
     store = make_store(items=copy.deepcopy(items), conditions=test_case["conditions"])
@@ -102,12 +102,12 @@ def _child(value, key):
 
 
 def _placeholder(value):
-    """Si es un `{ "$ref": nombre }` o un `{ "$differs": nombre }`."""
+    """Whether it is a `{ "$ref": name }` or a `{ "$differs": name }`."""
     return value if isinstance(value, dict) and ("$ref" in value or "$differs" in value) else None
 
 
 def _resolve(value, captured):
-    """Con cada `$ref` cambiado por lo capturado; en `$differs` el nombre pasa a ser lo capturado, para comparar luego."""
+    """With each `$ref` replaced by what was captured; in `$differs` the name becomes what was captured, to compare later."""
     holder = _placeholder(value)
     if holder is not None:
         name = holder["$ref"] if "$ref" in holder else holder["$differs"]
@@ -122,14 +122,14 @@ def _resolve(value, captured):
 
 
 def _same(want, got):
-    """Como `Object.is` en lo que hay en JSON: un booleano no es un numero, y un entero vale lo mismo que un decimal igual."""
+    """Like `Object.is` on what is in JSON: a boolean is not a number, and an integer is worth the same as an equal decimal."""
     if isinstance(want, bool) or isinstance(got, bool):
         return isinstance(want, bool) and isinstance(got, bool) and want == got
     return want == got
 
 
 def _differences(want, got, partial, at):
-    """Donde no coincide, o None si coincide. Con `partial`, en un objeto solo cuentan las claves de `want` (un `{}` es vacio); las listas, enteras."""
+    """Where it does not match, or None if it does. With `partial`, in an object only the keys of `want` count (a `{}` is empty); lists, whole."""
     holder = _placeholder(want)
     if holder is not None and "$differs" in holder:
         return None if isinstance(got, str) and got != holder["$differs"] else f"{at or 'answer'} should be a text different from {json.dumps(holder['$differs'])}"

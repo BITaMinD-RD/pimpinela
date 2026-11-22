@@ -1,10 +1,10 @@
-"""El puerto de almacenamiento (`storage.py`) sobre SQLite: lo que guarda un almacen sobrevive a un reinicio y lo comparten los que abran el mismo fichero.
+"""The storage port (`storage.py`) over SQLite: what a store keeps survives a restart and is shared by those that open the same file.
 
-Un esquema fijo, no uno por campo: una fila por cosa (`things`: tipo, id y su JSON), el registro de cambios (`journal`) y la ficha de cada tipo (`kinds`: su
-`token`, que con el largo del registro hace el estado). `meta` apunta la version del esquema, para que un cambio de manana sepa migrar. Todo valor va como
-parametro, tambien el nombre del tipo, que ademas solo puede tener letras, cifras y guion bajo.
-La conexion es de quien llama (la abre, la cierra y elige el fichero). Un `set` es una transaccion (`BEGIN IMMEDIATE`: escribe uno cada vez); lo que se lee se lee de la
-base, no de la memoria. El registro solo crece: no se poda.
+A fixed schema, not one per field: one row per thing (`things`: kind, id and its JSON), the change record (`journal`) and the card of each kind (`kinds`: its
+`token`, which with the length of the record makes the state). `meta` notes the schema version, so that a future change knows how to migrate. Every value goes as a
+parameter, the kind name too, which besides can only have letters, digits and underscore.
+The connection belongs to whoever calls (they open it, close it and choose the file). A `set` is a transaction (`BEGIN IMMEDIATE`: one writes at a time); what is read is read from the
+database, not from memory. The record only grows: it is not pruned.
 """
 import contextlib
 import json
@@ -69,7 +69,7 @@ class SqlStorage:
 
 
 class _Log:
-    """El registro de un tipo, con lo que pide `journal.since`."""
+    """The record of a kind, with what `journal.since` asks for."""
 
     def __init__(self, connection, kind):
         self._db, self._kind = connection, kind

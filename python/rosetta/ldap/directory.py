@@ -1,7 +1,7 @@
-"""El directorio como dos almacenes de Rosetta, `entries` y `memberships`, y su puerto de contrasenas.
+"""The directory as two Rosetta stores, `entries` and `memberships`, and its password port.
 
-El lector es el unico que toca LDAP: `search(base, filter, attributes) -> [{"dn", "attributes": {nombre: valor o lista}}]`.
-Lee al construirse y de nuevo en cada `refresh()`: cada lectura es una foto, y el almacen de antes no se toca (pedir `entries` otra vez da el nuevo).
+The reader is the only one that touches LDAP: `search(base, filter, attributes) -> [{"dn", "attributes": {name: value or list}}]`.
+It reads when built and again on each `refresh()`: each read is a snapshot, and the earlier store is not touched (asking for `entries` again gives the new one).
 """
 from ..conditions import store_setup
 from ..list_store import ListStore
@@ -31,5 +31,5 @@ class LdapDirectory:
         return self._memberships
 
     def dn_of(self, id):
-        """El DN de una entrada que se leyo, o None."""
+        """The DN of an entry that was read, or None."""
         return self._dns.get(id)

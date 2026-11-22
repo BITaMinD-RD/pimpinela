@@ -1,7 +1,7 @@
-"""El directorio contestando preguntas sueltas, sin leerlo entero: `entries` y `memberships` con la forma de `ListStore` (`get` y `query`), pero cada pregunta es una busqueda LDAP.
+"""The directory answering loose questions, without reading it whole: `entries` and `memberships` in the shape of `ListStore` (`get` and `query`), but each question is an LDAP search.
 
-Es para quien solo identifica usuarios (que no necesita la foto de `LdapDirectory`). Solo sabe lo que dicen las tablas de abajo;
-lo demas (otro filtro, un operador, ordenar) es `unsupportedFilter` o `unsupportedSort`, como permite el contrato. La paginacion es la de siempre (`paging.py`).
+It is for whoever only identifies users (who does not need the snapshot of `LdapDirectory`). It only knows what the tables below say;
+anything else (another filter, an operator, sorting) is `unsupportedFilter` or `unsupportedSort`, as the contract allows. Paging is the usual one (`paging.py`).
 """
 import secrets
 
@@ -13,22 +13,22 @@ from . import schema as schemas
 from .finder import Finder
 from .translate import entry_id, entry_of, membership_of, normal_dn
 
-# Que se puede preguntar de las entradas: filtro -> campo de la entrada que se busca
+# What can be asked of the entries: filter -> field of the entry that is searched
 ENTRY_FILTERS = {"userName": "userName"}
-# Y de las pertenencias: filtro -> cuantos niveles de grupos se suben (`memberDeep` sube por los grupos de los grupos, con tope)
+# And of the memberships: filter -> how many levels of groups are climbed (`memberDeep` climbs through the groups of the groups, with a limit)
 MAX_DEPTH = 10
 MEMBERSHIP_FILTERS = {"member": 1, "memberDeep": MAX_DEPTH}
-# Las pertenencias que se contestaron y `get` aun puede dar: su id no dice DN de nadie, solo se sabe por haberlas buscado
+# The memberships that were answered and `get` can still give: their id does not say anyone's DN, it is only known from having searched for them
 MAX_REMEMBERED = 1000
 
 
 def _asked(args, table):
-    """`(nombre del filtro, valor)` si es una pregunta que se sabe contestar; si no, el error del contrato."""
+    """`(filter name, value)` if it is a question that can be answered; otherwise, the contract's error."""
     paging.check(args)
     filter = args.get("filter")
     if filter is not None and not isinstance(filter, dict):
         raise StoreError("invalidArguments", "filter")
-    # Sin filtro, o con un operador o varias condiciones, habria que leerlo todo
+    # Without a filter, or with an operator or several conditions, everything would have to be read
     if not filter or len(filter) != 1 or next(iter(filter)) not in table:
         raise StoreError("unsupportedFilter", ", ".join(filter or ["no filter"]))
     if args.get("sort"):
@@ -49,7 +49,7 @@ class EntryLookup:
         return entry_of(record, self._schema[kind], self._schema, flags=kind == "people")
 
     def get(self, args=None):
-        """Las entradas con esos ids (uuid o DN), una busqueda por id; los que no hay, en `notFound`."""
+        """The entries with those ids (uuid or DN), one search per id; those that are not there, in `notFound`."""
         args = args or {}
         ids = args.get("ids")
         if not isinstance(ids, list):
@@ -72,7 +72,7 @@ class EntryLookup:
         field = ENTRY_FILTERS[name]
         wanted = account_key(value)
         entries = [self._entry("people", record) for record in self._finder.people_with(field, value.strip()) if wanted]
-        # El directorio puede comparar sin mayusculas o con ellas: aqui siempre como `account_key`
+        # The directory may compare ignoring case or not: here always as `account_key`
         ids = [entry["id"] for entry in entries if account_key(entry.get(field)) == wanted]
         return paging.page(ids, args, f"{self._token}:0")
 
@@ -85,7 +85,7 @@ class MembershipLookup:
         self._seen = {}
 
     def _walk(self, id, depth):
-        """Los grupos de ese id y, `depth` veces, los de esos grupos; un grupo ya visto no se vuelve a subir, asi que un circulo acaba."""
+        """The groups of that id and, `depth` times, those of those groups; a group already seen is not climbed again, so a circle ends."""
         hit = self._finder.find(id)
         if hit is None:
             return []
@@ -104,7 +104,7 @@ class MembershipLookup:
         return found
 
     def get(self, args=None):
-        """Las pertenencias que se contestaron hace poco con esos ids; las demas, en `notFound`."""
+        """The memberships that were answered recently with those ids; the rest, in `notFound`."""
         args = args or {}
         ids = args.get("ids")
         if not isinstance(ids, list):
@@ -133,6 +133,6 @@ class LdapLookup:
         self.memberships = MembershipLookup(self._finder, schema)
 
     def dn_of(self, id):
-        """El DN de lo que tiene ese id, o None."""
+        """The DN of what has that id, or None."""
         hit = self._finder.find(id)
         return None if hit is None else hit[1]["dn"]

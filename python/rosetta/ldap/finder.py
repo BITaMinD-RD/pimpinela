@@ -1,11 +1,11 @@
-"""Las preguntas sueltas al directorio, una busqueda cada una: nunca se lee el arbol entero.
+"""The loose questions to the directory, one search each: the whole tree is never read.
 
-Cada una se arma con la tabla del esquema y con los valores de fuera ya escapados (`escape.py`). Devuelve registros del lector, sin traducir.
+Each one is built with the schema table and with the outside values already escaped (`escape.py`). It returns reader records, untranslated.
 """
 from . import escape, schema as schemas
 from .translate import is_dn, normal_dn
 
-# Donde se busca un id: primero entre las personas, luego entre los grupos
+# Where an id is looked up: first among the people, then among the groups
 KINDS = ("people", "groups")
 
 
@@ -24,10 +24,10 @@ class Finder:
             attributes or schemas.attributes_to_read(self._schema, kind))
 
     def find(self, id):
-        """`(tipo, registro)` de lo que tiene ese id (el del directorio o su DN), o None."""
+        """`(type, record)` of what has that id (the directory's or its DN), or None."""
         for kind in KINDS:
             if is_dn(id):
-                # Un DN es su propia base; no se mira fuera de donde se lee ese tipo
+                # A DN is its own base; it is not looked at outside where that type is read
                 if not normal_dn(id).endswith(normal_dn(self._base(kind))):
                     continue
                 found = [r for r in self._search(kind, base=id) if normal_dn(r["dn"]) == normal_dn(id)]
@@ -39,12 +39,12 @@ class Finder:
         return None
 
     def people_with(self, field, value):
-        """Las personas cuyo campo (`userName`...) dice ese valor en alguno de los atributos que lo dan."""
+        """The people whose field (`userName`...) says that value in any of the attributes that give it."""
         attributes = self._schema["people"]["attributes"]
         names = "".join(f"({name}={escape.filter_value(value)})" for name, mapped in attributes.items() if mapped == field)
         return self._search("people", f"(|{names})") if names else []
 
     def groups_of(self, dn):
-        """Los grupos que lista ese DN entre sus miembros, solo con lo que da su id."""
+        """The groups that list that DN among their members, only with what gives their id."""
         condition = f"({self._schema['groups']['members']}={escape.filter_value(dn)})"
         return self._search("groups", condition, attributes=list(self._schema["id_attributes"]))

@@ -1,1 +1,1 @@
-"""Rosetta: el contrato de almacenes de contactos (get y query, con la forma de JMAP) en Python."""
+"""Rosetta: the contacts store contract (get and query, in the shape of JMAP) in Python."""

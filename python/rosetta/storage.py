@@ -1,8 +1,8 @@
-"""Donde guarda sus cosas un almacen de lista: el puerto que comparten `ListStore` y `WritableListStore`, y su version en memoria.
+"""Where a list store keeps its things: the port shared by `ListStore` and `WritableListStore`, and its in-memory version.
 
-Un almacenamiento (el puerto) da: `items()` (las cosas, en orden), `state`, `since(...)`/`log` (el registro de cambios, ver `journal.py`), `atomic()` (un contexto:
-lo que se lea y se escriba dentro es una sola transaccion, y si algo lanza no queda nada) y `commit(put, remove, records)` (lo que deja un `set`: las cosas que
-quedan, las que se quitan y los registros, juntos). La logica de `set`, de los cambios, del filtro, del orden y de las paginas es de los almacenes, una sola vez.
+A storage (the port) gives: `items()` (the things, in order), `state`, `since(...)`/`log` (the change record, see `journal.py`), `atomic()` (a context:
+what is read and written inside is a single transaction, and if anything throws nothing is left) and `commit(put, remove, records)` (what a `set` leaves: the things that
+remain, those that are removed and the records, together). The logic of `set`, of the changes, of the filter, of the order and of the pages belongs to the stores, only once.
 """
 import contextlib
 import copy
@@ -23,7 +23,7 @@ class MemoryStorage:
         return list(self._items.values())
 
     def atomic(self):
-        """En memoria `commit` lo escribe todo al final y no hay nadie mas: no hace falta nada."""
+        """In memory `commit` writes everything at the end and there is nobody else: nothing is needed."""
         return contextlib.nullcontext()
 
     def commit(self, put, remove, records):

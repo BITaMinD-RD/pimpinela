@@ -1,13 +1,13 @@
-"""El sobre de JMAP (RFC 8620, 3) sobre un diccionario de almacenes con nombre: el cable de `get`, `query`, `set` y `changes`.
+"""JMAP's envelope (RFC 8620, 3) over a dictionary of named stores: the wire of `get`, `query`, `set` and `changes`.
 
-`handle(request, stores, capabilities, guard)` es una funcion pura sobre JSON ya leido: no sabe de HTTP ni de ningun marco. Cada llamada del pedido
-`["<tipo>/<verbo>", {args}, "<id de llamada>"]` se contesta en orden con `["<tipo>/<verbo>", {resultado}, id]`, o con `["error", {"type": ...}, id]`;
-un fallo de una llamada no para las siguientes. El `<tipo>` es el nombre con que la aplicacion paso el almacen (`entries`, `memberships`...).
+`handle(request, stores, capabilities, guard)` is a pure function over JSON already read: it knows nothing about HTTP or any framework. Each call of the request
+`["<type>/<verb>", {args}, "<call id>"]` is answered in order with `["<type>/<verb>", {result}, id]`, or with `["error", {"type": ...}, id]`;
+a failure of one call does not stop the following ones. The `<type>` is the name under which the application passed the store (`entries`, `memberships`...).
 
-Limites a proposito (los dice WIRE.md): sin referencias a resultados anteriores (`#ids`), sin `accountId` (si viene se ignora y no llega al almacen),
-sin `createdIds`, sin `sessionState` ni objeto de sesion, ni push ni subida. Los fallos de todo el pedido no son de una llamada: son `RequestError`,
-que la capa HTTP vuelve en un 400 con `problem_details`.
-Las reglas de cada aplicacion (quien puede tocar que) no son de aqui: van en `guard`.
+Limits on purpose (WIRE.md says them): no references to earlier results (`#ids`), no `accountId` (if it comes it is ignored and does not reach the store),
+no `createdIds`, no `sessionState` or session object, no push or upload. Failures of the whole request do not belong to a call: they are `RequestError`,
+which the HTTP layer turns into a 400 with `problem_details`.
+The rules of each application (who can touch what) are not from here: they go in `guard`.
 """
 import json
 
@@ -15,21 +15,21 @@ from .errors import StoreError
 
 VERBS = ("get", "query", "set", "changes")
 
-# Fallos de todo el pedido (RFC 8620, 3.6.1)
+# Failures of the whole request (RFC 8620, 3.6.1)
 NOT_JSON = "urn:ietf:params:jmap:error:notJSON"
 NOT_REQUEST = "urn:ietf:params:jmap:error:notRequest"
 UNKNOWN_CAPABILITY = "urn:ietf:params:jmap:error:unknownCapability"
 
-# Fallos de una llamada (RFC 8620, 3.6.2)
+# Failures of a call (RFC 8620, 3.6.2)
 UNKNOWN_METHOD = "unknownMethod"
 INVALID_ARGUMENTS = "invalidArguments"
 
-# Argumento de cuenta que no se usa: no hay cuentas
+# Account argument that is not used: there are no accounts
 IGNORED_ARGUMENTS = ("accountId",)
 
 
 class RequestError(Exception):
-    """Un fallo de todo el pedido: `type` es uno de `NOT_JSON`, `NOT_REQUEST` o `UNKNOWN_CAPABILITY`."""
+    """A failure of the whole request: `type` is one of `NOT_JSON`, `NOT_REQUEST` or `UNKNOWN_CAPABILITY`."""
 
     def __init__(self, type, detail=None):
         super().__init__(f"{type}: {detail}" if detail else type)
@@ -38,15 +38,15 @@ class RequestError(Exception):
 
 
 def problem_details(error):
-    """El cuerpo de un 400 (RFC 7807, `application/problem+json`) para un `RequestError`."""
+    """The body of a 400 (RFC 7807, `application/problem+json`) for a `RequestError`."""
     return {"type": error.type, "status": 400, **({"detail": error.detail} if error.detail else {})}
 
 
 def loads(body):
-    """El JSON de un cuerpo (texto o bytes), o `RequestError(NOT_JSON)`."""
+    """The JSON of a body (text or bytes), or `RequestError(NOT_JSON)`."""
     try:
         return json.loads(body)
-    except ValueError as error:  # incluye UnicodeDecodeError
+    except ValueError as error:  # includes UnicodeDecodeError
         raise RequestError(NOT_JSON, "the body is not valid JSON") from error
 
 
@@ -64,7 +64,7 @@ def _check_request(request, capabilities):
 
 
 def _answer(call, stores, guard):
-    """La respuesta de una llamada (lo que sea que venga en la lista de llamadas)."""
+    """The answer of a call (whatever comes in the list of calls)."""
     well_formed = isinstance(call, list) and len(call) == 3 and isinstance(call[0], str) and isinstance(call[1], dict) and isinstance(call[2], str)
     if not well_formed:
         given = call[2] if isinstance(call, list) and len(call) > 2 and isinstance(call[2], str) else ""
@@ -83,10 +83,10 @@ def _answer(call, stores, guard):
 
 
 def handle(request, stores, capabilities, guard=lambda kind, verb, args: args):
-    """La respuesta `{"methodResponses": [...]}` a un pedido ya leido, sobre `stores` (`{tipo: almacen}`).
+    """The answer `{"methodResponses": [...]}` to a request already read, over `stores` (`{type: store}`).
 
-    `capabilities`: las que la aplicacion acepta en `using`; ninguna se da por buena aqui. `guard(kind, verb, args) -> args` se llama antes de cada llamada:
-    puede cambiar los argumentos o lanzar `StoreError` (`forbidden`...) para vetarla. Lo que no sea `StoreError` sale tal cual: es un fallo de la aplicacion.
+    `capabilities`: those the application accepts in `using`; none is taken as valid here. `guard(kind, verb, args) -> args` is called before each call:
+    it can change the arguments or throw `StoreError` (`forbidden`...) to veto it. Anything that is not `StoreError` comes out as it is: it is a failure of the application.
     """
     _check_request(request, capabilities)
     return {"methodResponses": [
@@ -95,8 +95,8 @@ def handle(request, stores, capabilities, guard=lambda kind, verb, args: args):
 
 
 class WireStore:
-    """Un almacen que habla por el cable: `get`, `query`, `set` y `changes` arman un pedido de una llamada y lo mandan con `send(pedido) -> respuesta`.
-    Un `error` vuelve como `StoreError`. Es el cliente de las pruebas: lo que cruza es lo que cruzaria un cliente de verdad."""
+    """A store that speaks over the wire: `get`, `query`, `set` and `changes` build a request of one call and send it with `send(request) -> response`.
+    An `error` comes back as `StoreError`. It is the client of the tests: what crosses is what a real client would cross."""
 
     def __init__(self, send, kind, capability):
         self._send, self._kind, self._capability = send, kind, capability

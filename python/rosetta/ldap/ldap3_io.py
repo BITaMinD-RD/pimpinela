@@ -1,12 +1,12 @@
-"""Lo unico que toca LDAP de verdad, sobre `ldap3`, que se importa al usarlo: el paquete funciona sin el. No se prueba aqui (no hay `ldap3` ni servidor).
+"""The only thing that really touches LDAP, over `ldap3`, which is imported on use: the package works without it. It is not tested here (there is no `ldap3` or server).
 
-Recibe una conexion de `ldap3` ya autenticada (`ldap3.Connection`): como se conecta y con que cuenta lee es cosa de quien llama.
+It receives an already authenticated `ldap3` connection (`ldap3.Connection`): how it connects and with which account it reads is up to whoever calls.
 """
 
 
 class Ldap3Reader:
     def __init__(self, connection):
-        import ldap3  # noqa: F401  falla aqui, no al importar el paquete
+        import ldap3  # noqa: F401  fails here, not on importing the package
         self._connection = connection
 
     def search(self, base, filter, attributes):
@@ -18,7 +18,7 @@ class Ldap3Reader:
 
 
 def make_bind(server):
-    """`bind(dn, password) -> bool` con una conexion nueva al servidor por cada comprobacion; no guarda nada de la contrasena."""
+    """`bind(dn, password) -> bool` with a new connection to the server for each check; it keeps nothing of the password."""
     import ldap3
     from ldap3.core.exceptions import LDAPException
 
@@ -35,7 +35,7 @@ def make_bind(server):
 
 
 def make_connect(server):
-    """`connect(dn, password) -> lector o None`: un bind como ese usuario y, si el directorio lo acepta, un lector con esa conexion. Quien lo recibe lo cierra con `close()`."""
+    """`connect(dn, password) -> reader or None`: a bind as that user and, if the directory accepts it, a reader with that connection. Whoever receives it closes it with `close()`."""
     import ldap3
     from ldap3.core.exceptions import LDAPException
 

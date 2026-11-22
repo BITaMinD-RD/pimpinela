@@ -1,8 +1,8 @@
-"""Lo que ha pasado en una lista desde que se mira, en orden: que id se creo, se cambio o se quito.
+"""What has happened in a list since it is watched, in order: which id was created, changed or removed.
 
-De ahi salen el estado de un almacen (`state`: por donde va) y lo que contesta `changes` (RFC 8620, 5.2). Un registro es cualquier cosa con `token`, `length()` y
-`records_from(n)` (los `(id, what)` desde el n-esimo): `Journal` lo lleva en memoria y no sabe nada de un estado de otra vez (`cannotCalculateChanges`); el de
-una base de datos (`SqlStorage`) sobrevive a un reinicio. `since` es lo mismo para los dos.
+From here come the state of a store (`state`: where it stands) and what `changes` answers (RFC 8620, 5.2). A record is anything with `token`, `length()` and
+`records_from(n)` (the `(id, what)` from the n-th on): `Journal` keeps it in memory and knows nothing about a state from another time (`cannotCalculateChanges`); that of
+a database (`SqlStorage`) survives a restart. `since` is the same for both.
 """
 import re
 import secrets
@@ -14,12 +14,12 @@ WHAT = ("created", "updated", "destroyed")
 
 
 def state(log):
-    """Cambia con cada cosa que se crea, se cambia o se quita."""
+    """Changes with each thing that is created, changed or removed."""
     return f"{log.token}:{log.length()}"
 
 
 class Journal:
-    """El registro en memoria."""
+    """The record in memory."""
 
     def __init__(self, token=None):
         self.token = token or secrets.token_hex(4)
@@ -36,7 +36,7 @@ class Journal:
 
 
 def since(log, since_state, max_changes=None):
-    """Cada id una vez, por como estaba y como queda: lo creado y quitado entre medias no sale. Con `max_changes`, hasta ahi (se cuentan ids)."""
+    """Each id once, as it was and as it is left: what was created and removed in between does not show up. With `max_changes`, up to there (ids are counted)."""
     parts = str(since_state).split(":")
     start = int(parts[1]) if len(parts) > 1 and re.fullmatch(r"\d+", parts[1]) else None
     if parts[0] != log.token or start is None or start > log.length():

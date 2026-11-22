@@ -1,7 +1,7 @@
-"""Un tipo de cosas (las entradas, las pertenencias) al que se le pregunta con los verbos de JMAP (RFC 8620): `get` y `query`.
+"""A kind of things (the entries, the memberships) that is queried with the JMAP verbs (RFC 8620): `get` and `query`.
 
-Este es el de lo que se lee entero, una lista en memoria (o lo que de el `storage`, ver `storage.py`). Solo lee: el que escribe (`set` y `changes`) es `WritableListStore`, que parte de este.
-Por que se puede ordenar (`sorts`) es un dato, como lo que se puede filtrar (`conditions`): pedir otro es `unsupportedSort` (RFC 8620, 5.5).
+This is the one for what is read whole, a list in memory (or what `storage` gives, see `storage.py`). It only reads: the one that writes (`set` and `changes`) is `WritableListStore`, which builds on this.
+Which fields can be sorted by (`sorts`) is a datum, like what can be filtered (`conditions`): asking for another is `unsupportedSort` (RFC 8620, 5.5).
 """
 import copy
 import functools
@@ -13,7 +13,7 @@ from .storage import MemoryStorage
 
 
 def _compare(a, b, sort):
-    """Lo que no dice el campo va detras en las dos direcciones; los numeros, como numeros; lo demas, como texto."""
+    """What the field does not say goes last in both directions; numbers, as numbers; the rest, as text."""
     for by in sort:
         x, y = a.get(by["property"]), b.get(by["property"])
         if x is None and y is None:
@@ -36,11 +36,11 @@ class ListStore:
 
     @property
     def state(self):
-        """Por donde va: cambia con cada cosa que se crea, se cambia o se quita."""
+        """Where it stands: it changes with each thing that is created, changed or removed."""
         return self._storage.state
 
     def get(self, args=None):
-        """Las que tienen esos ids (o todas), enteras o solo con esos campos; las que no existen, en `notFound`."""
+        """Those with those ids (or all), whole or only with those fields; those that do not exist, in `notFound`."""
         args = args or {}
         ids, properties = args.get("ids"), args.get("properties")
         state, items = self.state, self._storage.items()
@@ -59,7 +59,7 @@ class ListStore:
         }
 
     def query(self, args=None):
-        """Los ids de las que cumplen, en orden y por trozos."""
+        """The ids of those that match, in order and in chunks."""
         args = args or {}
         filter, sort = args.get("filter"), args.get("sort")
 

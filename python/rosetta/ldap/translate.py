@@ -1,17 +1,17 @@
-"""De lo que dice el directorio a entradas y pertenencias de Rosetta, guiado por la tabla del esquema (`schema.py`).
+"""From what the directory says to Rosetta entries and memberships, guided by the schema table (`schema.py`).
 
-Los registros son los del lector: `{"dn", "attributes"}`. Los nombres de atributo no distinguen mayusculas, como en LDAP.
+The records are the reader's: `{"dn", "attributes"}`. Attribute names are case-insensitive, as in LDAP.
 """
 import re
 
 
 def normal_dn(dn):
-    """Un DN comparable: sin mayusculas ni espacios alrededor de las comas y los iguales."""
+    """A comparable DN: without capitals or spaces around the commas and the equals signs."""
     return re.sub(r"\s*([,=])\s*", r"\1", str(dn).strip()).lower()
 
 
 def values(record, name):
-    """Lo que dice el atributo, siempre como lista."""
+    """What the attribute says, always as a list."""
     wanted = name.lower()
     for key, value in record["attributes"].items():
         if key.lower() == wanted:
@@ -20,7 +20,7 @@ def values(record, name):
 
 
 def entry_id(record, schema):
-    """El id estable: el del directorio si lo tiene, y si no, el DN."""
+    """The stable id: the directory's if it has one, and if not, the DN."""
     return next((found[0] for name in schema["id_attributes"] if (found := values(record, name))), record["dn"])
 
 
@@ -31,7 +31,7 @@ def is_disabled(record, schema):
 
 
 def entry_of(record, part, schema, flags=False):
-    """Una entrada con sus roles y un campo por cada atributo de la tabla; `flags` es solo de las personas (`active`)."""
+    """An entry with its roles and a field for each attribute of the table; `flags` is only for people (`active`)."""
     entry = {"id": entry_id(record, schema), "roles": list(part["roles"])}
     for attribute, field in part["attributes"].items():
         found = values(record, attribute)
@@ -49,17 +49,17 @@ def membership_id(member, group):
 
 
 def membership_of(member, group):
-    """Una pertenencia entre dos ids de entrada."""
+    """A membership between two entry ids."""
     return {"id": membership_id(member, group), "member": member, "memberOf": group}
 
 
 def is_dn(text):
-    """Si un id es un DN y no un id del directorio: lleva `atributo=valor`, que un uuid no."""
+    """Whether an id is a DN and not a directory id: it carries `attribute=value`, which a uuid does not."""
     return "=" in str(text)
 
 
 def translate(people, groups, schema):
-    """`(entradas, pertenencias, dns)`: los `dns` dicen el DN de cada id. Un miembro que no esta en lo leido no da pertenencia."""
+    """`(entries, memberships, dns)`: the `dns` say the DN of each id. A member that is not in what was read gives no membership."""
     entries = [entry_of(record, schema["people"], schema, flags=True) for record in people]
     entries += [entry_of(record, schema["groups"], schema) for record in groups]
     dns = {entry["id"]: record["dn"] for entry, record in zip(entries, [*people, *groups])}

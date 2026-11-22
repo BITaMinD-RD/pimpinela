@@ -1,9 +1,9 @@
-"""Un almacen de lista que guarda en una base de datos (SQLite) y sobrevive a un reinicio: los mismos `get`, `query`, `set` y `changes` de `WritableListStore`.
+"""A list store that saves in a database (SQLite) and survives a restart: the same `get`, `query`, `set` and `changes` of `WritableListStore`.
 
-Es para aplicaciones pequenas, no para millones de filas: filtrar, ordenar y paginar se hace en Python sobre las filas leidas, con la misma tabla de condiciones
-de siempre (`conditions.py`), para no declarar nada dos veces. La conexion `sqlite3` es de quien llama (la abre, la cierra y elige el fichero); `name` es el tipo
-que guarda (`entries`, `memberships` u otro) y varios almacenes comparten conexion o fichero, cada uno con sus filas y su estado. Dos almacenes sobre el mismo fichero
-se ven: el estado y las cosas se leen de la base. Ver `sql_storage.py`.
+It is for small applications, not for millions of rows: filtering, sorting and paging are done in Python over the rows read, with the same table of conditions
+as always (`conditions.py`), so as not to declare anything twice. The `sqlite3` connection belongs to whoever calls (they open it, close it and choose the file); `name` is the kind
+it keeps (`entries`, `memberships` or another) and several stores share a connection or a file, each with its rows and its state. Two stores over the same file
+see each other: the state and the things are read from the database. See `sql_storage.py`.
 """
 import uuid
 

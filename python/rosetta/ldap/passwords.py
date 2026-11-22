@@ -1,17 +1,17 @@
-"""El puerto de contrasenas: pregunta al directorio si una contrasena es de un usuario, haciendo un bind con su DN.
+"""The password port: asks the directory whether a password belongs to a user, doing a bind with their DN.
 
-La contrasena solo cruza por `check`: no se guarda, no se registra y no va en ningun mensaje. Aqui no hay `set`.
+The password only crosses through `check`: it is not kept, not logged and does not go in any message. There is no `set` here.
 """
 
 
 class PasswordCheck:
     def __init__(self, dn_of, bind):
-        """`dn_of(id) -> DN o None`; `bind(dn, password) -> bool`, de quien llama."""
+        """`dn_of(id) -> DN or None`; `bind(dn, password) -> bool`, from whoever calls."""
         self._dn_of = dn_of
         self._bind = bind
 
     def check(self, user_id, password):
-        # Un bind con contrasena vacia es anonimo y LDAP lo da por bueno: no llega nunca a bind
+        # A bind with an empty password is anonymous and LDAP takes it as valid: it never reaches bind
         if not password:
             return False
         dn = self._dn_of(user_id)

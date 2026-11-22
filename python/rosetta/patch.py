@@ -1,8 +1,8 @@
-"""Un cambio a un objeto campo a campo, como el `PatchObject` de JMAP (RFC 8620, 5.3).
+"""A change to an object field by field, like JMAP's `PatchObject` (RFC 8620, 5.3).
 
-Cada clave es un camino dentro del objeto (`name`, `address/postalCode`, `telephone/0/value`; un puntero JSON sin la barra del principio) y su valor, lo que
-queda ahi; `None` quita el campo. El camino de arriba tiene que existir, en una lista solo se cambia un elemento que ya esta y ninguna clave puede ser el
-principio de otra. Si una falla no se aplica ninguna.
+Each key is a path inside the object (`name`, `address/postalCode`, `telephone/0/value`; a JSON pointer without the leading slash) and its value, what
+stays there; `None` removes the field. The path above has to exist, in a list only an element that is already there is changed and no key can be the
+beginning of another. If one fails none is applied.
 """
 import copy
 import re
@@ -11,12 +11,12 @@ from .errors import StoreError
 
 
 def steps(path):
-    """Sus pasos, con `~1` y `~0` deshechos."""
+    """Its steps, with `~1` and `~0` undone."""
     return [step.replace("~1", "/").replace("~0", "~") for step in path.split("/")]
 
 
 def _is_index(parent, step):
-    """Si es el sitio de un elemento que ya esta en la lista."""
+    """Whether it is the place of an element that is already in the list."""
     return isinstance(parent, list) and re.fullmatch(r"0|[1-9]\d*", step) is not None and int(step) < len(parent)
 
 
@@ -27,7 +27,7 @@ def _child(parent, step):
 
 
 def apply(obj, patch):
-    """Una copia de `obj` con el cambio hecho (`obj` no se toca). Falla con `invalidPatch`."""
+    """A copy of `obj` with the change made (`obj` is not touched). Fails with `invalidPatch`."""
     paths = list(patch)
     clash = next((path for path in paths if any(other != path and other.startswith(f"{path}/") for other in paths)), None)
     if clash is not None:

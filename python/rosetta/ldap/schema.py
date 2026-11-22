@@ -1,16 +1,16 @@
-"""Como es el directorio, como datos: donde se busca, que clase es persona y cual grupo, y que atributo LDAP es cada campo de la entrada.
+"""What the directory is like, as data: where it is searched, which class is a person and which a group, and which LDAP attribute is each field of the entry.
 
-Es lo unico que cambia de un directorio a otro (OpenLDAP, Active Directory...): se pasa uno propio con las claves que cambien.
-En las tablas de atributos el orden manda: si varios atributos dan el mismo campo, vale el primero que venga con valor.
+It is the only thing that changes from one directory to another (OpenLDAP, Active Directory...): pass your own with the keys that change.
+In the attribute tables the order rules: if several attributes give the same field, the first one that comes with a value counts.
 """
 
 DEFAULT_SCHEMA = {
     "base": "dc=example,dc=test",
-    # El id de una entrada: el primero de estos que tenga; sin ninguno, su DN
+    # The id of an entry: the first of these it has; with none, its DN
     "id_attributes": ["entryUUID", "objectGUID"],
-    # Los campos que son una lista de `{value}`; el resto, un texto
+    # The fields that are a list of `{value}`; the rest, a text
     "list_fields": ["email", "telephone"],
-    # Una cuenta esta desactivada si ese atributo tiene ese bit (AD: userAccountControl, 2)
+    # An account is disabled if that attribute has that bit (AD: userAccountControl, 2)
     "disabled": {"attribute": "userAccountControl", "mask": 2},
     "people": {
         "filter": "(|(objectClass=inetOrgPerson)(objectClass=user))",
@@ -28,14 +28,14 @@ DEFAULT_SCHEMA = {
         "filter": "(|(objectClass=groupOfNames)(objectClass=group))",
         "roles": ["organization"],
         "attributes": {"cn": "name"},
-        # El atributo con los DN de sus miembros
+        # The attribute with the DNs of its members
         "members": "member",
     },
 }
 
 
 def attributes_to_read(schema, kind):
-    """Lo que se pide al directorio para ese tipo (`people` o `groups`), sin repetir."""
+    """What is asked of the directory for that type (`people` or `groups`), without repeats."""
     part = schema[kind]
     wanted = [*schema["id_attributes"], *part["attributes"], part.get("members"), schema["disabled"]["attribute"] if kind == "people" else None]
     return list(dict.fromkeys(name for name in wanted if name))

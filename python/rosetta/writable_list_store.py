@@ -1,10 +1,10 @@
-"""El almacen de lista que tambien escribe: `set` y `changes` de JMAP (RFC 8620, 5.3 y 5.2), sobre lo que ya sabe leer `ListStore`.
+"""The list store that also writes: JMAP's `set` and `changes` (RFC 8620, 5.3 and 5.2), on top of what `ListStore` already knows how to read.
 
-Como en JMAP, no hay transaccion de varios objetos: en un `set` unos entran y otros no (`notCreated`, `notUpdated` y `notDestroyed` dicen por que) y ninguno
-queda a medias. El estado es de la lista entera, no de cada objeto: `ifInState` falla si ha cambiado cualquier cosa. Lo que ha ido cambiando lo lleva su
-`Journal` (o, en una base de datos, el suyo).
-Un id en `create` se respeta si viene, pero quien crea debe usar el que vuelve en `created`. Un id en `update` y en `destroy` a la vez: el cambio no se hace
-(`willDestroy`) y el borrado si.
+As in JMAP, there is no multi-object transaction: in a `set` some go in and others do not (`notCreated`, `notUpdated` and `notDestroyed` say why) and none
+is left half done. The state belongs to the whole list, not to each object: `ifInState` fails if anything has changed. What has been changing is kept by its
+`Journal` (or, in a database, its own).
+An id in `create` is respected if it comes, but whoever creates must use the one that comes back in `created`. An id in `update` and in `destroy` at once: the change is not made
+(`willDestroy`) and the deletion is.
 """
 import copy
 import uuid
@@ -16,13 +16,13 @@ from .list_store import ListStore
 
 class WritableListStore(ListStore):
     def __init__(self, items=(), conditions=None, sorts=(), new_id=lambda: str(uuid.uuid4()), check=lambda item: [], storage=None):
-        """`new_id`: el id de lo que se crea sin el; `check`: los campos que estan mal de un objeto que se va a guardar (ninguno, vale)."""
+        """`new_id`: the id of what is created without one; `check`: the fields that are wrong in an object about to be stored (none, it is fine)."""
         super().__init__(items, conditions, sorts, storage)
         self._new_id = new_id
         self._check = check
 
     def set(self, args=None):
-        """Crea, cambia y quita en una vuelta. Cada objeto por separado: el que no puede vuelve con su porque y los demas siguen."""
+        """Creates, changes and removes in one turn. Each object on its own: the one that cannot comes back with its why and the others go on."""
         args = args or {}
         with self._storage.atomic():
             return self._set(args)
@@ -76,5 +76,5 @@ class WritableListStore(ListStore):
         return {**result, "newState": self.state}
 
     def changes(self, args):
-        """Que se ha creado, cambiado y quitado desde un estado (`sinceState`, y `maxChanges` si se quiere por trozos)."""
+        """What has been created, changed and removed since a state (`sinceState`, and `maxChanges` if in chunks)."""
         return journal.since(self._storage.log, args.get("sinceState"), args.get("maxChanges"))
