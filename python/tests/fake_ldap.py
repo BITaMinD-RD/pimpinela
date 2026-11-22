@@ -1,6 +1,6 @@
-"""Un directorio LDAP inventado y un lector falso que entiende de verdad los filtros: igualdad, presencia, `&` y `|`, con sus escapes (RFC 4515).
+"""An invented LDAP directory and a fake reader that really understands filters: equality, presence, `&` and `|`, with their escapes (RFC 4515).
 
-Lo que no entiende (subcadenas con `*`) falla: asi un valor sin escapar se nota."""
+What it does not understand (substrings with `*`) fails: that way an unescaped value shows."""
 import re
 
 from rosetta.ldap.translate import normal_dn, values
@@ -8,7 +8,7 @@ from rosetta.ldap.translate import normal_dn, values
 BASE = "dc=example,dc=test"
 PERSON, GROUP = "inetOrgPerson", "groupOfNames"
 
-# Un directorio inventado: Ana y Bruno en Soporte, que esta dentro de Admins; Carla desactivada; Dani sin grupo
+# An invented directory: Ana and Bruno in Soporte, which is inside Admins; Carla disabled; Dani without a group
 RECORDS = [
     {"dn": "uid=ana,ou=people,dc=example,dc=test", "attributes": {
         "objectClass": [PERSON], "entryUUID": "u-ana", "uid": "ana.gil", "cn": "Ana Gil", "sn": "Gil",
@@ -27,7 +27,7 @@ RECORDS = [
 
 
 
-# Dos grupos que se tienen el uno al otro y Eva en uno (para probar que un circulo acaba), y Fred, desactivado y con el DN que da `uid=`
+# Two groups that contain each other and Eva in one (to test that a circle ends), and Fred, disabled and with the DN that `uid=` gives
 EXTRA = [
     {"dn": "uid=eva,ou=people,dc=example,dc=test", "attributes": {"objectClass": [PERSON], "entryUUID": "u-eva", "uid": "eva", "cn": "Eva Mora"}},
     {"dn": "uid=fred,ou=people,dc=example,dc=test", "attributes": {"objectClass": [PERSON], "entryUUID": "u-fred", "uid": "fred", "cn": "Fred Pons", "userAccountControl": 514}},
@@ -38,7 +38,7 @@ EXTRA = [
 
 
 def _parse(text, at=0):
-    """`(nodo, donde sigue)`: un nodo es `("&" | "|", [nodos])` o `("=", atributo, valor sin deshacer escapes)`."""
+    """`(node, where it continues)`: a node is `("&" | "|", [nodes])` or `("=", attribute, value with escapes undone)`."""
     assert text[at] == "(", f"bad filter {text!r}"
     if text[at + 1] in "&|":
         op, at, parts = text[at + 1], at + 2, []
@@ -66,7 +66,7 @@ def _matches(node, record):
     if raw == "*":
         return bool(found)
     assert "*" not in raw, f"substring filters are not understood: {raw!r}"
-    # Como LDAP: sin mayusculas y, en un DN, sin espacios de mas
+    # Like LDAP: ignoring case and, in a DN, without extra spaces
     return any(normal_dn(v) == normal_dn(_unescape(raw)) for v in found)
 
 

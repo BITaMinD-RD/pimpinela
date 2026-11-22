@@ -73,7 +73,7 @@ class EntryLookupTest(unittest.TestCase):
         found, _ = lookup()
         self.assertEqual("Ana Gil", found.entries.get({"ids": ["u-ana"]})["list"][0]["name"])
         self.assertEqual("dani", found.entries.get({"ids": [DANI]})["list"][0]["userName"])
-        # un DN que tiene uuid da la entrada con su id de siempre
+        # a DN that has a uuid gives the entry with its usual id
         self.assertEqual(["u-ana"], [e["id"] for e in found.entries.get({"ids": [ANA_DN]})["list"]])
 
     def test_get_properties_and_not_found(self):
@@ -174,7 +174,7 @@ class MembershipLookupTest(unittest.TestCase):
         found, reader = lookup()
         found.memberships.query({"filter": {"memberDeep": "u-ana"}})
         self.assertTrue(all("(&" in filter for _, filter, _ in reader.searches))
-        # los grupos solo piden su id, no todos sus miembros
+        # groups only ask for their id, not all their members
         self.assertTrue(all("member" not in attributes for _, filter, attributes in reader.searches if "member=" in filter))
 
 

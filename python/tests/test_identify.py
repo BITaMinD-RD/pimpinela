@@ -20,7 +20,7 @@ ALL = [*RECORDS, *EXTRA]
 
 
 class FixedPasswords:
-    """Un puerto de contrasenas de mentira, con sus llamadas anotadas."""
+    """A fake password port, with its calls noted."""
 
     def __init__(self, known):
         self.known, self.calls = known, []
@@ -56,7 +56,7 @@ def snapshot_directory():
 
 
 class Connects:
-    """El `connect` de mentira: acepta a los de `DN_PASSWORDS` y anota cada intento."""
+    """The fake `connect`: it accepts those of `DN_PASSWORDS` and notes each attempt."""
 
     def __init__(self):
         self.calls = []
@@ -71,7 +71,7 @@ def bound_directory(user_name, password, connect=None):
 
 
 class IdentifyContract:
-    """Lo que `identify` hace con cualquier directorio; cada clase de abajo pone el suyo."""
+    """What `identify` does with any directory; each class below supplies its own."""
 
     names = {}
 
@@ -137,7 +137,7 @@ class ListDirectoryTest(IdentifyContract, unittest.TestCase):
 
 
 class LookupWithoutSigningInTest(unittest.TestCase):
-    """`user_named` y `groups_of`, las dos mitades de `identify` que no piden contrasena."""
+    """`user_named` and `groups_of`, the two halves of `identify` that do not ask for a password."""
 
     def setUp(self):
         self.directory = list_directory()
@@ -212,7 +212,7 @@ class OpenAsTest(unittest.TestCase):
         self.assertFalse(directory.passwords.check("u-bruno", ""))
 
     def test_a_name_that_is_another_user_does_not_pass(self):
-        # entra como bruno y pide ser ana: el id de ana no es el DN que se verifico
+        # signs in as bruno and asks to be ana: ana's id is not the DN that was verified
         directory = bound_directory("bruno", SECRET)
         self.assertEqual(WRONG_PASSWORD, identify(directory, "ana.gil", SECRET).reason)
 

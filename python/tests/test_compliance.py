@@ -20,7 +20,7 @@ def make_store(data):
 
 
 def make_sql_store(data):
-    """Una base nueva en memoria por caso, con las cosas del caso ya dentro (sin registro: es como empieza)."""
+    """A fresh in-memory database per case, with the case's things already in it (without a record: that is how it starts)."""
     def make(items, conditions):
         found, sorts = store_setup(conditions, data["looseRoles"])
         store = SqlStore(sqlite3.connect(":memory:"), "entries", found, sorts)
@@ -31,14 +31,14 @@ def make_sql_store(data):
 
 
 class ReadOnly:
-    """Un almacen que solo lee: ni `set` ni `changes`."""
+    """A store that only reads: neither `set` nor `changes`."""
 
     def __init__(self, store):
         self.get, self.query = store.get, store.query
 
 
 class IgnoresClientIds:
-    """Uno cuyos ids pone su motor: ignora el `id` que trae un objeto en `create`."""
+    """One whose ids are set by its engine: it ignores the `id` an object brings in `create`."""
 
     def __init__(self, store):
         self._store = store
@@ -60,7 +60,7 @@ CAPABILITY = "urn:example:test:rosetta"
 
 
 def through_the_wire(data):
-    """Almacen -> `handle` -> `WireStore`, con un JSON de ida y otro de vuelta en medio: solo cruza lo que cabe en JSON."""
+    """Store -> `handle` -> `WireStore`, with one JSON going and another coming back in between: only what fits in JSON crosses."""
     make = make_store(data)
 
     def build(items, conditions):
