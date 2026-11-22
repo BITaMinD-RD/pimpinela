@@ -3,20 +3,20 @@
 import { ButtonLabel } from '../forms/ButtonLabel.js';
 
 /**
- * Los elementos de Web Awesome que estas pantallas crean desde el codigo: un boton (`wa-button`), una caja (`wa-input`, `wa-textarea`) y un interruptor
- * (`wa-switch`), con lo poco que se usa aqui. Se usan los atributos y no las propiedades porque el componente puede no haberse cargado todavia; despues se leen y
- * se escriben con `value` (o `checked`) y avisan con `input` y `change`, como las cajas del navegador.
+ * The Web Awesome elements that these screens create from code: a button (`wa-button`), a box (`wa-input`, `wa-textarea`) and a switch
+ * (`wa-switch`), with the little that is used here. Attributes are used and not properties because the component may not have been loaded yet; afterwards they are read and
+ * written with `value` (or `checked`) and notify with `input` and `change`, like the browser's boxes.
  *
- *   const guardar = Elements.button(document, { text: 'Guardar', type: 'submit', primary: true });
- *   const nombre = Elements.input(document, { label: 'Nombre', placeholder: 'Como lo llamas' });
+ *   const save = Elements.button(document, { text: 'Save', type: 'submit', primary: true });
+ *   const name = Elements.input(document, { label: 'Name', placeholder: 'What you call it' });
  */
 export class Elements {
   /**
-   * Un `<wax-combobox>` (lib/webawesome-extras: la pagina carga los elementos): un cuadro donde se elige de una lista con un buscador.
+   * A `<wax-combobox>` (lib/webawesome-extras: the page loads the elements): a box where you choose from a list with a search field.
    *
    * @param {Document} document
-   * @param {{choices?: {value: string, label: string}[], value?: string, placeholder?: string, emptyLabel?: string, emptyText?: string, name?: string, required?: boolean}} [properties] Se ponen
-   *   en este orden: las opciones antes que el valor
+   * @param {{choices?: {value: string, label: string}[], value?: string, placeholder?: string, emptyLabel?: string, emptyText?: string, name?: string, required?: boolean}} [properties] They are set
+   *   in this order: the options before the value
    * @returns {HTMLElement & {value: string, choices: {value: string, label: string}[]}}
    */
   static combobox(document, properties = {}) {
@@ -26,11 +26,11 @@ export class Elements {
   /**
    * @param {Document} document
    * @param {object} [options]
-   * @param {string} [options.text] Lo que dice
-   * @param {'button' | 'submit'} [options.type] `submit` envia el formulario que lo contiene
-   * @param {string} [options.title] Lo que dice al dejar el raton encima
-   * @param {string} [options.label] Su nombre para quien no ve lo que dibuja (un aspa, una flecha); `ButtonLabel` se lo pasa al boton de dentro
-   * @param {boolean} [options.primary] El principal de la pantalla: relleno con el acento (`variant="brand"`); los demas, solo el borde
+   * @param {string} [options.text] What it says
+   * @param {'button' | 'submit'} [options.type] `submit` submits the form that contains it
+   * @param {string} [options.title] What it says when the mouse rests on it
+   * @param {string} [options.label] Its name for whoever cannot see what it draws (a cross, an arrow); `ButtonLabel` passes it to the button inside
+   * @param {boolean} [options.primary] The main one of the screen: filled with the accent (`variant="brand"`); the others, only the border
    * @returns {HTMLElement}
    */
   static button(document, { text = '', type = 'button', title, label, primary = false } = {}) {
@@ -50,12 +50,12 @@ export class Elements {
   /**
    * @param {Document} document
    * @param {object} [options]
-   * @param {string} [options.type] `text`, `number`, `search`, `password`...; `textarea` es una caja de varias lineas
+   * @param {string} [options.type] `text`, `number`, `search`, `password`...; `textarea` is a multi-line box
    * @param {string | number} [options.value]
    * @param {string} [options.placeholder]
-   * @param {string} [options.label] Encima de la caja
-   * @param {string} [options.inputmode] El teclado del movil: `numeric`...
-   * @param {number} [options.rows] Las lineas de un `textarea`
+   * @param {string} [options.label] Above the box
+   * @param {string} [options.inputmode] The mobile keyboard: `numeric`...
+   * @param {number} [options.rows] The lines of a `textarea`
    * @param {string} [options.className]
    * @returns {HTMLElement}
    */
@@ -63,8 +63,8 @@ export class Elements {
     const textarea = type === 'textarea';
     const box = document.createElement(textarea ? 'wa-textarea' : 'wa-input');
     if (!textarea) box.setAttribute('type', type);
-    // El valor, como atributo y como propiedad: si el componente aun no esta cargado, `value` se lee igual. Y nunca sin valor: una caja vacia de Web Awesome
-    // da `null` y no `''`, como la daria una caja del navegador
+    // The value, as attribute and as property: if the component is not loaded yet, `value` reads the same. And never without a value: an empty Web Awesome box
+    // gives `null` and not `''`, as a browser box would
     box.setAttribute('value', String(value));
     /** @type {any} */ (box).value = String(value);
     if (placeholder) box.setAttribute('placeholder', placeholder);
@@ -77,8 +77,8 @@ export class Elements {
 
   /**
    * @param {Document} document
-   * @param {string} text Lo que dice, al lado
-   * @returns {HTMLElement} Un `wa-switch` apagado; se lee y se escribe con `checked`
+   * @param {string} text What it says, beside it
+   * @returns {HTMLElement} An unchecked `wa-switch`; it is read and written with `checked`
    */
   static toggle(document, text) {
     const toggle = document.createElement('wa-switch');

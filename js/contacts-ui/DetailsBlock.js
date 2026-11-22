@@ -1,12 +1,12 @@
-// El nombre, las señas y las notas de una entrada, con dos vistas: la de mostrar, con todo lo que se sabe, y la de editar, que abre un boton. Es lo mismo en una persona, una organizacion, un equipo o una sede: los campos estan aqui una vez (`FIELDS`), sin variantes, y lo que tenga de mas cada pantalla se
-// añade detras. `MasterEditorView` los agrupa solos: basta con que un campo lleve `details`.
+// The name, the contact details and the notes of an entry, with two views: the display one, with everything that is known, and the edit one, which a button opens. It is the same for a person, an organization, a team or a site: the fields are here once (`FIELDS`), without variants, and whatever more each screen has is
+// added after them. `MasterEditorView` groups them on its own: it is enough for a field to carry `details`.
 
 import { OrganizationsEntry } from '../contacts/OrganizationsEntry.js';
 import { Elements } from './Elements.js';
 
 export class DetailsBlock {
-    /** Los campos: las claves con punto van dentro de otro objeto de los valores (`address`), como los entiende `PartyEditor`. Las señas se heredan:
-     * un equipo sin las suyas enseña las de su club (`MasterEditorView.underOf`) */
+    /** The fields: dotted keys go inside another object of the values (`address`), as `PartyEditor` understands them. The contact details are inherited:
+     * a team without its own shows those of its club (`MasterEditorView.underOf`) */
     static FIELDS = [
         { key: 'name', label: 'Nombre', row: 'nombre' },
         { key: 'familyName', label: 'Apellido', row: 'nombre', narrow: true },
@@ -26,14 +26,14 @@ export class DetailsBlock {
     ].map(field => ({ ...field, details: true }));
 
     /**
-     * @param {{key: string, label: string, value: any}[]} items Cada campo, con lo que dice
-     * @returns {{key: string, label: string, value: any}[]} Lo que se sabe, que es lo que se ensena
+     * @param {{key: string, label: string, value: any}[]} items Each field, with what it says
+     * @returns {{key: string, label: string, value: any}[]} What is known, which is what is shown
      */
     static known(items) {
         return items.filter(({ value }) => DetailsBlock.said(value));
     }
 
-    /** @param {any} value @returns {boolean} Si dice algo: ni nada, ni vacio, ni una lista vacia */
+    /** @param {any} value @returns {boolean} Whether it says anything: neither nothing, nor empty, nor an empty list */
     static said(value) {
         return value !== undefined && value !== null && value !== '' && !(Array.isArray(value) && !value.length);
     }
@@ -41,13 +41,13 @@ export class DetailsBlock {
     /**
      * @param {Document} document
      * @param {{key: string, value: any}} item
-     * @returns {HTMLElement} Como se ve un dato: la web es un enlace y la imagen, una imagen. Un campo puede dar ya el elemento (`display`)
+     * @returns {HTMLElement} How a datum looks: the website is a link and the image, an image. A field can already give the element (`display`)
      */
     static #value(document, { key, value }) {
         if (value?.nodeType) return value;
         if (Array.isArray(value) && typeof value[0] === 'object') {
             const list = document.createElement('div');
-            // Las etiquetas de los datos libres salen como burbujas, detras de los demas
+            // The tags of the free-form data come out as bubbles, after the others
             const keywords = key === 'additionalProperty' ? OrganizationsEntry.keywordsOf({ additionalProperty: value }) : [];
             for (const { value: text, type } of value.filter((/** @type {any} */ item) => !keywords.length || item.type !== 'keywords')) {
                 const line = document.createElement('div');
@@ -73,7 +73,7 @@ export class DetailsBlock {
      * @param {Document} document
      * @param {Node[]} main
      * @param {Node[]} aside
-     * @returns {HTMLElement} Dos columnas, o una si no hay nada al lado o no caben
+     * @returns {HTMLElement} Two columns, or one if there is nothing beside it or they do not fit
      */
     static #columns(document, main, aside) {
         const columns = document.createElement('div');
@@ -87,18 +87,18 @@ export class DetailsBlock {
     }
 
     /**
-     * Dos vistas de lo mismo. La de mostrar: el nombre, sus datos si los tiene y Editar. La de editar: los campos, Guardar y Cancelar.
+     * Two views of the same thing. The display one: the name, its data if it has any and Edit. The edit one: the fields, Save and Cancel.
      *
      * @param {object} options
      * @param {Document} options.document
-     * @param {string} options.title El nombre
-     * @param {Node[]} options.rows Los campos
-     * @param {{key: string, label: string, value: any, inherited?: string}[]} options.items Lo que dice cada campo, sin el nombre; `inherited`: de quien lo hereda, vacio si es lo de su clase
-     * @param {Node[]} [options.aside] Lo que va en una columna a la derecha de los datos, en la de mostrar
-     * @param {Node[]} [options.editAside] Y en la de editar, a la derecha de los campos
-     * @param {HTMLElement} options.save El boton de guardar, que es del formulario de fuera
-     * @param {() => void} options.onCancel Volver sin guardar
-     * @param {boolean} options.open En la de editar desde el principio, como una entrada nueva
+     * @param {string} options.title The name
+     * @param {Node[]} options.rows The fields
+     * @param {{key: string, label: string, value: any, inherited?: string}[]} options.items What each field says, without the name; `inherited`: whom it is inherited from, empty if it is that of its kind
+     * @param {Node[]} [options.aside] What goes in a column to the right of the data, in the display view
+     * @param {Node[]} [options.editAside] And in the edit view, to the right of the fields
+     * @param {HTMLElement} options.save The save button, which belongs to the outer form
+     * @param {() => void} options.onCancel Go back without saving
+     * @param {boolean} options.open In the edit view from the start, like a new entry
      * @returns {HTMLElement}
      */
     static make({ document, title, rows, items, aside = [], editAside = [], save, onCancel, open }) {
@@ -120,7 +120,7 @@ export class DetailsBlock {
             const value = DetailsBlock.#value(document, item);
             const cell = document.createElement('dd');
             if (value.localName === 'dd') cell.textContent = value.textContent; else cell.append(value);
-            // Lo que no es suyo, en gris y diciendo de quien es; lo de su clase, solo en gris
+            // What is not its own, in grey and saying whose it is; what is of its kind, only in grey
             if (item.inherited !== undefined) { cell.classList.add('campos-heredado'); if (item.inherited) cell.append(` de ${item.inherited}`); }
             list.append(Object.assign(document.createElement('dt'), { textContent: item.label }), cell);
         }

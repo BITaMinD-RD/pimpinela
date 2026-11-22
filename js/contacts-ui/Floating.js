@@ -1,5 +1,5 @@
-// Lo que comparten las ventanas flotantes de los editores (sedes, fuentes, fundir): la ventana con «Hecho» y «Cancelar», y un cuadro que filtra lo
-// que se ofrece segun se escribe. Importa `TextSearch` (la busqueda tolerante de la aplicacion) y `BackClose` (lib/history), y necesita Web Awesome cargado (lib/webawesome, el `wa-dialog`) y `WaxCombobox.js` (lib/webawesome-extras). Se dibuja con el `document` que le den.
+// What the floating windows of the editors share (sites, sources, merge): the window with «Hecho» and «Cancelar», and a box that filters what
+// is offered as you type. It imports `TextSearch` (the application's tolerant search) and `BackClose` (lib/history), and needs Web Awesome loaded (lib/webawesome, the `wa-dialog`) and `WaxCombobox.js` (lib/webawesome-extras). It is drawn with the `document` it is given.
 
 import { TextSearch } from '../text/TextSearch.js';
 import { BackClose } from '../history/BackClose.js';
@@ -8,7 +8,7 @@ import { Elements } from './Elements.js';
 export class Floating {
     /**
      * @param {{value: string, label: string}[]} choices
-     * @param {string[]} [preferredIds] Las que van primero, en este orden (las del club, para un equipo)
+     * @param {string[]} [preferredIds] The ones that go first, in this order (the club's, for a team)
      * @returns {{preferred: {value: string, label: string}[], others: {value: string, label: string}[]}}
      */
     static orderChoices(choices, preferredIds = []) {
@@ -20,8 +20,8 @@ export class Floating {
     }
 
     /**
-     * Lo que se ofrece al escribir: las que encajan con lo escrito (sin mayusculas ni acentos y perdonando faltas, como `TextSearch`),
-     * las preferidas primero y despues las demas. Sin nada escrito, todas.
+     * What is offered when typing: those that match what was typed (ignoring case and accents and forgiving typos, like `TextSearch`),
+     * the preferred ones first and then the others. With nothing typed, all of them.
      *
      * @param {{value: string, label: string}[]} choices
      * @param {string[]} preferredIds
@@ -50,8 +50,8 @@ export class Floating {
     }
 
     /**
-     * Pinta una lista ordenada en `ol`: la primera, con una estrella, cada una con sus botones para subirla, bajarla y quitarla. Cada cambio
-     * se hace sobre `items` y vuelve a pintar.
+     * Paints an ordered list in `ol`: the first one, with a star, each with its buttons to move it up, down and remove it. Each change
+     * is made on `items` and paints again.
      *
      * @template T
      * @param {object} options
@@ -59,9 +59,9 @@ export class Floating {
      * @param {HTMLElement} options.ol
      * @param {T[]} options.items
      * @param {(item: T) => string} options.labelOf
-     * @param {string} options.empty Lo que dice si no hay ninguna
-     * @param {() => void} [options.after] Lo que hay que repintar ademas
-     * @returns {() => void} Quien la repinta
+     * @param {string} options.empty What it says if there are none
+     * @param {() => void} [options.after] What else has to be repainted
+     * @returns {() => void} Whoever repaints it
      */
     static paintList({ document, ol, items, labelOf, empty, after = () => {} }) {
         const make = (/** @type {string} */ tag, /** @type {Record<string, any>} */ props, /** @type {(Node | string)[]} */ children) => Floating.#make(document, tag, props, children);
@@ -83,16 +83,16 @@ export class Floating {
     }
 
     /**
-     * La ventana de «Borrar»: si algo enlaza la entrada (`blocking`), lo dice, que se puede fundir con otro, y solo deja cerrar; si no, pide
-     * confirmacion, y dice lo que se va con ella (`carried`).
+     * The «Borrar» window: if something links the entry (`blocking`), it says so, that it can be merged with another, and only lets you close; otherwise it asks
+     * for confirmation, and says what goes with it (`carried`).
      *
      * @param {object} options
      * @param {Document} options.document
-     * @param {string} options.name Como se llama lo que se borra
-     * @param {{count: number, one: string, many: string}[]} options.blocking Lo que lo enlaza; vacio, se puede borrar
-     * @param {{count: number, one: string, many: string}[]} [options.carried] Lo que se borra con ella
-     * @param {boolean} [options.canMerge] Si se puede fundir con otro (se dice al avisar de lo que lo enlaza)
-     * @returns {Promise<boolean>} Si se confirmo el borrado
+     * @param {string} options.name What the thing being deleted is called
+     * @param {{count: number, one: string, many: string}[]} options.blocking What links it; empty, it can be deleted
+     * @param {{count: number, one: string, many: string}[]} [options.carried] What is deleted with it
+     * @param {boolean} [options.canMerge] Whether it can be merged with another (it is said when warning of what links it)
+     * @returns {Promise<boolean>} Whether the deletion was confirmed
      */
     static async confirmRemove({ document, name, blocking, carried = [], canMerge = true }) {
         const make = (/** @type {string} */ tag, /** @type {Record<string, any>} */ props) => Floating.#make(document, tag, props, []);
@@ -109,16 +109,16 @@ export class Floating {
     }
 
     /**
-     * La ventana de confirmacion de cualquier borrado o cambio que no se puede deshacer: la pregunta y «Aceptar» / «Cancelar». Es la misma
-     * ventana que `confirmRemove` (que la usa), para que todo se confirme igual.
+     * The confirmation window for any deletion or change that cannot be undone: the question and «Aceptar» / «Cancelar». It is the same
+     * window as `confirmRemove` (which uses it), so that everything is confirmed the same way.
      *
      * @param {object} options
      * @param {Document} options.document
-     * @param {string} options.question Lo que se va a hacer y, si no se puede deshacer, que no se puede
-     * @param {string} [options.title] Vacio, sin titulo
+     * @param {string} options.question What is going to be done and, if it cannot be undone, that it cannot
+     * @param {string} [options.title] Empty, no title
      * @param {string} [options.doneLabel]
      * @param {string} [options.cancelLabel]
-     * @returns {Promise<boolean>} Si se confirmo
+     * @returns {Promise<boolean>} Whether it was confirmed
      */
     static confirm({ document, question, title = '', doneLabel = 'Aceptar', cancelLabel = 'Cancelar' }) {
         return Floating.dialog({
@@ -128,16 +128,16 @@ export class Floating {
     }
 
     /**
-     * Añadir algo a una relacion: elegir uno de los que hay o, si no esta, crearlo con lo que se ha escrito.
+     * Add something to a relationship: choose one of those that exist or, if it is not there, create it with what has been typed.
      *
      * @param {object} options
      * @param {Document} options.document
      * @param {string} options.title
      * @param {{value: string, label: string}[]} options.choices
-     * @param {{label: string, create: (name: string) => Promise<string>}[]} [options.creators] Un boton por cada cosa nueva que se puede crear; cada uno crea con ese nombre y da su id
-     * @param {Node[]} [options.extra] Lo que se pide ademas, como un rol
+     * @param {{label: string, create: (name: string) => Promise<string>}[]} [options.creators] One button for each new thing that can be created; each creates with that name and gives its id
+     * @param {Node[]} [options.extra] What is asked in addition, like a role
      * @param {string} [options.placeholder]
-     * @returns {Promise<string | null>} El elegido o el creado; `null`, nada
+     * @returns {Promise<string | null>} The chosen or the created one; `null`, nothing
      */
     static async pickOrCreate({ document, title, choices, creators = [], extra = [], placeholder = 'Elige uno o escribe el nombre de uno nuevo...' }) {
         /** @type {string | null} */
@@ -171,13 +171,13 @@ export class Floating {
     }
 
     /**
-     * Unas pocas preguntas en una ventana: cada una se elige de una lista, y se puede dejar sin elegir.
+     * A few questions in a window: each is chosen from a list, and can be left unchosen.
      *
      * @param {object} options
      * @param {Document} options.document
      * @param {string} options.title
      * @param {{key: string, label: string, choices: {value: string, label: string}[]}[]} options.fields
-     * @returns {Promise<Record<string, string> | null>} Lo elegido, por `key`; `null`, cancelado
+     * @returns {Promise<Record<string, string> | null>} What was chosen, by `key`; `null`, cancelled
      */
     static async ask({ document, title, fields }) {
         const boxes = fields.map(field => ({ ...field, box: Elements.combobox(document, { choices: field.choices, value: '', emptyLabel: '(ninguno)', emptyText: 'Ningún resultado.' }) }));
@@ -193,17 +193,17 @@ export class Floating {
     }
 
     /**
-     * Una ventana flotante (un `wa-dialog` de Web Awesome, lib/webawesome) con su titulo, lo que lleva dentro y los botones de aceptar y cancelar. Solo aceptar llama a
-     * `accept`, que es quien aplica los cambios. Cada boton termina por si mismo; Esc, pulsar fuera y Atras (BackClose) cancelan.
+     * A floating window (a Web Awesome `wa-dialog`, lib/webawesome) with its title, what it holds and the accept and cancel buttons. Only accept calls
+     * `accept`, which is what applies the changes. Each button finishes by itself; Esc, clicking outside and Back (BackClose) cancel.
      *
      * @param {object} options
      * @param {Document} options.document
-     * @param {string} options.title Vacio, sin titulo
-     * @param {(finish: (accepted: boolean) => void) => Node[]} options.body Lo que lleva dentro; `finish` la cierra desde dentro (al elegir algo, por ejemplo)
+     * @param {string} options.title Empty, no title
+     * @param {(finish: (accepted: boolean) => void) => Node[]} options.body What it holds; `finish` closes it from inside (when choosing something, for example)
      * @param {() => void} [options.accept]
-     * @param {string | null} [options.doneLabel] El boton de aceptar; `null`, sin el (se cierra al elegir)
+     * @param {string | null} [options.doneLabel] The accept button; `null`, without it (it closes on choosing)
      * @param {string} [options.cancelLabel]
-     * @returns {Promise<boolean>} Si se acepto
+     * @returns {Promise<boolean>} Whether it was accepted
      */
     static dialog({ document, title, body, accept = () => {}, doneLabel = 'Hecho', cancelLabel = 'Cancelar' }) {
         /** @param {string} tag @param {Record<string, string>} attributes @param {string} [text] */
@@ -213,14 +213,14 @@ export class Floating {
             if (text !== undefined) element.textContent = text;
             return element;
         };
-        // Los atributos y no las propiedades: el componente puede no haberse cargado todavia
+        // The attributes and not the properties: the component may not have been loaded yet
         const dialog = make('wa-dialog', { class: 'campos-orden-dialogo', ...(title ? { label: title } : { 'without-header': '' }) });
         const done = doneLabel === null ? null : make('wa-button', { slot: 'footer', variant: 'brand' }, doneLabel);
         const cancel = make('wa-button', { slot: 'footer', appearance: 'plain' }, cancelLabel);
 
         return new Promise(resolve => {
             let finished = false;
-            let release = () => {};   // gasta el paso del historial que Atras cierra (BackClose)
+            let release = () => {};   // uses up the history step that Back closes (BackClose)
             const finish = (/** @type {boolean} */ accepted) => {
                 if (finished) return;
                 finished = true;
@@ -229,7 +229,7 @@ export class Floating {
                 resolve(accepted);
                 /** @type {any} */ (dialog).open = false;
             };
-            // Los eventos de lo que haya dentro (un selector de color, otra ventana) tambien suben hasta aqui
+            // The events of whatever is inside (a color picker, another window) also bubble up to here
             dialog.addEventListener('wa-hide', event => { if (event.target === dialog) finish(false); });
             dialog.addEventListener('wa-after-hide', event => { if (event.target === dialog) dialog.remove(); });
             dialog.append(...body(finish), ...(done ? [done] : []), cancel);
@@ -242,17 +242,17 @@ export class Floating {
     }
 
     /**
-     * Un cuadro que filtra lo que ofrece segun se escribe, con las preferidas primero: flechas para moverse, Enter para elegir la marcada (o la
-     * primera) y el raton tambien. No envia el formulario que pueda haber detras.
+     * A box that filters what it offers as you type, with the preferred ones first: arrows to move, Enter to choose the marked one (or the
+     * first) and the mouse too. It does not submit the form that may be behind it.
      *
      * @param {object} options
      * @param {Document} options.document
-     * @param {() => {value: string, label: string}[]} options.choices Lo que se puede elegir ahora (se pregunta cada vez que se pinta)
+     * @param {() => {value: string, label: string}[]} options.choices What can be chosen now (asked each time it is painted)
      * @param {(value: string) => void} options.onPick
-     * @param {() => string[]} [options.preferred] Las que van primero
+     * @param {() => string[]} [options.preferred] The ones that go first
      * @param {string} [options.placeholder]
-     * @param {string} [options.preferredLabel] El encabezado de las preferidas
-     * @param {string} [options.emptyText] Lo que dice si no queda nada que ofrecer
+     * @param {string} [options.preferredLabel] The heading of the preferred ones
+     * @param {string} [options.emptyText] What it says if there is nothing left to offer
      * @returns {{box: HTMLInputElement, options: HTMLElement, refresh: () => void}}
      */
     static combo({ document, choices, onPick, preferred = () => [], placeholder = 'Buscar...', preferredLabel = '', emptyText = 'No quedan más.' }) {
@@ -263,7 +263,7 @@ export class Floating {
         box.setAttribute('aria-expanded', 'true');
         const options = make('ul', { className: 'campos-combo-lista' });
         options.setAttribute('role', 'listbox');
-        /** @type {string[]} Lo que se ve en la lista ahora, en orden: sobre lo que se mueven las flechas */
+        /** @type {string[]} What is seen in the list now, in order: what the arrows move over */
         let shown = [];
         let active = 0;
 
@@ -274,7 +274,7 @@ export class Floating {
             const item = (/** @type {{value: string, label: string}} */ c) => {
                 const li = make('li', { textContent: c.label, className: shown[active] === c.value ? 'activa' : '' });
                 li.setAttribute('role', 'option');
-                // mousedown y no click: asi el cuadro no pierde el foco y se pueden ir eligiendo varias
+                // mousedown and not click: so the box does not lose focus and several can be chosen in a row
                 li.addEventListener('mousedown', (/** @type {Event} */ event) => { event.preventDefault(); take(c.value); });
                 return li;
             };
@@ -299,7 +299,7 @@ export class Floating {
                 active = Math.max(0, Math.min(shown.length - 1, active + (event.key === 'ArrowDown' ? 1 : -1)));
                 refresh();
             } else if (event.key === 'Enter') {
-                event.preventDefault();   // que no envie el formulario de detras
+                event.preventDefault();   // so it does not submit the form behind
                 if (shown.length) take(shown[active]);
             }
         });

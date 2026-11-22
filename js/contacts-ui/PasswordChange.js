@@ -1,10 +1,10 @@
 // @ts-check
 
-// Cambiar la contraseña de un usuario: comprueba lo que se escribe y se lo pasa a quien la guarda (el puerto `passwords`, de la aplicacion). La contraseña
-// solo existe como argumento de estas llamadas: no se guarda en ningun campo, ni se escribe en ningun registro, ni vuelve en lo que se contesta.
+// Changing a user's password: it checks what is typed and hands it to whoever stores it (the `passwords` port, from the application). The password
+// only exists as an argument of these calls: it is not kept in any field, not written to any record, and does not come back in what is answered.
 
 export class PasswordChange {
-    /** Los textos de lo que puede ir mal antes de llamar al puerto */
+    /** The texts for what can go wrong before calling the port */
     static MESSAGES = { empty: 'Escribe la contraseña nueva.', different: 'Las dos contraseñas no son iguales.', failed: 'No se ha podido cambiar la contraseña.' };
 
     /** @type {PasswordChange.Port} */
@@ -18,8 +18,8 @@ export class PasswordChange {
     /**
      * @param {string} userId
      * @param {string} password
-     * @param {string} again Lo mismo, repetido
-     * @returns {Promise<string | null>} Lo que ha ido mal, o nada si se cambio: el mensaje del puerto si lo rechaza
+     * @param {string} again The same, repeated
+     * @returns {Promise<string | null>} What went wrong, or nothing if it was changed: the port's message if it rejects
      */
     async apply(userId, password, again) {
         if (!password) return PasswordChange.MESSAGES.empty;
@@ -34,6 +34,6 @@ export class PasswordChange {
 }
 
 /**
- * @typedef {object} PasswordChange.Port Quien guarda las contraseñas, que esta libreria no sabe donde ni como
- * @property {(userId: string, password: string) => Promise<void>} set Rechaza con un error si no puede; su mensaje es lo que se le dice a quien lo pide
+ * @typedef {object} PasswordChange.Port Whoever stores the passwords, which this library does not know where or how
+ * @property {(userId: string, password: string) => Promise<void>} set Rejects with an error if it cannot; its message is what is told to whoever asks
  */

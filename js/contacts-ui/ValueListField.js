@@ -1,5 +1,5 @@
-// Una lista de valores con su tipo: los telefonos, los correos o las webs de una entrada. El primero es el principal. Se usa como un campo mas de `MasterEditorView`
-// (`type: 'values'`): `list` da lo escrito y avisa con `change`. Importa `Elements`.
+// A list of values with their type: the phones, emails or websites of an entry. The first one is the main one. It is used as one more field of `MasterEditorView`
+// (`type: 'values'`): `list` gives what was written and notifies with `change`. It imports `Elements`.
 
 import { Elements } from './Elements.js';
 
@@ -9,7 +9,7 @@ export class ValueListField {
      * @param {Document} options.document
      * @param {{value: string, type?: string}[]} [options.values]
      * @param {string} [options.typeLabel]
-     * @returns {any} El elemento, con `list` y `ordered` como los demas campos de lista
+     * @returns {any} The element, with `list` and `ordered` like the other list fields
      */
     static make({ document, values = [], typeLabel = 'Tipo' }) {
         const widget = document.createElement('div');

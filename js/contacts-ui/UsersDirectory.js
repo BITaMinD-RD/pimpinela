@@ -1,7 +1,7 @@
 // @ts-check
 
-// Lo que se lee para ver a los usuarios: como sale cada uno en la lista (su nombre, si esta activo y sus grupos directos) y en que grupos esta de verdad,
-// subiendo por la jerarquia. Solo cuentan los grupos de las clases que la pantalla ofrece. No pinta nada: `UsersView`.
+// What is read to see the users: how each one shows in the list (their name, whether they are active and their direct groups) and which groups they are really in,
+// going up the hierarchy. Only the groups of the kinds the screen offers count. It draws nothing: `UsersView` does.
 
 import { OrganizationsEntry } from '../contacts/OrganizationsEntry.js';
 import { Membership } from '../contacts/Membership.js';
@@ -11,8 +11,8 @@ import { StoreQuery } from '../contacts/StoreQuery.js';
 export class UsersDirectory {
     /**
      * @param {MasterEditor.Stores} repo
-     * @param {string[]} kinds Las clases que se pueden elegir como grupo
-     * @returns {Promise<UsersDirectory.Context>} Lo leido de una vez: como se lee cada entrada, las pertenencias y cual es cada grupo
+     * @param {string[]} kinds The kinds that can be chosen as a group
+     * @returns {Promise<UsersDirectory.Context>} What is read in one go: how each entry is read, the memberships and which kind each group is
      */
     static async contextOf(repo, kinds) {
         const [entries, memberships] = await Promise.all(['entries', 'memberships'].map(kind => StoreQuery.all(repo.storeOf(kind))));
@@ -33,15 +33,15 @@ export class UsersDirectory {
         };
     }
 
-    /** @param {UsersDirectory.Row} row @returns {string} Lo que va en gris tras el usuario: la persona, sus grupos y, si no puede entrar, que no */
+    /** @param {UsersDirectory.Row} row @returns {string} What goes in grey after the user: the person, their groups and, if they cannot sign in, that */
     static noteOf({ name, groups, active }) {
         return [name, groups.join(', '), active ? '' : 'inactivo'].filter(Boolean).join(' · ');
     }
 
     /**
      * @param {UsersDirectory.Context} context
-     * @param {Record<string, string>} titles El titulo de cada clase de grupo
-     * @returns {{value: string, label: string, group: string}[]} Los grupos que se pueden elegir, por su nombre
+     * @param {Record<string, string>} titles The title of each kind of group
+     * @returns {{value: string, label: string, group: string}[]} The groups that can be chosen, by name
      */
     static choicesOf({ names, groups }, titles) {
         return [...groups].map(([id, kind]) => ({ value: id, label: names.get(id) ?? id, group: titles[kind] ?? kind }))
@@ -49,12 +49,12 @@ export class UsersDirectory {
     }
 
     /**
-     * Los grupos en los que acaba un usuario: los suyos y los de esos, hasta arriba. Una sola consulta (`memberDeep`, `Membership.reach`).
+     * The groups a user ends up in: their own and those of those, all the way up. A single query (`memberDeep`, `Membership.reach`).
      *
      * @param {MasterEditor.Stores} repo
-     * @param {string} id El usuario
+     * @param {string} id The user
      * @param {UsersDirectory.Context} context
-     * @returns {Promise<string[]>} Sus nombres, por orden alfabetico
+     * @returns {Promise<string[]>} Their names, in alphabetical order
      */
     static async effectiveGroups(repo, id, { names, groups }) {
         const reached = await StoreQuery.list(repo.storeOf('memberships'), { filter: { memberDeep: id } });
@@ -65,14 +65,14 @@ export class UsersDirectory {
 
 /**
  * @typedef {object} UsersDirectory.Context
- * @property {Map<string, string>} names Como se lee cada entrada (`OrganizationsEntry.shownNames`)
+ * @property {Map<string, string>} names How each entry is read (`OrganizationsEntry.shownNames`)
  * @property {{member: string, memberOf: string}[]} memberships
- * @property {Map<string, string>} groups Los grupos que se pueden elegir, con su clase
+ * @property {Map<string, string>} groups The groups that can be chosen, with their kind
  *
  * @typedef {object} UsersDirectory.Row
  * @property {string} id
  * @property {string} userName
- * @property {string} name La persona, como se lee
+ * @property {string} name The person, as read
  * @property {boolean} active
- * @property {string[]} groups Sus grupos directos
+ * @property {string[]} groups Their direct groups
  */

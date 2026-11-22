@@ -1,8 +1,8 @@
 // @ts-check
 
-// El editor de los usuarios: el `EntryEditor` de la clase `users` (la cuenta: `userName` y `active`) con lo que cambia al ser una cuenta y no una entrada
-// cualquiera. Dar de alta es una persona nueva o darle la cuenta a una que ya esta; quitar es quitar el rol `user` (la persona se queda, y con sus
-// grupos); la lista sale ordenada por `userName` del propio almacen. Nunca guarda una contraseña: eso es de `PasswordChange`.
+// The editor of users: the `EntryEditor` of the `users` kind (the account: `userName` and `active`) with what changes by being an account and not just
+// any entry. Creating is a new person or giving the account to one that is already there; removing is removing the `user` role (the person stays, with their
+// groups); the list comes sorted by `userName` by the store itself. It never stores a password: that belongs to `PasswordChange`.
 
 import { EntryEditor } from '../contacts/EntryEditor.js';
 import { OrganizationsEntry } from '../contacts/OrganizationsEntry.js';
@@ -10,22 +10,22 @@ import { StoreQuery } from '../contacts/StoreQuery.js';
 /** @import { MasterEditor } from '../contacts/MasterEditor.js' */
 
 export class UsersEditor extends EntryEditor {
-    /** @type {EntryEditor} Quien da de alta a la persona y le da el rol */
+    /** @type {EntryEditor} Whoever creates the person and gives them the role */
     #persons;
 
     /** @param {MasterEditor.Stores} repo */
     constructor(repo) {
         super(repo, 'users');
-        this.sources = false;   // la cuenta no tiene fuentes: las tiene la persona
+        this.sources = false;   // the account has no sources: the person has them
         this.#persons = new EntryEditor(repo, 'persons');
     }
 
-    /** @returns {Promise<any[]>} Por `userName`, que el almacen sabe ordenar */
+    /** @returns {Promise<any[]>} By `userName`, which the store knows how to sort */
     async list() {
         return StoreQuery.list(this.repo.storeOf('users'), { sort: [{ property: 'userName' }] });
     }
 
-    /** @returns {Promise<{value: string, label: string}[]>} Las personas que aun no tienen cuenta, por su nombre */
+    /** @returns {Promise<{value: string, label: string}[]>} The people who do not have an account yet, by name */
     async candidates() {
         const [entries, memberships] = await Promise.all(['entries', 'memberships'].map(kind => StoreQuery.all(this.repo.storeOf(kind))));
         const names = OrganizationsEntry.shownNames(entries, memberships);
@@ -34,8 +34,8 @@ export class UsersEditor extends EntryEditor {
     }
 
     /**
-     * @param {MasterEditor.Values & {person?: string, userName?: string, active?: boolean}} values `person`: la persona que ya esta y recibe la cuenta; sin ella, se da de alta una nueva
-     * @returns {Promise<any>} La cuenta
+     * @param {MasterEditor.Values & {person?: string, userName?: string, active?: boolean}} values `person`: the person who is already there and receives the account; without it, a new one is created
+     * @returns {Promise<any>} The account
      */
     async create({ person, ...account }) {
         if (!person) return super.create({ ...account, roles: ['person', 'user'] });
@@ -47,7 +47,7 @@ export class UsersEditor extends EntryEditor {
     }
 
     /**
-     * Quitar la cuenta no borra a nadie: la persona pierde el rol `user` (y con el, `userName` y `active`) y conserva lo demas, sus grupos tambien.
+     * Removing the account deletes nobody: the person loses the `user` role (and with it, `userName` and `active`) and keeps the rest, their groups too.
      *
      * @param {string} id
      * @returns {Promise<Record<string, any> & {files: string[]}>}
@@ -60,12 +60,12 @@ export class UsersEditor extends EntryEditor {
         return summary;
     }
 
-    /** @returns {Promise<MasterEditor.Reference[]>} Nada: quitar una cuenta no la bloquea ninguna pertenencia */
+    /** @returns {Promise<MasterEditor.Reference[]>} Nothing: no membership blocks removing an account */
     async references() {
         return [];
     }
 
-    /** @returns {Promise<MasterEditor.Reference[]>} Nada se va con ella */
+    /** @returns {Promise<MasterEditor.Reference[]>} Nothing goes away with it */
     async carried() {
         return [];
     }

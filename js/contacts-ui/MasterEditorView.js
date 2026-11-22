@@ -1,8 +1,8 @@
-// Las pestañas de organizaciones y de equipos: la lista a un lado y al otro el formulario con lo tuyo, las fuentes (todas, en una lista que se edita en una ventana flotante),
-// el alta de uno nuevo y fundir un duplicado. Es la misma pantalla para las dos: cada una trae sus campos. Pinta y recoge los clics; quien valida
-// y escribe es el `MasterEditor` que le dan (`editor`), asi que no sabe de donde salen los datos.
+// The tabs for organizations and teams: the list on one side and on the other the form with what is yours, the sources (all of them, in a list edited in a floating window),
+// creating a new one and merging a duplicate. It is the same screen for both: each brings its own fields. It paints and collects the clicks; the one that validates
+// and writes is the `MasterEditor` it is given (`editor`), so it does not know where the data comes from.
 //
-// Se dibuja dentro de `element`, sin pedir nada a la pagina; necesita `TextSearch`, `Sources`, `Floating`, `SourcesField`, `DetailsBlock`, `Elements`, y `<wax-combobox>`, `<wax-ask-each>`, `<wax-list-manager>` (lib/webawesome-extras) y `Dirty` (lib/forms).
+// It is drawn inside `element`, asking nothing of the page; it needs `TextSearch`, `Sources`, `Floating`, `SourcesField`, `DetailsBlock`, `Elements`, and `<wax-combobox>`, `<wax-ask-each>`, `<wax-list-manager>` (lib/webawesome-extras) and `Dirty` (lib/forms).
 
 import { TextSearch } from '../text/TextSearch.js';
 import { Sources } from '../contacts/Sources.js';
@@ -21,8 +21,8 @@ import { EntryList } from './EntryList.js';
 /** @import { MasterEditor } from '../contacts/MasterEditor.js' */
 
 export class MasterEditorView {
-    /** Los textos: los mismos para cualquier cosa */
-    /** Como se llama cada clase al preguntar por ella */
+    /** The texts: the same for anything */
+    /** What each kind is called when asking about it */
     static KIND_NAMES = /** @type {Record<string, string>} */ ({ persons: 'persona', organizations: 'organización', teams: 'equipo', sites: 'sede', users: 'usuario' });
 
     static LABELS = { newTitle: 'Nuevo', empty: 'Ningún resultado.', remove: 'Borrar' };
@@ -39,33 +39,33 @@ export class MasterEditorView {
     /** @type {Document} */
     #document;
 
-    /** @type {any | null} La entrada abierta; null si es nueva */
+    /** @type {any | null} The open entry; null if it is new */
     #current = null;
 
     /** @type {any[]} */
     #entries = [];
 
-    /** @type {any} Lo que `options.context` dio la ultima vez, para los nombres y las listas */
+    /** @type {any} What `options.context` gave last time, for the names and the lists */
     #context = {};
 
-    /** @type {MasterEditorView.Above | undefined} Por donde sube lo que se hereda, leido del repositorio del editor si algun campo hereda */
+    /** @type {MasterEditorView.Above | undefined} Where what is inherited climbs, read from the editor's repository if some field inherits */
     #above;
 
-    /** Como se lee cada entrada, por su id
+    /** How each entry is read, by its id
      * @type {Map<string, string>} */
     #names = new Map();
 
-    /** @type {{view: string, competition: string}} Lo que filtran los selectores de arriba */
+    /** @type {{view: string, competition: string}} What the selectors above filter */
     #filter = { view: '', competition: '' };
 
-    /** Si ya se puso el valor de serie del selector «Ver» (la primera vez, segun haya o no equipos seguidos) */
+    /** Whether the initial value of the «Ver» selector was already set (the first time, depending on whether there are followed teams or not) */
     #filterStarted = false;
 
-    /** El `<wax-list-manager>` (lib/webawesome-extras: la pagina carga los elementos)
+    /** The `<wax-list-manager>` (lib/webawesome-extras: the page loads the elements)
      * @type {HTMLElement & {items: any[], query: string, select: (key: string | null) => void}} */
     #list;
 
-    /** Si el formulario abierto ha cambiado
+    /** Whether the open form has changed
      * @type {Dirty | null} */
     #dirty = null;
 
@@ -89,10 +89,10 @@ export class MasterEditorView {
     }
 
     /**
-     * Si una entrada pasa los filtros de arriba, segun los equipos con que se relaciona: un equipo es el suyo, un club son los suyos.
+     * Whether an entry passes the filters above, according to the teams it relates to: a team is its own, a club is its own ones.
      *
-     * @param {string[]} ids Los equipos de la entrada
-     * @param {{view?: string, competition?: string}} filter `view`: `following` (los que sigues) o `related` (los que sigues y sus rivales); `competition`: una de las de `relations`
+     * @param {string[]} ids The entry's teams
+     * @param {{view?: string, competition?: string}} filter `view`: `following` (the ones you follow) or `related` (the ones you follow and their rivals); `competition`: one of those in `relations`
      * @param {MasterEditorView.Relations} relations
      * @returns {boolean}
      */
@@ -107,7 +107,7 @@ export class MasterEditorView {
     }
 
     /**
-     * Lo que lleva un campo al abrirse: lo que diga su `valueFrom` y, si no tiene, lo que la entrada tenga con su clave.
+     * What a field carries when opened: what its `valueFrom` says and, if it has none, what the entry has under its key.
      *
      * @param {{key: string, valueFrom?: (entry: any, context: any) => any}} field
      * @param {any | null} entry
@@ -119,14 +119,14 @@ export class MasterEditorView {
     }
 
     /**
-     * Lo que valdria un campo que hereda (`inherits`) sin lo suyo: lo primero que diga alguien de arriba, subiendo por `memberOf` (`context.above`), y si
-     * nadie dice nada, lo de su clase (`fallback`). Arriba se lee con el mismo `valueFrom`: vale igual para la direccion, el color o cualquier otra cosa.
+     * What a field that inherits (`inherits`) would be worth without its own: the first thing someone above says, climbing through `memberOf` (`context.above`), and if
+     * nobody says anything, that of its kind (`fallback`). Above it is read with the same `valueFrom`: it works the same for the address, the color or anything else.
      *
      * @param {{key: string, inherits?: boolean, valueFrom?: (entry: any, context: any) => any, fallback?: (entry: any, context: any) => any}} field
      * @param {any | null} entry
      * @param {MasterEditorView.Above | undefined} above
      * @param {any} context
-     * @returns {{value: any, from?: string} | undefined} `from`: el nombre de quien lo dice; sin el, es lo de su clase
+     * @returns {{value: any, from?: string} | undefined} `from`: the name of whoever says it; without it, it is that of its kind
      */
     static underOf(field, entry, above, context) {
         if (!field.inherits || !entry) return undefined;
@@ -144,13 +144,13 @@ export class MasterEditorView {
         return DetailsBlock.said(fallback) ? { value: fallback } : undefined;
     }
 
-    /** Dibuja la pantalla y pinta la lista */
+    /** Draws the screen and paints the list */
     async start() {
         const o = this.#options;
         const ui = this.#ui;
-        // Lo que cambie en las entradas o sus pertenencias, lo escriba quien lo escriba, vuelve a pintar la lista: el nombre de una puede depender de otra
+        // Whatever changes in the entries or their memberships, whoever writes it, paints the list again: the name of one may depend on another
         this.#editor.repo.changes?.addEventListener('change', () => this.#listLater());
-        // Los filtros de arriba: lo que sigues y la competicion (solo si la pantalla sabe relacionar cada entrada con sus equipos)
+        // The filters above: what you follow and the competition (only if the screen knows how to relate each entry to its teams)
         const filterLabels = o.relations?.labels;
         ui.view = Elements.combobox(this.#document, { choices: filterLabels ? [
             { value: '', label: filterLabels.all }, { value: 'following', label: filterLabels.following }, { value: 'related', label: filterLabels.related }] : [], value: '' });
@@ -173,12 +173,12 @@ export class MasterEditorView {
             combo.addEventListener('change', () => { this.#filter[/** @type {'view' | 'competition'} */ (name)] = combo.value; this.#renderList(); });
         }
         ui.form.addEventListener('submit', event => this.#save(event));
-        // El autocargador de webawesome-extras define el elemento cuando lo ve en la pagina, un momento despues: hasta entonces no tiene `select`
+        // webawesome-extras' autoloader defines the element when it sees it on the page, a moment later: until then it has no `select`
         await customElements.whenDefined('wax-list-manager');
         await this.#renderList();
     }
 
-    /** Varias escrituras seguidas, una sola vez */
+    /** Several writes in a row, only once */
     #listScheduled = false;
 
     #listLater() {
@@ -187,7 +187,7 @@ export class MasterEditorView {
         setTimeout(() => { this.#listScheduled = false; this.#renderList(); }, 0);
     }
 
-    /** Vuelve a leer lo que hay (tras deshacer, por ejemplo): la lista y, si sigue existiendo, la entrada abierta */
+    /** Reads again what is there (after undoing, for example): the list and, if it still exists, the open entry */
     async refresh() {
         await this.#renderList();
         const entry = this.#current ? this.#entries.find(e => e.id === this.#current.id) : null;
@@ -196,24 +196,24 @@ export class MasterEditorView {
     }
 
     /**
-     * @param {string} id Abre esa entrada, que puede ser nueva: se vuelve a leer la lista
+     * @param {string} id Opens that entry, which may be new: the list is read again
      */
     async open(id) {
         await this.#renderList();
         await this.#open(this.#entries.find(e => e.id === id) ?? null);
     }
 
-    /** @param {string} [also] Una que tiene que salir aunque el filtro la deje fuera: la que se acaba de guardar */
+    /** @param {string} [also] One that has to show even if the filter leaves it out: the one just saved */
     async #renderList(also) {
         this.#entries = await this.#editor.list();
         this.#context = await this.#options.context?.() ?? {};
-        // Todas y sus pertenencias: de ahi salen lo que hereda cada una y el nombre con que se lee
+        // All of them and their memberships: from there come what each one inherits and the name it is read by
         const [entries, memberships] = await Promise.all(['entries', 'memberships'].map(kind => StoreQuery.all(this.#editor.repo.storeOf(kind))));
         this.#above = { entries, memberships };
         this.#names = OrganizationsEntry.shownNames(entries, memberships);
         const relations = this.#options.relations && this.#context.relations;
         if (relations) this.#syncFilters(relations);
-        // La abierta sale siempre, aunque el filtro la deje fuera: una recien creada no la sigues, y si no se veria como si no se hubiera guardado
+        // The open one always shows, even if the filter leaves it out: a newly created one is not followed, and otherwise it would look as if it had not been saved
         const filtered = relations ? this.#entries.filter(e => e.id === this.#current?.id || e.id === also || MasterEditorView.matches(this.#options.relations.idsOf(e, this.#context), this.#filter, relations)) : this.#entries;
         const visible = TextSearch.filter(filtered, this.#list.query, e => this.#options.searchOf?.(e) ?? this.#titleOf(e));
         const o = this.#options;
@@ -223,7 +223,7 @@ export class MasterEditorView {
     }
 
     /**
-     * Pone las competiciones en su selector y, la primera vez, el valor de serie del otro: los que sigues, si sigues alguno.
+     * Puts the competitions in their selector and, the first time, the initial value of the other: the ones you follow, if you follow any.
      *
      * @param {MasterEditorView.Relations} relations
      */
@@ -240,12 +240,12 @@ export class MasterEditorView {
     }
 
     /** @param {any} entry @returns {string} */
-    /** @param {any} entry @returns {string} Como se llama: lo que diga la pantalla o, si no, el nombre con que se lee (`OrganizationsEntry.shownNames`) */
+    /** @param {any} entry @returns {string} What it is called: what the screen says or, if not, the name it is read by (`OrganizationsEntry.shownNames`) */
     #titleOf(entry) {
         return this.#options.titleOf?.(entry, this.#context) || this.#names.get(entry.id) || entry.id;
     }
 
-    /** @param {any | null} entry null para una nueva */
+    /** @param {any | null} entry null for a new one */
     async #open(entry) {
         this.#current = entry;
         const o = this.#options;
@@ -258,9 +258,9 @@ export class MasterEditorView {
         ui.panels = [];
         ui.inheriting = new Set();
         const form = { read: () => this.#read(), write: (/** @type {Record<string, any>} */ values) => this.#fill(values) };
-        // Un campo con `when` solo sale si la entrada lo cumple (el color y los tiempos, solo en un equipo que sigues); los de la misma `row` van en una fila
+        // A field with `when` only shows if the entry meets it (the color and the times, only in a team you follow); those of the same `row` go in one row
         const rows = [];
-        // Los campos con `details` no van sueltos: se juntan en un `DetailsBlock`, en el sitio del primero
+        // Fields with `details` do not go loose: they are put together in a `DetailsBlock`, in the place of the first one
         const details = [];
         let detailsAt = -1;
         for (const f of o.fields.filter(field => !field.when || field.when(entry, this.#context))) {
@@ -276,7 +276,7 @@ export class MasterEditorView {
                 const own = MasterEditorView.valueOf(f, entry, this.#context) ?? [];
                 const widget = ValueListField.make({ document: this.#document, values: own, typeLabel: f.typeLabel });
                 ui.fields[f.key] = widget;
-                // Una lista no se puede enseñar en gris dentro: lo que se hereda va debajo, mientras no tenga ninguno suyo
+                // A list cannot be shown greyed inside: what is inherited goes below, as long as it has none of its own
                 const under = own.length ? undefined : MasterEditorView.underOf(f, entry, this.#above, this.#context);
                 const inherited = under && this.#make('div', { className: 'campos-heredado', textContent: `${under.from ? `De ${under.from}` : 'Por defecto'}: ${under.value.map((/** @type {{value: string}} */ item) => item.value).join(', ')}` });
                 row = this.#make('div', { className: 'campos-orden-campo' }, [this.#make('span', { textContent: f.label }), widget, ...(inherited ? [inherited] : [])]);
@@ -299,10 +299,10 @@ export class MasterEditorView {
                     });
                 if (f.type === 'multi') for (const option of input.options) option.selected = (value ?? []).includes(option.value);
                 else if (f.type === 'boolean') input.checked = Boolean(value);
-                else if (f.type !== 'select') input.value = typeof value === 'number' ? String(value) : value ?? '';   // texto, como una caja del navegador
+                else if (f.type !== 'select') input.value = typeof value === 'number' ? String(value) : value ?? '';   // text, like a browser box
                 if (f.title) input.title = f.title;
                 ui.fields[f.key] = input;
-                // Una caja (wa-input, wa-textarea) y un interruptor (wa-switch) llevan su etiqueta dentro y van solos; lo demas, en una etiqueta
+                // A box (wa-input, wa-textarea) and a switch (wa-switch) carry their label inside and go alone; the rest, in a label
                 if (['wa-input', 'wa-textarea', 'wa-switch'].includes(input.localName)) {
                     if (f.narrow) input.classList.add('estrecho');
                     if (f.type === 'boolean') input.classList.add('campos-interruptor');
@@ -335,13 +335,13 @@ export class MasterEditorView {
         ui.sources = !this.#editor.sources ? null : SourcesField.make({ document: this.#document, sources: entry?.sources ?? [], known: this.#entries.flatMap(e => (e.sources ?? []).map((/** @type {Sources.Source} */ x) => x.provider)), id: this.#root.id });
 
         const parts = [
-            // Una existente va directamente con su nombre editable; solo la nueva lleva titulo
+            // An existing one goes directly with its editable name; only the new one carries a title
             ...(entry ? [] : [this.#make('h3', { className: 'section-label', textContent: o.labels.newTitle })]),
             ...rows.map(r => r.node),
             ...(entry && o.panel ? [o.panel(entry)] : []),
-            // «Fundir con otro...» al lado de «Guardar»
+            // «Fundir con otro...» beside «Guardar»
             ...(details.length ? [] : [this.#make('div', { className: 'campos-fila' }, [ui.save])]),
-            // Lo que se usa poco va al final: las fuentes, fundir y borrar
+            // What is rarely used goes last: the sources, merge and delete
             this.#make('div', { className: 'campos-pie' }, [
                 ...(ui.sources ? [this.#make('div', { className: 'campos-orden-campo' }, [this.#make('span', { textContent: 'Fuentes' }), ui.sources])] : []),
                 ...(entry ? [this.#make('div', { className: 'campos-fila' }, [...(o.pin === false ? [] : [this.#pinSection(entry)]), ...(o.merge === false ? [] : [this.#mergeSection(entry)]), this.#removeSection(entry)])] : [])
@@ -349,8 +349,8 @@ export class MasterEditorView {
             ui.status
         ];
         ui.form.replaceChildren(...parts);
-        ui.form.onchange = () => [...Object.values(ui.fields), ...ui.panels].forEach(widget => widget.refresh?.());   // lo heredado depende de otros campos
-        // Guardar solo esta activo si hay algo que guardar
+        ui.form.onchange = () => [...Object.values(ui.fields), ...ui.panels].forEach(widget => widget.refresh?.());   // what is inherited depends on other fields
+        // Guardar is only active if there is something to save
         this.#dirty?.dispose();
         this.#dirty = new Dirty({ element: ui.form, button: ui.save, snapshot: () => JSON.stringify(this.#read()) });
         ui.form.hidden = false;
@@ -358,7 +358,7 @@ export class MasterEditorView {
     }
 
     /**
-     * Unas casillas: para elegir varias de pocas. `list` da las marcadas.
+     * Some checkboxes: to choose several out of a few. `list` gives the ticked ones.
      *
      * @param {{value: string, label: string}[]} choices
      * @param {string[]} chosen
@@ -372,7 +372,7 @@ export class MasterEditorView {
         return widget;
     }
 
-    /** Cancelar: una entrada vuelve a su vista de mostrar, sin lo escrito, y una nueva se cierra */
+    /** Cancelar: an entry goes back to its display view, without what was written, and a new one is closed */
     #cancel() {
         if (this.#current) { this.#open(this.#current); return; }
         this.#ui.form.hidden = true;
@@ -380,8 +380,8 @@ export class MasterEditorView {
     }
 
     /**
-     * «Fundir con otro...»: un boton pequeño que abre una ventana flotante con un cuadro que filtra las demas entradas. Al elegir una se pide
-     * confirmacion (`#merge`), que es quien avisa de lo que pasa.
+     * «Fundir con otro...»: a small button that opens a floating window with a box that filters the other entries. Choosing one asks for
+     * confirmation (`#merge`), which is what warns of what happens.
      *
      * @param {any} entry
      * @returns {HTMLElement}
@@ -408,11 +408,11 @@ export class MasterEditorView {
     }
 
     /**
-     * Con que se puede fundir una entrada: las demas por parecido a ella (con la busqueda tolerante de `TextSearch`, que el nucleo no tiene) y, a igual
-     * parecido, por orden alfabetico (`Duplicates.rank`). Al lado de cada una, los grupos en los que esta (su club), para distinguir dos que se llaman igual.
+     * What an entry can be merged with: the others by similarity to it (with the tolerant search of `TextSearch`, which the core does not have) and, with equal
+     * similarity, in alphabetical order (`Duplicates.rank`). Next to each one, the groups it is in (its club), to tell apart two with the same name.
      *
      * @param {any} entry
-     * @param {any[]} rest Las demas
+     * @param {any[]} rest The others
      * @returns {{value: string, label: string}[]}
      */
     #mergeChoices(entry, rest) {
@@ -427,7 +427,7 @@ export class MasterEditorView {
     /**
      * @param {string} a
      * @param {string} b
-     * @returns {number} Cuanto se parecen dos nombres, de 0 (nada) a 1 (iguales): la busqueda tolerante en los dos sentidos, que una sola mira que esten las palabras de una
+     * @returns {number} How similar two names are, from 0 (nothing) to 1 (the same): the tolerant search both ways, since a single one only checks that the words of one are there
      */
     static similarity(a, b) {
         const scores = [TextSearch.score(a, b), TextSearch.score(b, a)].filter(score => score !== null);
@@ -435,8 +435,8 @@ export class MasterEditorView {
     }
 
     /**
-     * Mantenimiento: «Buscar duplicados». Lo que se funde solo (la misma fuente, o lo idéntico con las mismas pertenencias) se enseña y se funde al aceptar; el resto se
-     * propone y se decide con «Fundir con otro...» en cada ficha (`Duplicates`).
+     * Maintenance: «Buscar duplicados». What merges by itself (the same source, or the identical with the same memberships) is shown and merged on accepting; the rest is
+     * proposed and decided with «Fundir con otro...» on each record (`Duplicates`).
      *
      * @returns {HTMLElement}
      */
@@ -458,7 +458,7 @@ export class MasterEditorView {
                     ]
                 });
                 if (!accepted || !auto.length) { note.textContent = proposals.length ? `${proposals.length} propuestas sin fundir.` : ''; return; }
-                // Se cuentan antes de fundir: despues los que se van ya no tienen nombre
+                // They are counted before merging: afterwards those that leave no longer have a name
                 const lines = auto.map(group => this.#describeGroup(group, true));
                 const done = await Duplicates.mergeAll(this.#editor, auto);
                 await (this.#options.onChange?.() ?? Promise.resolve());
@@ -474,7 +474,7 @@ export class MasterEditorView {
 
     /**
      * @param {Duplicates.Group[]} groups
-     * @returns {HTMLElement} Una linea por grupo: quien se queda, quienes se van y por que
+     * @returns {HTMLElement} One line per group: who stays, who leaves and why
      */
     #groupList(groups) {
         return this.#make('ul', { className: 'campos-miembros' }, groups.map(group => this.#make('li', { textContent: this.#describeGroup(group) })));
@@ -482,7 +482,7 @@ export class MasterEditorView {
 
     /**
      * @param {{reason: string, keep: string, via: Duplicates.Link[], ids?: string[], merged?: string[]}} group
-     * @param {boolean} [short] Sin los grupos de cada uno
+     * @param {boolean} [short] Without the groups of each one
      * @returns {string} `Club B (Club 1) <- Club B (Club 2): misma fuente osm way/1`
      */
     #describeGroup(group, short = false) {
@@ -501,8 +501,8 @@ export class MasterEditorView {
     }
 
     /**
-     * La chincheta, solo a mano: lo que protege lo dice la politica de borrado de la aplicacion (por defecto, un borrado en cascada no se lo lleva aunque se quede sin
-     * nada). Dice si esta puesta y, pulsada, la pone o la quita.
+     * The pin, by hand only: what it protects is said by the application's deletion policy (by default, a cascade deletion does not take it even if it is left with
+     * nothing). It says whether it is set and, when pressed, sets or removes it.
      *
      * @param {any} entry
      * @returns {HTMLElement}
@@ -524,11 +524,11 @@ export class MasterEditorView {
     }
 
     /**
-     * «Borrar»: si algo lo impide (`plan.blocked`: lo que lo enlaza, algo dentro que no se suelta, una chincheta), una ventana lo dice (y que se puede fundir con otro)
-     * y no se toca nada. Lo que la politica manda preguntar (`plan.pending`, la regla `ask`) se pregunta de una en una (`AskEach`: Sí, No, Sí a todos, No a todos, Cancelar),
-     * y como cada contestacion puede cambiar lo que se va, se vuelve a pedir el plan con las decisiones hasta que no quede nada por preguntar. Con `plan.confirm === 'each'`
-     * se pregunta tambien por cada entrada que se va (la ultima es la que se borra: un «No» ahi lo deja todo como estaba) y no hay resumen al final, porque cada
-     * pregunta ya es la confirmacion; con `'once'` queda la confirmacion con el resumen. Cancelar en cualquier punto no toca nada.
+     * «Borrar»: if something prevents it (`plan.blocked`: what links it, something inside that is not let go, a pin), a window says so (and that it can be merged with another)
+     * and nothing is touched. What the policy says to ask (`plan.pending`, the `ask` rule) is asked one by one (`AskEach`: Yes, No, Yes to all, No to all, Cancel),
+     * and since each answer can change what goes away, the plan is requested again with the decisions until nothing is left to ask. With `plan.confirm === 'each'`
+     * each entry that goes is also asked about (the last one is the one that is deleted: a «No» there leaves everything as it was) and there is no summary at the end, because each
+     * question is already the confirmation; with `'once'` the confirmation with the summary remains. Cancel at any point touches nothing.
      *
      * @param {any} entry
      * @returns {HTMLElement}
@@ -539,7 +539,7 @@ export class MasterEditorView {
             const name = this.#titleOf(entry);
             const { labels, removeQuestion } = this.#options;
             try {
-                // Lo que no se borra, se quita: una pantalla puede decir que pasa (`removeQuestion`) y la ventana no avisa de lo que enlaza
+                // What is not deleted is removed: a screen can say what happens (`removeQuestion`) and the window does not warn of what links it
                 /** @type {Record<string, boolean> | null} */
                 let decisions = {};
                 if (removeQuestion) {
@@ -562,11 +562,11 @@ export class MasterEditorView {
     }
 
     /**
-     * Las preguntas de un borrado hasta tener un plan sin nada por decidir.
+     * The questions of a deletion until there is a plan with nothing left to decide.
      *
      * @param {any} entry
      * @param {string} name
-     * @returns {Promise<Record<string, boolean> | null>} Las decisiones por id; `null`, no se borra
+     * @returns {Promise<Record<string, boolean> | null>} The decisions by id; `null`, it is not deleted
      */
     async #decideRemoval(entry, name) {
         const document = this.#document;
@@ -577,13 +577,13 @@ export class MasterEditorView {
             await Floating.confirmRemove({ document, name, blocking: plan.blocked, carried: [] });
             return null;
         }
-        /** @type {boolean | null} Lo que se contesto con un «a todos»: lo que aparezca despues se contesta igual */
+        /** @type {boolean | null} What was answered with an «all»: what appears afterwards is answered the same */
         let sticky = null;
         const kindName = (/** @type {string} */ kind) => MasterEditorView.KIND_NAMES[kind] ?? kind;
         const describe = (/** @type {{kind: string, id: string, name?: string}} */ item) => `«${this.#names.get(item.id) ?? item.name ?? item.id}» (${kindName(item.kind)})`;
         for (;;) {
             const each = plan.confirm === 'each';
-            // Lo que se pregunta ahora: lo pendiente y, uno por uno, lo que se va (sin la propia entrada, que es la ultima y se pregunta aparte)
+            // What is asked now: what is pending and, one by one, what goes away (without the entry itself, which is the last one and is asked separately)
             const todo = [...plan.pending.map(p => ({ ...p, goes: false })), ...(each ? plan.goes.map(g => ({ ...g, goes: true })) : [])]
                 .filter(item => decisions[item.id] === undefined && item.id !== entry.id);
             if (!todo.length) break;
@@ -599,7 +599,7 @@ export class MasterEditorView {
             }
         }
         if (plan.confirm === 'each') {
-            // La propia entrada, la ultima: sin ella no hay nada que borrar
+            // The entry itself, the last one: without it there is nothing to delete
             const [ok] = await this.#askEach({ items: [{ kind: plan.root.kind, id: entry.id, name }], describe, title: `¿Borrar «${name}»?` }) ?? [];
             return ok ? decisions : null;
         }
@@ -608,26 +608,26 @@ export class MasterEditorView {
         return await Floating.confirm({ document, title: `¿Borrar «${name}»?`, question, doneLabel: 'Borrar' }) ? decisions : null;
     }
 
-    /** El `<wax-ask-each>` de esta pantalla: se hace la primera vez que hace falta, y Atras lo cancela
+    /** The `<wax-ask-each>` of this screen: made the first time it is needed, and Back cancels it
      * @type {HTMLElement & {ask: (items: any[]) => Promise<boolean[] | null>} | null} */
     #asker = null;
 
     /**
-     * Pregunta por cada cosa, una a una, en el `<wax-ask-each>` (lib/webawesome-extras: la pagina carga los elementos).
+     * Asks about each thing, one by one, in the `<wax-ask-each>` (lib/webawesome-extras: the page loads the elements).
      *
      * @param {object} options
      * @param {any[]} options.items
-     * @param {(item: any) => string} options.describe Como se nombra cada una en la pregunta
+     * @param {(item: any) => string} options.describe How each one is named in the question
      * @param {string} options.title
-     * @param {(value: boolean) => void} [options.onAll] Se llama si se contesta «a todos», con lo contestado: para seguir contestando igual a lo que se pregunte despues
-     * @returns {Promise<boolean[] | null>} Lo contestado por cada una (`true` es el verbo en positivo); `null` si se cancelo
+     * @param {(value: boolean) => void} [options.onAll] Called if answered «all», with what was answered: to keep answering the same to whatever is asked afterwards
+     * @returns {Promise<boolean[] | null>} What was answered for each one (`true` is the verb in the positive); `null` if cancelled
      */
     async #askEach({ items, describe, title, onAll = () => {} }) {
         if (!this.#asker) {
             this.#asker = /** @type {any} */ (this.#document.createElement('wax-ask-each'));
             this.#document.body.append(this.#asker);
             BackClose.bind(this.#asker);
-            await customElements.whenDefined('wax-ask-each');   // lo define el autocargador cuando lo ve en la pagina
+            await customElements.whenDefined('wax-ask-each');   // the autoloader defines it when it sees it on the page
         }
         const asker = /** @type {any} */ (this.#asker);
         Object.assign(asker, { label: title, question: '¿Borrar', describe });
@@ -640,14 +640,14 @@ export class MasterEditorView {
         }
     }
 
-    /** @returns {Record<string, any>} Lo escrito en el formulario */
+    /** @returns {Record<string, any>} What was written in the form */
     #read() {
         /** @type {Record<string, any>} */
         const values = {};
         for (const [key, input] of Object.entries(this.#ui.fields)) {
-            // Lo que se ve heredado no es suyo: va vacio, y vacio es no tener nada
+            // What shows as inherited is not its own: it goes empty, and empty means having nothing
             const value = this.#ui.inheriting.has(key) ? '' : input.ordered ? [...input.list] : input.multiple ? [...input.selectedOptions].map(/** @param {HTMLOptionElement} o */ o => o.value) : typeof input.checked === 'boolean' ? input.checked : input.value;
-            // «following.color»: lo que va dentro de otro objeto de los valores
+            // «following.color»: what goes inside another object of the values
             const [outer, inner] = key.split('.');
             if (inner) values[outer] = { ...values[outer], [inner]: value }; else values[key] = value;
         }
@@ -656,7 +656,7 @@ export class MasterEditorView {
     }
 
     /**
-     * Lo que un `panel` escribe en el formulario: va a sus campos como si lo hubieran escrito a mano, y lo que no tiene campo se guarda con lo demas.
+     * What a `panel` writes into the form: it goes to its fields as if typed by hand, and what has no field is saved with the rest.
      *
      * @param {Record<string, any>} values
      */
@@ -671,12 +671,12 @@ export class MasterEditorView {
                 if (part in value) ui.fields[field].value = String(value[part] ?? '');
             }
         }
-        ui.form.dispatchEvent(new this.#document.defaultView.Event('change', { bubbles: true }));   // avisa de que ha cambiado, para Guardar
+        ui.form.dispatchEvent(new this.#document.defaultView.Event('change', { bubbles: true }));   // tells that it has changed, for Save
     }
 
     /** @param {Event} event */
     async #save(event) {
-        // Un `panel` puede llevar un formulario dentro, y sus envios llegan hasta aqui: no son de esta entrada
+        // A `panel` may carry a form inside, and its submissions reach here: they are not of this entry
         if (event.target !== event.currentTarget) return;
         event.preventDefault();
         try {
@@ -689,14 +689,14 @@ export class MasterEditorView {
     }
 
     /**
-     * Un campo que hereda: lo que llega de arriba se ve en gris mientras no se cambie, y lo propio lleva un boton para volver a lo de arriba,
-     * que al guardar deja de ser suyo.
+     * A field that inherits: what comes from above shows in grey while it is not changed, and what is its own carries a button to go back to what is above,
+     * which on saving stops being its own.
      *
      * @param {string} key
      * @param {any} input
      * @param {HTMLElement} row
-     * @param {{value: any, from?: string}} under Lo que da `underOf`
-     * @param {boolean} own Si ahora tiene lo suyo
+     * @param {{value: any, from?: string}} under What `underOf` gives
+     * @param {boolean} own Whether it now has its own
      * @returns {HTMLElement}
      */
     #inheriting(key, input, row, under, own) {
@@ -709,14 +709,14 @@ export class MasterEditorView {
         };
         show(!own);
         for (const type of ['input', 'change']) input.addEventListener(type, () => show(false));
-        // Avisa como si se hubiera escrito, para que Guardar se entere
+        // Tells as if it had been typed, so that Save finds out
         back.addEventListener('click', () => { input.value = String(under.value ?? ''); input.dispatchEvent(new Event('change', { bubbles: true })); show(true); });
         return this.#make('span', { className: 'campos-con-herencia', title: `Si no pones nada, ${what}` }, [row, back]);
     }
 
     /**
-     * El selector de color de Web Awesome (`wa-color-picker`, lib/webawesome): cuadro, tono, hex y las muestras que diga el campo (`swatches`).
-     * Se lee y se escribe con `value`, como un cuadro de texto, y avisa con `input` y `change`.
+     * Web Awesome's color picker (`wa-color-picker`, lib/webawesome): box, hue, hex and the swatches the field says (`swatches`).
+     * It is read and written with `value`, like a text box, and notifies with `input` and `change`.
      *
      * @param {{swatches?: string[]}} field
      * @returns {any}
@@ -741,7 +741,7 @@ export class MasterEditorView {
         }
     }
 
-    /** Despues de un cambio la pagina vuelve a leer lo suyo y la entrada se queda abierta, con lo que ha quedado guardado */
+    /** After a change the page reads its own again and the entry stays open, with what has ended up saved */
     async #reopen(id, message) {
         await (this.#options.onChange?.() ?? Promise.resolve());
         await this.#renderList(id);
@@ -752,51 +752,51 @@ export class MasterEditorView {
 
 /**
  * @typedef {object} MasterEditorView.Options
- * @property {MasterEditor} editor Quien valida y escribe
- * @property {HTMLElement} element Donde se dibuja
- * @property {Partial<typeof MasterEditorView.LABELS & {search: string, new: string}>} [labels] Por si alguna pantalla los quiere distintos; `search` (lo que dice la caja de busqueda) y `new` (el boton) no tienen texto aqui: sin ellos los pone el idioma de la pagina (webawesome-extras)
+ * @property {MasterEditor} editor Whoever validates and writes
+ * @property {HTMLElement} element Where it is drawn
+ * @property {Partial<typeof MasterEditorView.LABELS & {search: string, new: string}>} [labels] In case a screen wants them different; `search` (what the search box says) and `new` (the button) have no text here: without them the page's language sets them (webawesome-extras)
  * @property {{key: string, label: string, typeLabel?: string, type?: 'text' | 'textarea' | 'select' | 'multi' | 'checks' | 'panel' | 'values' | 'color' | 'number' | 'boolean', edit?: (entry: any | null, form: MasterEditorView.Form) => HTMLElement, show?: (entry: any) => HTMLElement | null, swatches?: string[], empty?: string, row?: string, narrow?: boolean, details?: boolean, display?: (value: any, context: any) => any, create?: (name: string) => Promise<string>, title?: string, when?: (entry: any | null, context: any) => boolean, addLabel?: string, editLabel?: string, preferredLabel?: string, valueFrom?: (entry: any, context: any) => any, inherits?: boolean, fallback?: (entry: any, context: any) => any, preferred?: (entry: any, context: any) => string[], placeholder?: (entry: any | null, context: any) => string, choices?: (context: any) => Promise<{value: string, label: string}[]> | {value: string, label: string}[]}[]} fields
- * @property {(entry: any, context: any) => string} [titleOf] Como se llama en la lista, si no como se lee (`OrganizationsEntry.shownNames`); el dibujito es el de su rol
- * @property {(entry: any, context: any) => string | undefined} [noteOf] La nota de la linea
- * @property {() => Promise<any>} [context] Lo que hace falta para los nombres y las listas (las organizaciones de un equipo), cada vez que se lee
- * @property {() => Promise<{key: string, label: string, choices: {value: string, label: string}[]}[]>} [askOnNew] Lo que se pregunta en una ventana antes de un alta, y no esta en la ficha
- * @property {(entry: any) => string} [searchOf] Por lo que se busca en la lista; por defecto, `titleOf`
- * @property {(entry: any, others: any[]) => {value: string, label: string}[]} [mergeChoices] Con que se puede fundir, si no son los demas por su nombre
- * @property {(summary: any) => string} [mergedText] Lo que se dice al fundir, a partir de lo que cambio
- * @property {boolean} [merge] Con `false`, no se ofrece fundir
- * @property {boolean} [duplicates] Con `false`, no sale «Buscar duplicados» (la busqueda de lo que se funde solo, y las propuestas)
- * @property {boolean} [pin] Con `false`, no se ofrece la chincheta
- * @property {(entry: any, context: any) => boolean} [fadedOf] Las que salen tachadas y palidas en la lista (una cuenta inactiva)
- * @property {string} [removeQuestion] Lo que se pregunta al quitar, si no es un borrado: sin la ventana de lo que enlaza; el nombre del boton es `labels.remove`
- * @property {(entry: any) => HTMLElement} [panel] Algo mas que enseñar en la ficha de una entrada ya guardada, como sus pertenencias (`MembersView`)
- * @property {() => Promise<void>} [onChange] Que hacer cuando cambia algo: la pagina vuelve a leer lo suyo
- * @property {(question: string) => boolean | Promise<boolean>} [confirm] Por defecto, la ventana de `Floating.confirm`
+ * @property {(entry: any, context: any) => string} [titleOf] What it is called in the list, otherwise how it is read (`OrganizationsEntry.shownNames`); the icon is that of its role
+ * @property {(entry: any, context: any) => string | undefined} [noteOf] The note of the line
+ * @property {() => Promise<any>} [context] What is needed for the names and the lists (the organizations of a team), each time it is read
+ * @property {() => Promise<{key: string, label: string, choices: {value: string, label: string}[]}[]>} [askOnNew] What is asked in a window before creating, and is not on the record
+ * @property {(entry: any) => string} [searchOf] What the list is searched by; by default, `titleOf`
+ * @property {(entry: any, others: any[]) => {value: string, label: string}[]} [mergeChoices] What it can be merged with, if not the others by their name
+ * @property {(summary: any) => string} [mergedText] What is said on merging, from what changed
+ * @property {boolean} [merge] With `false`, merging is not offered
+ * @property {boolean} [duplicates] With `false`, «Buscar duplicados» does not show (the search for what merges by itself, and the proposals)
+ * @property {boolean} [pin] With `false`, the pin is not offered
+ * @property {(entry: any, context: any) => boolean} [fadedOf] Those shown struck through and pale in the list (an inactive account)
+ * @property {string} [removeQuestion] What is asked on removing, if it is not a deletion: without the window about what links it; the name of the button is `labels.remove`
+ * @property {(entry: any) => HTMLElement} [panel] Something more to show on the record of an already saved entry, like its memberships (`MembersView`)
+ * @property {() => Promise<void>} [onChange] What to do when something changes: the page reads its own again
+ * @property {(question: string) => boolean | Promise<boolean>} [confirm] By default, the `Floating.confirm` window
  * @property {Document} [document]
  * @property {{labels: {all: string, following: string, related: string, allCompetitions: string}, idsOf: (entry: any, context: any) => string[]}} [relations]
- *   Filtros de arriba (lo que sigues y la competicion): `idsOf` da los equipos de una entrada (un equipo, el suyo; un club, los suyos) y `context()` tiene que dar
+ *   Filters above (what you follow and the competition): `idsOf` gives the teams of an entry (a team, its own; a club, its own ones) and `context()` has to give
  *   `relations` (`MasterEditorView.Relations`)
  */
 
 /**
- * Lo que un campo `panel` ve del formulario (un `panel` va en una columna al lado de los datos, con lo que dan `show` y `edit`): un panel no guarda, escribe en los campos, y es Guardar quien lo guarda todo.
+ * What a `panel` field sees of the form (a `panel` goes in a column beside the data, with what `show` and `edit` give): a panel does not save, it writes into the fields, and it is Save that saves everything.
  *
  * @typedef {object} MasterEditorView.Form
- * @property {() => Record<string, any>} read Lo escrito
+ * @property {() => Record<string, any>} read What was written
  * @property {(values: Record<string, any>) => void} write
  */
 
 /**
  * @typedef {object} MasterEditorView.Relations
- * @property {Set<string>} following Los equipos que sigues
- * @property {Set<string>} related Los que sigues y sus rivales (los que comparten algun grupo con uno que sigues)
- * @property {{value: string, label: string, ids: Set<string>}[]} competitions Las competiciones, con los equipos de todos sus grupos
+ * @property {Set<string>} following The teams you follow
+ * @property {Set<string>} related The ones you follow and their rivals (those that share some group with one you follow)
+ * @property {{value: string, label: string, ids: Set<string>}[]} competitions The competitions, with the teams of all their groups
  */
 
 /**
- * Lo que un campo recibe de arriba (`inheritance`): de una organizacion, el color de sus equipos.
+ * What a field receives from above (`inheritance`): from an organization, the color of its teams.
  *
  * @typedef {object} MasterEditorView.Inheritance
- * @property {any} value Lo que vale arriba
- * @property {string} from De quien, como se lee
- * @property {boolean} own Si la entrada tiene lo suyo, que manda
+ * @property {any} value What it is worth above
+ * @property {string} from From whom, as it is read
+ * @property {boolean} own Whether the entry has its own, which rules
  */

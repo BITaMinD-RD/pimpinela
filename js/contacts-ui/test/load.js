@@ -5,7 +5,7 @@ import { pathToFileURL } from 'node:url';
 
 const ROOT = path.join(import.meta.dirname, '..');
 const ORDER = ['Floating', 'SourcesField', 'DetailsBlock', 'EntryList', 'MasterEditorView'];
-// Lo que usa sin tenerlo dentro: la busqueda tolerante, el selector y las entradas con sus pertenencias (para lo que se hereda)
+// What it uses without having it inside: the tolerant search, the selector and the entries with their memberships (for what is inherited)
 const OTHERS = [['text', 'TextSearch'], ['history', 'BackClose'], ['contacts', 'Sources'], ['contacts', 'OrganizationsEntry'], ['contacts', 'Membership']]
   .map(([dir, name]) => path.join(ROOT, '..', dir, `${name}.js`));
 

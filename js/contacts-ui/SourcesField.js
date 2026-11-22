@@ -1,16 +1,16 @@
-// Las fuentes de una entrada (los proveedores que hablan de ella) como un campo de formulario: un resumen con un boton que abre una ventana
-// flotante donde se quitan, se reordenan (la primera es la de donde sale su nombre) y se añaden. Importa `Floating` y `Sources`.
+// The sources of an entry (the providers that speak about it) as a form field: a summary with a button that opens a floating
+// window where they are removed, reordered (the first one is where its name comes from) and added. It imports `Floating` and `Sources`.
 
 import { Sources } from '../contacts/Sources.js';
 import { Elements } from './Elements.js';
 import { Floating } from './Floating.js';
 
 export class SourcesField {
-    /** Como se llaman los proveedores que no son de nadie en concreto */
+    /** What providers that belong to nobody in particular are called */
     static NAMES = { osm: 'OSM', survey: 'Survey (nosotros)' };
 
     /**
-     * Como se ve una fuente: el proveedor, su id y el nombre que le da.
+     * How a source looks: the provider, its id and the name it gives.
      *
      * @param {Sources.Source} source
      * @returns {string}
@@ -22,10 +22,10 @@ export class SourcesField {
     /**
      * @param {object} options
      * @param {Document} options.document
-     * @param {Sources.Source[]} options.sources Las de ahora; no se tocan, el campo trabaja con una copia
-     * @param {string[]} [options.known] Proveedores que se ofrecen al escribir, ademas de los de siempre
-     * @param {string} [options.id] Para que dos campos de la misma pagina no compartan la lista de proveedores
-     * @returns {HTMLElement & {sources: Sources.Source[]}} Lo elegido es `sources` del elemento
+     * @param {Sources.Source[]} options.sources The current ones; they are not touched, the field works with a copy
+     * @param {string[]} [options.known] Providers offered when typing, besides the usual ones
+     * @param {string} [options.id] So that two fields on the same page do not share the list of providers
+     * @returns {HTMLElement & {sources: Sources.Source[]}} What was chosen is the element's `sources`
      */
     static make({ document, sources, known = [], id = '' }) {
         const make = (/** @type {string} */ tag, /** @type {Record<string, any>} */ props, /** @type {(Node | string)[]} */ children = []) => {
@@ -45,7 +45,7 @@ export class SourcesField {
         edit.addEventListener('click', async () => {
             if (await SourcesField.#edit(document, list, [...new Set([...Object.keys(SourcesField.NAMES), ...known])], id, make)) {
                 paintSummary();
-                widget.dispatchEvent(new (document.defaultView?.Event ?? Event)('change', { bubbles: true }));   // avisa de que ha cambiado, para Guardar
+                widget.dispatchEvent(new (document.defaultView?.Event ?? Event)('change', { bubbles: true }));   // tells that it has changed, for Save
             }
         });
         paintSummary();
@@ -53,15 +53,15 @@ export class SourcesField {
     }
 
     /**
-     * La ventana flotante: la lista (subir, bajar, quitar) y, debajo, una fila para añadir una (proveedor, id y nombre). Quitar una fuente
-     * desliga la entrada de lo que ese proveedor dice de ella: lo que traiga luego sera otra entrada. Los cambios solo pasan con «Hecho».
+     * The floating window: the list (up, down, remove) and, below, a row to add one (provider, id and name). Removing a source
+     * detaches the entry from what that provider says about it: what it brings later will be another entry. Changes only apply with «Hecho».
      *
      * @param {Document} document
-     * @param {Sources.Source[]} list Se cambia al aceptar
+     * @param {Sources.Source[]} list Changed on accepting
      * @param {string[]} known
      * @param {string} id
      * @param {(tag: string, props: Record<string, any>, children?: (Node | string)[]) => any} make
-     * @returns {Promise<boolean>} Si se acepto
+     * @returns {Promise<boolean>} Whether it was accepted
      */
     static #edit(document, list, known, id, make) {
         const draft = list.map(s => ({ ...s }));

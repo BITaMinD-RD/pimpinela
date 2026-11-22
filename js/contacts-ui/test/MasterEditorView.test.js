@@ -21,10 +21,10 @@ test('MasterEditorView.matches: sin filtros pasa todo; los que sigues, los que s
   assert.deepEqual(['mine', 'rival', 'other'].map(id => MasterEditorView.matches([id], { view: 'related' }, relations)), [true, true, false]);
   assert.deepEqual(['mine', 'other', 'cup'].map(id => MasterEditorView.matches([id], { competition: 'liga' }, relations)), [true, true, false]);
 
-  // Juntos: los que sigues dentro de una competicion
+  // Together: the ones you follow within a competition
   assert.equal(MasterEditorView.matches(['rival'], { view: 'related', competition: 'liga' }, relations), true);
   assert.equal(MasterEditorView.matches(['rival'], { view: 'related', competition: 'copa' }, relations), false);
-  // Una competicion que ya no existe no deja pasar nada
+  // A competition that no longer exists lets nothing through
   assert.equal(MasterEditorView.matches(['mine'], { competition: 'borrada' }, relations), false);
 });
 
@@ -42,12 +42,12 @@ test('MasterEditorView.valueOf: el valor de un campo sale de su valueFrom o de l
   assert.equal(MasterEditorView.valueOf({ key: 'falta' }, entry, {}), undefined);
   assert.equal(MasterEditorView.valueOf({ key: 'name' }, null, {}), undefined, 'una entrada nueva');
   assert.equal(MasterEditorView.valueOf({ key: 'x', valueFrom: (e, c) => `${e.name}-${c.extra}` }, entry, { extra: 1 }), 'Club-1');
-  // El caso que salia como [object Object]: un campo sin valueFrom no puede devolverse a si mismo
+  // The case that showed up as [object Object]: a field without valueFrom cannot return itself
   const campo = { key: 'notes' };
   assert.notEqual(MasterEditorView.valueOf(campo, entry, {}), campo);
 });
 
-test('DetailsBlock: los mismos campos para todos, y se enseña todo lo que se sabe', async () => {
+test('DetailsBlock: the same fields for everyone, and everything that is known is shown', async () => {
   const { DetailsBlock } = await load();
   assert.ok(DetailsBlock.FIELDS.every(f => f.details));
   assert.equal(DetailsBlock.FIELDS.find(f => f.key === 'address.addressLocality').valueFrom({ address: { addressLocality: 'Robledo' } }), 'Robledo');

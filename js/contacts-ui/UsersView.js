@@ -1,7 +1,7 @@
-// La pantalla de los usuarios: la lista de cuentas a un lado y al otro su ficha, con el nombre de usuario, si esta activo, los grupos en los que esta y los
-// que acaba teniendo por la jerarquia. No es un editor nuevo, es lo que ya hay puesto junto: `MasterEditorView` (la lista y el formulario, con sus campos como
-// datos), `MembersView` (los grupos de una persona, como en su ficha) y `UsersEditor` (quien valida y escribe). Lo nuevo es el cambio de contraseña, que solo sale si
-// la aplicacion da quien las guarda (`passwords`): la contraseña vive en los campos de la ventana hasta que vuelve la llamada, y no pasa por los editores ni el repositorio.
+// The users screen: the list of accounts on one side and their record on the other, with the user name, whether it is active, the groups it is in and the ones
+// it ends up in through the hierarchy. It is not a new editor, it is what is already in place put together: `MasterEditorView` (the list and the form, with its fields as
+// data), `MembersView` (the groups of a person, as in their record) and `UsersEditor` (who validates and writes). What is new is the password change, which only shows if
+// the application gives whoever stores them (`passwords`): the password lives in the fields of the window until the call returns, and does not go through the editors or the repository.
 // Importa `MasterEditorView`, `MembersView`, `Floating`, `DetailsBlock`, `UsersEditor`, `UsersDirectory`, `PasswordChange` y `Elements`.
 
 import { MembershipEditor } from '../contacts/MembershipEditor.js';
@@ -17,17 +17,17 @@ import { UsersEditor } from './UsersEditor.js';
 /** @import { MasterEditor } from '../contacts/MasterEditor.js' */
 
 export class UsersView {
-    /** Los textos */
+    /** The texts */
     static LABELS = {
         groups: 'Grupos', effective: 'En total (con la jerarquía)', none: 'Ninguno.', newTitle: 'Nuevo usuario', existing: 'Persona que ya está (si no, una nueva)',
         password: 'Cambiar contraseña', passwordTitle: 'Contraseña de', passwordNew: 'Contraseña nueva', passwordAgain: 'Repite la contraseña', passwordDone: 'Cambiar', passwordChanged: 'Contraseña cambiada.',
         remove: 'Quitar cuenta', removeQuestion: 'La persona se queda, con sus grupos, pero pierde el usuario y ya no podrá entrar.', active: 'Activo', inactive: 'No puede entrar'
     };
 
-    /** El titulo de cada clase de grupo en el selector */
+    /** The title of each kind of group in the selector */
     static KIND_TITLES = { persons: 'Personas', organizations: 'Organizaciones', teams: 'Equipos', sites: 'Sedes' };
 
-    /** Los campos de la ficha: la cuenta y el nombre de la persona */
+    /** The fields of the record: the account and the name of the person */
     static FIELDS = [
         { key: 'userName', label: 'Usuario', details: true },
         { key: 'active', label: UsersView.LABELS.active, type: 'boolean', details: true, valueFrom: (/** @type {any} */ user) => !user || OrganizationsEntry.isActive(user),
@@ -59,7 +59,7 @@ export class UsersView {
     /** @type {PasswordChange | null} */
     #password;
 
-    /** El usuario abierto, para la linea de grupos de verdad
+    /** The open user, for the line of real groups
      * @type {string | null} */
     #id = null;
 
@@ -107,17 +107,17 @@ export class UsersView {
         return element;
     }
 
-    /** Dibuja la pantalla y pinta la lista */
+    /** Draws the screen and paints the list */
     start() {
         return this.#screen.start();
     }
 
-    /** Vuelve a leer lo que hay */
+    /** Reads again what is there */
     refresh() {
         return this.#screen.refresh();
     }
 
-    /** @param {any} user @returns {HTMLElement} Lo que va bajo los datos: sus grupos, los de verdad y, si hay quien guarde contraseñas, cambiarla */
+    /** @param {any} user @returns {HTMLElement} What goes below the data: its groups, the real ones and, if there is someone to store passwords, changing it */
     #panel(user) {
         this.#id = user.id;
         this.#passwordStatus.textContent = '';
@@ -126,7 +126,7 @@ export class UsersView {
         return this.#make('div', {}, [this.#members.show(user.id), this.#effective, ...change]);
     }
 
-    /** Los grupos en los que acaba el abierto, para leerlos; se repinta con cada cambio de los suyos */
+    /** The groups the open one ends up in, to read them; repainted with each change of its own */
     async #showEffective() {
         const id = this.#id;
         if (id === null) return;
@@ -144,10 +144,10 @@ export class UsersView {
     }
 
     /**
-     * La ventana de la contraseña nueva, dos veces. Lo escrito solo esta en sus dos cajas: se vacian en cuanto vuelve la llamada, salga bien o mal, y al cerrar.
+     * The window for the new password, twice. What is typed only lives in its two boxes: they are emptied as soon as the call returns, whether it went well or not, and on closing.
      *
      * @param {any} user
-     * @returns {Promise<boolean>} Si se cambio
+     * @returns {Promise<boolean>} Whether it was changed
      */
     async #askPassword(user) {
         const L = UsersView.LABELS;
@@ -178,9 +178,9 @@ export class UsersView {
 
 /**
  * @typedef {object} UsersView.Options
- * @property {MasterEditor.Stores} repo Los almacenes de los editores (`storeOf`): el de siempre, o uno sobre la red (`WireRepository`)
- * @property {HTMLElement} element Donde se dibuja
- * @property {PasswordChange.Port} [passwords] Quien guarda las contraseñas; sin el, la pantalla no ofrece cambiarlas
- * @property {string[]} [groups] Las clases que se pueden elegir como grupo; por defecto, las de `MembershipEditor.DEFAULTS`
+ * @property {MasterEditor.Stores} repo The stores of the editors (`storeOf`): the usual one, or one over the network (`WireRepository`)
+ * @property {HTMLElement} element Where it is drawn
+ * @property {PasswordChange.Port} [passwords] Whoever stores the passwords; without it, the screen does not offer to change them
+ * @property {string[]} [groups] The kinds that can be chosen as a group; by default, those of `MembershipEditor.DEFAULTS`
  * @property {Document} [document]
  */

@@ -1,7 +1,7 @@
-// Quien esta en algo, o donde esta alguien: la lista de las pertenencias de una entrada, con su rol, y añadir, cambiar el rol y quitar sin salir de su ficha.
-// Sirve para las dos direcciones: en un equipo o una organizacion salen las personas (`own: 'memberOf'`), y en una persona, donde esta (`own: 'member'`).
-// Pinta y recoge los clics; quien valida y escribe es el `MembershipEditor` que le dan. Va dentro de un formulario que no es suyo, asi que no usa `<form>`.
-// Cada lista es un `<wax-item-list>` (lib/webawesome-extras, que la pagina carga) con las lineas que da `EntryList`, la de todas las pantallas: cada entrada con su dibujito y como se lee. Importa `Floating`, `Elements` y `EntryList`.
+// Who is in something, or where someone is: the list of the memberships of an entry, with their role, and add, change the role and remove without leaving its record.
+// It serves both directions: in a team or an organization the people show (`own: 'memberOf'`), and in a person, where they are (`own: 'member'`).
+// It paints and collects the clicks; the one that validates and writes is the `MembershipEditor` it is given. It goes inside a form that is not its own, so it does not use `<form>`.
+// Each list is a `<wax-item-list>` (lib/webawesome-extras, which the page loads) with the lines that `EntryList` gives, the one of all the screens: each entry with its icon and how it is read. It imports `Floating`, `Elements` and `EntryList`.
 
 import { OrganizationsEntry } from '../contacts/OrganizationsEntry.js';
 import { Membership } from '../contacts/Membership.js';
@@ -13,7 +13,7 @@ import { EntryList } from './EntryList.js';
 /** @import { MasterEditor } from '../contacts/MasterEditor.js' */
 
 export class MembersView {
-    /** Los textos: los mismos en un equipo, en una organizacion y en una persona */
+    /** The texts: the same in a team, in an organization and in a person */
     static LABELS = { title: 'Pertenencias', empty: 'Ninguna.', add: 'Nuevo', role: 'Rol', editRole: 'Cambiar el rol', remove: 'Quitar', principal: 'Principal', makePrincipal: 'Hacer principal' };
 
     /** @type {MembersView.Options} */
@@ -25,19 +25,19 @@ export class MembersView {
     /** @type {HTMLElement} */
     element;
 
-    /** La entrada de la que se ven las pertenencias
+    /** The entry whose memberships are shown
      * @type {string | null} */
     #id = null;
 
     /**
-     * Lo que va en la ficha de una entrada: quien hay dentro y a que pertenece, cada lista agrupada por roles.
+     * What goes in the record of an entry: who is inside and what it belongs to, each list grouped by roles.
      *
      * @param {Omit<MembersView.Options, 'own' | 'choices' | 'labels'> & {members: MembersView.Options['choices'], groups: MembersView.Options['choices'], hasMembers?: (entry: any) => boolean, noteOf?: (entry: any) => Promise<string | undefined>}} options
-     * `members`: quien puede estar dentro; `groups`: a que se puede pertenecer; `hasMembers`: si esa entrada puede tener miembros; `noteOf`: una nota debajo
+     * `members`: who can be inside; `groups`: what it can belong to; `hasMembers`: whether that entry can have members; `noteOf`: a note below
      * @returns {(entry: any) => HTMLElement}
      */
     static panel({ members, groups, hasMembers = () => true, noteOf, hideEmpty, ...options }) {
-        // Sin miembros se puede no enseñar; a que pertenece, siempre: desde ahi se le pone su primera organizacion
+        // Without members it can be left unshown; what it belongs to, always: from there its first organization is set
         const inside = new MembersView({ ...options, hideEmpty, own: 'memberOf', choices: members, labels: { title: 'Miembros' } });
         const outside = new MembersView({ ...options, own: 'member', choices: groups, labels: { title: 'Pertenece a' } });
         return entry => {
@@ -53,11 +53,11 @@ export class MembersView {
         this.#options = { ...options, labels: { ...MembersView.LABELS, ...options.labels } };
         this.#document = options.document ?? globalThis.document;
         this.element = this.#make('div', { className: 'campos-partidos' });
-        // Se repinta solo cuando cambian las pertenencias o las entradas (sus nombres), las cambie quien las cambie
+        // It repaints on its own only when the memberships or the entries (their names) change, whoever changes them
         options.editor.repo?.changes?.addEventListener('change', () => this.#refreshLater());
     }
 
-    /** Varias escrituras seguidas, una sola vez */
+    /** Several writes in a row, only once */
     #refreshScheduled = false;
 
     #refreshLater() {
@@ -74,14 +74,14 @@ export class MembersView {
         return element;
     }
 
-    /** @returns {'member' | 'memberOf'} La otra punta de una pertenencia */
+    /** @returns {'member' | 'memberOf'} The other end of a membership */
     get #other() {
         return this.#options.own === 'memberOf' ? 'member' : 'memberOf';
     }
 
     /**
-     * @param {string} id La entrada
-     * @returns {HTMLElement} Lo que hay que poner en la pagina, que se pinta en cuanto se lee
+     * @param {string} id The entry
+     * @returns {HTMLElement} What has to go on the page, which is painted as soon as it is read
      */
     show(id) {
         this.#id = id;
@@ -89,16 +89,16 @@ export class MembersView {
         return this.element;
     }
 
-    /** Lee lo que hay guardado y pinta la lista y lo de añadir */
+    /** Reads what is stored and paints the list and the add part */
     async refresh() {
         const o = this.#options;
         const id = this.#id;
         const [memberships, choices, entries] = await Promise.all([o.editor.list(), o.choices(), StoreQuery.all(o.editor.repo.storeOf('entries'))]);
-        if (id !== this.#id) return;   // mientras se leia se ha abierto otra ficha
+        if (id !== this.#id) return;   // while it was being read another record was opened
         const names = OrganizationsEntry.shownNames(entries, memberships);
         const byId = new Map(entries.map(e => [e.id, e]));
-        // Solo lo que se puede elegir aqui: en una organizacion, los equipos y no quien este en ellos. En su orden, que el primero es el principal: los miembros
-        // de un grupo, por `position`; los grupos de alguien, por `pref`
+        // Only what can be chosen here: in an organization, the teams and not who is in them. In their order, since the first one is the main one: the members
+        // of a group, by `position`; the groups of someone, by `pref`
         const shown = memberships.filter(m => m[o.own] === id && choices.some(c => c.value === m[this.#other]));
         const mine = o.own === 'memberOf' ? Membership.inGroup(shown, id) : Membership.inMember(shown, id);
 
@@ -112,9 +112,9 @@ export class MembersView {
     /**
      * @param {Record<string, any>[]} mine
      * @param {{value: string, label: string, group?: string}[]} choices
-     * @param {Map<string, string>} names Como se lee cada entrada
-     * @param {Map<string, any>} byId Las entradas
-     * @returns {HTMLElement[]} Una lista por cada `group` de lo que se puede elegir, con su titulo y sin las vacias; sin grupos, una sola
+     * @param {Map<string, string>} names How each entry is read
+     * @param {Map<string, any>} byId The entries
+     * @returns {HTMLElement[]} One list for each `group` of what can be chosen, with its title and without the empty ones; without groups, a single one
      */
     #byRole(mine, choices, names, byId) {
         const groupOf = (/** @type {Record<string, any>} */ m) => choices.find(c => c.value === m[this.#other])?.group;
@@ -122,12 +122,12 @@ export class MembersView {
         return [...new Set(choices.map(c => c.group))].flatMap(group => {
             const kept = mine.filter(m => groupOf(m) === group);
             if (!kept.length) return [];
-            // Como se ordena lo de este grupo: por el nombre, si el orden no dice nada; si no, el suyo, con el principal primero o todo a mano
+            // How what is in this group is sorted: by name, if the order says nothing; otherwise its own, with the main one first or all by hand
             const order = choices.find(c => c.group === group)?.order ?? 'name';
             const nameOf = (/** @type {Record<string, any>} */ m) => names.get(m[this.#other]) ?? m[this.#other];
             const rows = order === 'name' ? [...kept].sort((x, y) => nameOf(x).localeCompare(nameOf(y), 'es')) : kept;
             const reorder = /** @type {any} */ (o.editor).reorder?.bind(o.editor);
-            // Se lee, no se elige: la lista no se queda con ninguna marcada. Quitar tambien se hace deslizando la linea
+            // It is read, not chosen: the list keeps none marked. Removing is also done by swiping the line
             const list = /** @type {HTMLElement & {swipeLabel: string, movable: boolean, items: any[], select: (key: string | null) => void}} */ (this.#document.createElement('wax-item-list'));
             list.className = 'campos-miembros';
             list.swipeLabel = o.labels.remove;
@@ -138,7 +138,7 @@ export class MembersView {
                 list.addEventListener('wax-move', event => this.#write(() => reorder(/** @type {CustomEvent<{keys: string[]}>} */ (event).detail.keys, o.own)));
             }
             list.items = rows.map(m => EntryList.itemOf(byId.get(m[this.#other]) ?? { id: m[this.#other] }, names, { key: m.id }));
-            // Lo de cada linea (su rol, si es la principal, quitarla) son botones suyos, a la derecha
+            // What each line has (its role, whether it is the main one, removing it) are its own buttons, on the right
             rows.forEach((m, i) => {
                 const actions = this.#actions(m, order === 'first' && reorder ? rows.map(r => r.id) : null, i);
                 actions.slot = m.id;
@@ -150,9 +150,9 @@ export class MembersView {
 
     /**
      * @param {Record<string, any>} membership
-     * @param {string[] | null} order Las de su lista, en orden, si en ella cuenta cual es la principal (la primera)
-     * @param {number} index Su sitio en ella
-     * @returns {HTMLElement} Sus botones: el rol, la principal y quitar, que solo se ve al pasar por encima (`.item-risky`)
+     * @param {string[] | null} order Those of its list, in order, if in it which one is the main one (the first) counts
+     * @param {number} index Its place in it
+     * @returns {HTMLElement} Its buttons: the role, the main one and remove, which only shows on hovering (`.item-risky`)
      */
     #actions(membership, order, index) {
         const o = this.#options;
@@ -174,7 +174,7 @@ export class MembersView {
     }
 
     /**
-     * «Nuevo»: una ventana para elegir uno de los que hay o crearlo, con su rol.
+     * «Nuevo»: a window to choose one of those that exist or create it, with its role.
      *
      * @param {{value: string, label: string, roleName?: string}[]} choices
      * @returns {HTMLElement}
@@ -185,7 +185,7 @@ export class MembersView {
         add.addEventListener('click', async () => {
             const role = o.roles === false ? null : this.#roleInput('');
             const picked = await Floating.pickOrCreate({ document: this.#document, title: o.labels.add, choices, creators: o.creators, extra: role ? [role] : [] });
-            // Lo que se elige puede decir con que rol entra (un equipo en un grupo, que participa); si no, el que se escriba
+            // What is chosen can say which role it enters with (a team in a group, which takes part); otherwise, the one that is typed
             const roleName = choices.find(c => c.value === picked)?.roleName ?? role?.value;
             if (picked) await this.#write(() => o.editor.create({ [o.own]: this.#id, [this.#other]: picked, ...(roleName && { roleName }) }));
         });
@@ -193,11 +193,11 @@ export class MembersView {
     }
 
     /**
-     * La nota de un equipo o una organizacion sin sede propia: la que hereda de quien tiene encima, que no se copia sino que se sube por el arbol para decirla.
+     * The note of a team or an organization without a site of its own: the one it inherits from whoever is above it, which is not copied but climbed up the tree to say it.
      *
      * @param {MasterEditor.Stores} repo
      * @param {{id: string}} entry
-     * @returns {Promise<string | undefined>} «Sede: Campo Norte, la de Club Pinar.»; sin nada, si tiene una propia o nadie de arriba la tiene
+     * @returns {Promise<string | undefined>} «Sede: Campo Norte, la de Club Pinar.»; nothing, if it has its own or nobody above has one
      */
     static async inheritedSite(repo, entry) {
         const sites = repo.storeOf('sites');
@@ -210,10 +210,10 @@ export class MembersView {
 
     /**
      * @param {{value: string, label: string}[]} choices
-     * @param {Record<string, any>[]} mine Lo que ya tiene la entrada abierta
-     * @param {'member' | 'memberOf'} other La otra punta de una pertenencia
-     * @param {boolean} once Si no se repite sitio
-     * @returns {{value: string, label: string}[]} Lo que se ofrece al añadir: con `once`, sin lo que ya esta (un usuario no se añade dos veces a su grupo); si no, todo, que un rol distinto en el mismo sitio es otra pertenencia
+     * @param {Record<string, any>[]} mine What the open entry already has
+     * @param {'member' | 'memberOf'} other The other end of a membership
+     * @param {boolean} once Whether a place is not repeated
+     * @returns {{value: string, label: string}[]} What is offered when adding: with `once`, without what is already there (a user is not added twice to their group); otherwise, everything, since a different role in the same place is another membership
      */
     static offered(choices, mine, other, once) {
         if (!once) return choices;
@@ -222,7 +222,7 @@ export class MembersView {
     }
 
     /**
-     * El rol se lee como un texto, y al pulsarlo se puede cambiar: Intro o salir de la caja lo guarda, y Esc lo deja como estaba.
+     * The role is read as text, and pressing it lets you change it: Enter or leaving the box saves it, and Esc leaves it as it was.
      *
      * @param {Record<string, any>} membership
      * @returns {HTMLElement}
@@ -246,7 +246,7 @@ export class MembersView {
         return slot;
     }
 
-    /** @param {string} value @returns {any} Una caja para el rol: Intro la deja escrita, sin guardar el formulario de fuera */
+    /** @param {string} value @returns {any} A box for the role: Enter leaves it written, without submitting the outer form */
     #roleInput(value) {
         const input = Elements.input(this.#document, { value, placeholder: this.#options.labels.role });
         input.addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); input.blur(); } });
@@ -268,16 +268,16 @@ export class MembersView {
 
 /**
  * @typedef {object} MembersView.Options
- * @property {Pick<MembershipEditor, 'list' | 'create' | 'remove'> & Partial<MembershipEditor>} editor Quien valida y escribe; `save` solo hace falta con roles
- * @property {'member' | 'memberOf'} own Que es la entrada abierta en una pertenencia: `memberOf` en un equipo u organizacion, `member` en una persona
- * @property {() => Promise<{value: string, label: string, group?: string, roleName?: string, order?: 'name' | 'first' | 'manual'}[]>} choices Lo que se puede elegir para la
- *   otra punta, cada vez que se lee. `group`: el titulo bajo el que sale; `roleName`: el rol con que entra, sin preguntarlo; `order`: como se ordena su grupo, por el
- *   nombre (lo de siempre), con la principal primero (★) o todo a mano (arrastrando)
- * @property {Partial<typeof MembersView.LABELS>} [labels] Por si alguna pantalla los quiere distintos
- * @property {boolean} [hideEmpty] Sin nadie no se ve: lo que casi ninguna entrada tiene, como las personas de un equipo de futbol
- * @property {boolean} [once] Al añadir no se ofrece lo que ya esta: para quien no repite sitio (los grupos de un usuario)
- * @property {boolean} [roles] `false`: sin rol, cuando la relacion no lo tiene, como los equipos de una organizacion
- * @property {{label: string, create: (name: string) => Promise<string>}[]} [creators] Lo que se puede crear desde aqui, si no esta entre lo que hay
- * @property {() => Promise<void>} [onChange] Que hacer cuando cambia algo
+ * @property {Pick<MembershipEditor, 'list' | 'create' | 'remove'> & Partial<MembershipEditor>} editor Whoever validates and writes; `save` is only needed with roles
+ * @property {'member' | 'memberOf'} own What the open entry is in a membership: `memberOf` in a team or organization, `member` in a person
+ * @property {() => Promise<{value: string, label: string, group?: string, roleName?: string, order?: 'name' | 'first' | 'manual'}[]>} choices What can be chosen for the
+ *   other end, each time it is read. `group`: the title under which it shows; `roleName`: the role it enters with, without asking; `order`: how its group is sorted, by
+ *   name (as usual), with the main one first (★) or all by hand (dragging)
+ * @property {Partial<typeof MembersView.LABELS>} [labels] In case a screen wants them different
+ * @property {boolean} [hideEmpty] Not visible with nobody: what almost no entry has, like the people of a football team
+ * @property {boolean} [once] When adding, what is already there is not offered: for whoever does not repeat a place (the groups of a user)
+ * @property {boolean} [roles] `false`: without a role, when the relationship does not have one, like the teams of an organization
+ * @property {{label: string, create: (name: string) => Promise<string>}[]} [creators] What can be created from here, if it is not among what exists
+ * @property {() => Promise<void>} [onChange] What to do when something changes
  * @property {Document} [document]
  */
