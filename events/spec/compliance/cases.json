@@ -1,0 +1,229 @@
+{
+  "description": "Cases of the events contract (see README.md); ordered steps with the expected answer. Draft.",
+  "datasets": {
+    "calendars": [
+      {"id":"cal-personal","name":"Personal","color":"#3366cc","sortOrder":1,"isVisible":true,"timeZone":"Europe/Madrid"},
+      {"id":"cal-sport","name":"Sport","color":"#cc3333","sortOrder":2,"isVisible":true}
+    ],
+    "events": [
+      {"id":"dentist","@type":"Event","uid":"dentist@example.org","title":"Dentist","start":"2026-12-01T10:00:00","timeZone":"Europe/Madrid","duration":"PT1H","calendarIds":{"cal-personal":true},"locations":{"l1":{"@type":"Location","name":"Clinic","links":{"k1":{"@type":"Link","href":"urn:pim:contacts:clinic","rel":"describedby","contentType":"application/jscontact+json"}}}},"participants":{"p1":{"@type":"Participant","name":"Dr. Vega","kind":"individual","roles":{"attendee":true},"links":{"k1":{"@type":"Link","href":"urn:pim:contacts:vega","rel":"describedby","contentType":"application/jscontact+json"}}}},"events.sources":[{"provider":"ics","ref":"abc@example.net"}]},
+      {"id":"xmas","@type":"Event","uid":"xmas@example.org","title":"Christmas","start":"2026-12-24T00:00:00","timeZone":null,"showWithoutTime":true,"duration":"P2D","calendarIds":{"cal-personal":true}},
+      {"id":"swim","@type":"Event","uid":"swim@example.org","title":"Swimming","start":"2026-11-30T18:00:00","timeZone":"Europe/Madrid","duration":"PT1H","recurrenceRules":[{"@type":"RecurrenceRule","frequency":"weekly","count":5}],"recurrenceOverrides":{"2026-12-14T18:00:00":{"excluded":true},"2026-12-21T18:00:00":{"start":"2026-12-21T19:00:00"}},"calendarIds":{"cal-personal":true}},
+      {"id":"gameday","@type":"Event","uid":"gameday@example.org","title":"Game day","start":"2026-12-06T13:00:00","timeZone":"Europe/Madrid","duration":"PT5H","events.role":"group","calendarIds":{"cal-sport":true}},
+      {"id":"gather","@type":"Event","uid":"gather@example.org","title":"Gathering","start":"2026-12-06T14:00:00","timeZone":"Europe/Madrid","duration":"PT1H","events.role":"gathering","relatedTo":{"gameday@example.org":{"@type":"Relation","relation":{"parent":true}}},"calendarIds":{"cal-sport":true}},
+      {"id":"match","@type":"Event","uid":"match@example.org","title":"Match","start":"2026-12-06T16:00:00","timeZone":"Europe/Madrid","duration":"PT1H45M","events.role":"core","relatedTo":{"gameday@example.org":{"@type":"Relation","relation":{"parent":true}}},"calendarIds":{"cal-sport":true}},
+      {"id":"shower","@type":"Event","uid":"shower@example.org","title":"Shower","duration":"PT30M","events.role":"shower","relatedTo":{"gameday@example.org":{"@type":"Relation","relation":{"parent":true}}},"calendarIds":{"cal-sport":true}},
+      {"id":"trip","@type":"Event","uid":"trip@example.org","title":"Flight home","timeZone":"Europe/Madrid","events.end":"2026-12-20T22:00:00","duration":"PT3H","events.role":"trip","events.route":[{"@type":"Location","name":"Airport","coordinates":"geo:41.30,2.08"},{"@type":"Location","name":"North Depot","links":{"k1":{"@type":"Link","href":"urn:pim:contacts:depot","rel":"describedby","contentType":"application/jscontact+json"}}}],"calendarIds":{"cal-personal":true}}
+    ]
+  },
+  "cases": [
+    {
+      "name": "get by ids returns the JSCalendar object whole, with references and sources as stored",
+      "conditions": "events",
+      "items": "events",
+      "steps": [
+        {"verb":"get","args":{"ids":["dentist"]},"expect":{"contains":{"list":[{"id":"dentist","@type":"Event","uid":"dentist@example.org","title":"Dentist","start":"2026-12-01T10:00:00","timeZone":"Europe/Madrid","duration":"PT1H","calendarIds":{"cal-personal":true},"locations":{"l1":{"@type":"Location","name":"Clinic","links":{"k1":{"@type":"Link","href":"urn:pim:contacts:clinic","rel":"describedby","contentType":"application/jscontact+json"}}}},"participants":{"p1":{"@type":"Participant","name":"Dr. Vega","kind":"individual","roles":{"attendee":true},"links":{"k1":{"@type":"Link","href":"urn:pim:contacts:vega","rel":"describedby","contentType":"application/jscontact+json"}}}},"events.sources":[{"provider":"ics","ref":"abc@example.net"}],"utcStart":"2026-12-01T09:00:00Z","utcEnd":"2026-12-01T10:00:00Z"}],"notFound":[]}},"capture":{"s0":"state"}}
+      ]
+    },
+    {
+      "name": "an all-day event is stored as JSCalendar says it: showWithoutTime, no zone, whole days",
+      "conditions": "events",
+      "items": "events",
+      "steps": [
+        {"verb":"get","args":{"ids":["xmas"],"properties":["start","timeZone","showWithoutTime","duration"]},"expect":{"contains":{"list":[{"id":"xmas","start":"2026-12-24T00:00:00","timeZone":null,"showWithoutTime":true,"duration":"P2D"}]}}}
+      ]
+    },
+    {
+      "name": "a floating event has a duration and no start, and nothing is worked out for it",
+      "conditions": "events",
+      "items": "events",
+      "steps": [
+        {"verb":"get","args":{"ids":["shower"],"properties":["start","duration","events.end","utcStart","utcEnd","events.role"]},"expect":{"contains":{"list":[{"id":"shower","duration":"PT30M","events.role":"shower"}]}}}
+      ]
+    },
+    {
+      "name": "an event anchored on its end keeps events.end and duration, and the store works out utcStart and utcEnd",
+      "conditions": "events",
+      "items": "events",
+      "steps": [
+        {"verb":"get","args":{"ids":["trip"],"properties":["start","events.end","duration","utcStart","utcEnd","events.route"]},"expect":{"contains":{"list":[{"id":"trip","events.end":"2026-12-20T22:00:00","duration":"PT3H","utcStart":"2026-12-20T18:00:00Z","utcEnd":"2026-12-20T21:00:00Z","events.route":[{"@type":"Location","name":"Airport","coordinates":"geo:41.30,2.08"},{"@type":"Location","name":"North Depot","links":{"k1":{"@type":"Link","href":"urn:pim:contacts:depot","rel":"describedby","contentType":"application/jscontact+json"}}}]}]}}}
+      ]
+    },
+    {
+      "name": "query between two dates: events that touch the stretch, by start; the floating one is in none",
+      "conditions": "events",
+      "optional": "recurrence",
+      "items": "events",
+      "steps": [
+        {"verb":"query","args":{"filter":{"after":"2026-12-06T00:00:00Z","before":"2026-12-07T00:00:00Z"},"sort":[{"property":"start","isAscending":true}]},"expect":{"contains":{"ids":["gameday","gather","match"],"position":0}}},
+        {"verb":"query","args":{"filter":{"after":"2026-12-06T15:30:00Z","before":"2026-12-06T16:00:00Z"},"sort":[{"property":"start","isAscending":true}]},"expect":{"contains":{"ids":["gameday","match"]}}},
+        {"verb":"query","args":{"filter":{"after":"2026-12-06T16:45:00Z","before":"2026-12-06T17:30:00Z"}},"expect":{"contains":{"ids":["gameday"]}}}
+      ]
+    },
+    {
+      "name": "query between two dates without expanding: a recurring event is returned once if any of its times is in the stretch",
+      "conditions": "events",
+      "optional": "recurrence",
+      "items": "events",
+      "steps": [
+        {"verb":"query","args":{"filter":{"after":"2026-12-06T23:00:00Z","before":"2026-12-22T23:00:00Z"},"sort":[{"property":"start","isAscending":true}]},"expect":{"contains":{"ids":["swim","trip"]}}}
+      ]
+    },
+    {
+      "name": "query between two dates with expandRecurrences gives the times of a recurring event, without the excluded one and with the moved one",
+      "conditions": "events",
+      "optional": "recurrence",
+      "items": "events",
+      "steps": [
+        {"verb":"query","args":{"filter":{"after":"2026-12-06T23:00:00Z","before":"2026-12-22T23:00:00Z"},"sort":[{"property":"start","isAscending":true}],"expandRecurrences":true,"calculateTotal":true},"expect":{"contains":{"ids":["swim#2026-12-07T18:00:00","trip","swim#2026-12-21T18:00:00"],"total":3}}}
+      ]
+    },
+    {
+      "name": "get of an occurrence id gives the event as that time: overrides applied, recurrence removed; an excluded or unknown time is notFound",
+      "conditions": "events",
+      "optional": "recurrence",
+      "items": "events",
+      "steps": [
+        {"verb":"get","args":{"ids":["swim#2026-12-21T18:00:00","swim#2026-12-07T18:00:00","swim#2026-12-14T18:00:00","swim#2026-12-08T18:00:00"],"properties":["uid","start","duration","recurrenceId","recurrenceIdTimeZone","recurrenceRules","recurrenceOverrides"]},"expect":{"contains":{"list":[{"id":"swim#2026-12-21T18:00:00","uid":"swim@example.org","start":"2026-12-21T19:00:00","duration":"PT1H","recurrenceId":"2026-12-21T18:00:00","recurrenceIdTimeZone":"Europe/Madrid"},{"id":"swim#2026-12-07T18:00:00","uid":"swim@example.org","start":"2026-12-07T18:00:00","duration":"PT1H","recurrenceId":"2026-12-07T18:00:00","recurrenceIdTimeZone":"Europe/Madrid"}],"notFound":["swim#2026-12-14T18:00:00","swim#2026-12-08T18:00:00"]}}}
+      ]
+    },
+    {
+      "name": "query: a zoneless all-day event is read in the timeZone of the query",
+      "conditions": "events",
+      "optional": "recurrence",
+      "items": "events",
+      "steps": [
+        {"verb":"query","args":{"filter":{"after":"2026-12-25T23:30:00Z","before":"2026-12-26T00:30:00Z"},"timeZone":"UTC"},"expect":{"contains":{"ids":["xmas"]}}},
+        {"verb":"query","args":{"filter":{"after":"2026-12-25T23:30:00Z","before":"2026-12-26T00:30:00Z"},"timeZone":"Europe/Madrid"},"expect":{"contains":{"ids":[]}}}
+      ]
+    },
+    {
+      "name": "query: parent finds the members of a group made with relatedTo, including the floating one; role finds by events.role",
+      "conditions": "events",
+      "items": "events",
+      "steps": [
+        {"verb":"query","args":{"filter":{"parent":"gameday@example.org"}},"expect":{"contains":{"ids":["gather","match","shower"]}}},
+        {"verb":"query","args":{"filter":{"parent":"gameday@example.org","role":"shower"}},"expect":{"contains":{"ids":["shower"]}}},
+        {"verb":"query","args":{"filter":{"parent":"nobody@example.org"}},"expect":{"contains":{"ids":[]}}}
+      ]
+    },
+    {
+      "name": "query: source finds the event whose id in a provider is X",
+      "conditions": "events",
+      "items": "events",
+      "steps": [
+        {"verb":"query","args":{"filter":{"source":{"provider":"ics","ref":"abc@example.net"}}},"expect":{"contains":{"ids":["dentist"]}}},
+        {"verb":"query","args":{"filter":{"source":{"provider":"caldav","ref":"abc@example.net"}}},"expect":{"contains":{"ids":[]}}}
+      ]
+    },
+    {
+      "name": "query: inCalendars, combined with NOT and OR",
+      "conditions": "events",
+      "items": "events",
+      "steps": [
+        {"verb":"query","args":{"filter":{"inCalendars":["cal-sport"]}},"expect":{"contains":{"ids":["gameday","gather","match","shower"]}}},
+        {"verb":"query","args":{"filter":{"operator":"NOT","conditions":[{"inCalendars":["cal-sport"]}]}},"expect":{"contains":{"ids":["dentist","xmas","swim","trip"]}}},
+        {"verb":"query","args":{"filter":{"operator":"OR","conditions":[{"uid":"dentist@example.org"},{"uid":"match@example.org"}]}},"expect":{"contains":{"ids":["dentist","match"]}}}
+      ]
+    },
+    {
+      "name": "query: place and participant find the events that refer to a contact entry by id",
+      "conditions": "events",
+      "items": "events",
+      "steps": [
+        {"verb":"query","args":{"filter":{"place":"clinic"}},"expect":{"contains":{"ids":["dentist"]}}},
+        {"verb":"query","args":{"filter":{"place":"depot"}},"expect":{"contains":{"ids":["trip"]}}},
+        {"verb":"query","args":{"filter":{"participant":"vega"}},"expect":{"contains":{"ids":["dentist"]}}},
+        {"verb":"query","args":{"filter":{"participant":"clinic"}},"expect":{"contains":{"ids":[]}}}
+      ]
+    },
+    {
+      "name": "set create: the store gives an id and, if none is given, the uid is the id; the object is read back as written",
+      "conditions": "events",
+      "items": "events",
+      "steps": [
+        {"verb":"set","args":{"create":{"n1":{"@type":"Event","title":"Checkup","start":"2026-12-30T09:00:00","timeZone":"Europe/Madrid","duration":"PT30M","calendarIds":{"cal-personal":true}}}},"expect":{"contains":{"notCreated":{}}},"capture":{"id1":"created.n1.id"}},
+        {"verb":"get","args":{"ids":[{"$ref":"id1"}],"properties":["title","uid","start","duration","utcStart"]},"expect":{"contains":{"list":[{"id":{"$ref":"id1"},"title":"Checkup","uid":{"$ref":"id1"},"start":"2026-12-30T09:00:00","duration":"PT30M","utcStart":"2026-12-30T08:00:00Z"}]}}}
+      ]
+    },
+    {
+      "name": "set update: a patch on recurrenceOverrides excludes one time, and the expanded query no longer gives it",
+      "conditions": "events",
+      "optional": "recurrence",
+      "items": "events",
+      "steps": [
+        {"verb":"query","args":{"filter":{"after":"2026-12-27T00:00:00Z","before":"2026-12-30T00:00:00Z"},"expandRecurrences":true},"expect":{"contains":{"ids":["swim#2026-12-28T18:00:00"]}}},
+        {"verb":"set","args":{"update":{"swim":{"recurrenceOverrides/2026-12-28T18:00:00":{"excluded":true}}}},"expect":{"contains":{"updated":{"swim":null},"notUpdated":{}}}},
+        {"verb":"query","args":{"filter":{"after":"2026-12-27T00:00:00Z","before":"2026-12-30T00:00:00Z"},"expandRecurrences":true},"expect":{"contains":{"ids":[]}}},
+        {"verb":"get","args":{"ids":["swim"],"properties":["recurrenceOverrides"]},"expect":{"contains":{"list":[{"id":"swim","recurrenceOverrides":{"2026-12-14T18:00:00":{"excluded":true},"2026-12-21T18:00:00":{"start":"2026-12-21T19:00:00"},"2026-12-28T18:00:00":{"excluded":true}}}]}}}
+      ]
+    },
+    {
+      "name": "set with a bad property is refused for that object only: bad value, a start and an end together, an unknown property, a read-only one, a recurrence with no start, no time at all, an unknown events. name",
+      "conditions": "events",
+      "items": "events",
+      "steps": [
+        {"verb":"set","args":{"create":{
+          "a":{"@type":"Event","title":"x","start":"tomorrow"},
+          "b":{"@type":"Event","title":"x","start":"2026-12-30T09:00:00","colour":"red"},
+          "c":{"@type":"Event","title":"x","start":"2026-12-30T09:00:00","events.end":"2026-12-30T10:00:00","duration":"PT1H"},
+          "d":{"@type":"Event","title":"x","duration":"PT1H","recurrenceRules":[{"@type":"RecurrenceRule","frequency":"daily"}]},
+          "e":{"@type":"Event","title":"x","start":"2026-12-30T09:00:00","utcStart":"2026-12-30T08:00:00Z"},
+          "f":{"@type":"Event","title":"x"},
+          "g":{"@type":"Event","title":"x","start":"2026-12-30T09:00:00","events.colour":"red"},
+          "h":{"@type":"Event","title":"ok","start":"2026-12-30T09:00:00","timeZone":"Europe/Madrid","duration":"PT1H","calendarIds":{"cal-personal":true}}
+        }},"expect":{"contains":{"notCreated":{
+          "a":{"type":"invalidProperties","properties":["start"]},
+          "b":{"type":"invalidProperties","properties":["colour"]},
+          "c":{"type":"invalidProperties","properties":["events.end"]},
+          "d":{"type":"invalidProperties","properties":["recurrenceRules"]},
+          "e":{"type":"invalidProperties","properties":["utcStart"]},
+          "f":{"type":"invalidProperties","properties":["start","duration","events.end"]},
+          "g":{"type":"invalidProperties","properties":["events.colour"]}
+        }}},"capture":{"idh":"created.h.id"}},
+        {"verb":"query","args":{"filter":{"title":"x"}},"expect":{"contains":{"ids":[]}}},
+        {"verb":"get","args":{"ids":[{"$ref":"idh"}],"properties":["title"]},"expect":{"contains":{"list":[{"id":{"$ref":"idh"},"title":"ok"}]}}}
+      ]
+    },
+    {
+      "name": "set update: a patch that would leave the event with no time at all is refused whole, and nothing changes",
+      "conditions": "events",
+      "items": "events",
+      "steps": [
+        {"verb":"get","args":{"ids":[]},"expect":{"contains":{"list":[],"notFound":[]}},"capture":{"s0":"state"}},
+        {"verb":"set","args":{"update":{"dentist":{"title":"Dentist (moved)","start":null,"duration":null}}},"expect":{"contains":{"updated":{},"notUpdated":{"dentist":{"type":"invalidProperties","properties":["start","duration","events.end"]}}}}},
+        {"verb":"get","args":{"ids":["dentist"],"properties":["title","start","duration"]},"expect":{"contains":{"list":[{"id":"dentist","title":"Dentist","start":"2026-12-01T10:00:00","duration":"PT1H"}],"state":{"$ref":"s0"}}}}
+      ]
+    },
+    {
+      "name": "set keeps the extensions of other owners and the events. ones it knows, and does not interpret them",
+      "conditions": "events",
+      "items": "events",
+      "steps": [
+        {"verb":"set","args":{"create":{"n1":{"@type":"Event","title":"Pinned","start":"2026-12-30T09:00:00","timeZone":"Europe/Madrid","calendar.pinned":true,"calendar.kind":{"deep":[1,2]},"events.role":"core"}}},"expect":{"contains":{"notCreated":{}}},"capture":{"id1":"created.n1.id"}},
+        {"verb":"get","args":{"ids":[{"$ref":"id1"}],"properties":["calendar.pinned","calendar.kind","events.role"]},"expect":{"contains":{"list":[{"id":{"$ref":"id1"},"calendar.pinned":true,"calendar.kind":{"deep":[1,2]},"events.role":"core"}]}}},
+        {"verb":"query","args":{"filter":{"role":"core"}},"expect":{"contains":{"ids":["match",{"$ref":"id1"}]}}}
+      ]
+    },
+    {
+      "name": "changes since a state: updated and destroyed are ids of events; a change inside the overrides is an update of the event, never an occurrence id",
+      "conditions": "events",
+      "items": "events",
+      "steps": [
+        {"verb":"get","args":{"ids":[]},"expect":{"contains":{"list":[],"notFound":[]}},"capture":{"s0":"state"}},
+        {"verb":"set","args":{"update":{"dentist":{"title":"Dentist (moved)"},"swim":{"recurrenceOverrides/2026-12-28T18:00:00":{"excluded":true}}},"destroy":["xmas"]},"expect":{"contains":{"updated":{"dentist":null,"swim":null},"destroyed":["xmas"],"oldState":{"$ref":"s0"}}},"capture":{"s1":"newState"}},
+        {"verb":"changes","args":{"sinceState":{"$ref":"s0"}},"expect":{"contains":{"oldState":{"$ref":"s0"},"newState":{"$ref":"s1"},"hasMoreChanges":false,"created":[],"updated":["dentist","swim"],"destroyed":["xmas"]}}},
+        {"verb":"changes","args":{"sinceState":{"$ref":"s1"}},"expect":{"contains":{"created":[],"updated":[],"destroyed":[]}}}
+      ]
+    },
+    {
+      "name": "Calendar get returns the calendars, whole or by properties",
+      "conditions": "calendars",
+      "items": "calendars",
+      "steps": [
+        {"verb":"get","args":{},"expect":{"contains":{"list":[{"id":"cal-personal","name":"Personal","color":"#3366cc","sortOrder":1,"isVisible":true,"timeZone":"Europe/Madrid"},{"id":"cal-sport","name":"Sport","color":"#cc3333","sortOrder":2,"isVisible":true}],"notFound":[]}}},
+        {"verb":"get","args":{"ids":["cal-sport","ghost"],"properties":["name"]},"expect":{"contains":{"list":[{"id":"cal-sport","name":"Sport"}],"notFound":["ghost"]}}}
+      ]
+    }
+  ]
+}
