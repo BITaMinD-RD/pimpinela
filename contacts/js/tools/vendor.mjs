@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Generates the copies in js/ that come from webutils, which lives next to this repository (`../../webutils`):
+ * Generates the copies in js/ that come from webutils, which lives next to this repository (`../../../webutils`):
  * the text search, the form behaviours and the history behaviour that contacts-ui imports, as `../text/`, `../forms/` and `../history/`, the same relative paths it has in every application.
  *
  * A copy is not edited by hand: it is changed in its repository, committed there and generated again with this. Each one has a MANIFEST.json
@@ -27,4 +27,4 @@ export const COPIES = [
   { repo: 'webutils', path: 'js/history', out: 'history' },
 ];
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) run(COPIES, ROOT, process.argv.slice(2), join(ROOT, '..', '..'));
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) run(COPIES, ROOT, process.argv.slice(2), join(ROOT, '..', '..', '..'));

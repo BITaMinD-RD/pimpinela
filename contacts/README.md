@@ -23,9 +23,9 @@ The full model (data, contract, editors, deletion policy, who does what) is expl
 | [`spec/`](spec/) | the model and the contract ([`MODEL.md`](spec/MODEL.md)), the comparison with the standards ([`ROSETTA.md`](spec/ROSETTA.md)), the wire protocol ([`WIRE.md`](spec/WIRE.md)) and the cases ([`compliance/`](spec/compliance/): `cases.json` and how to read it). It is the source; it depends on no language | none |
 | [`python/`](python/) | the `rosetta` package: list and SQLite stores, the wire protocol, sign-in and the LDAP adapter. Standard library only | Python >= 3.10 |
 | [`js/contacts/`](js/contacts/) | the JavaScript core: stores, headless editors, the wire protocol, JSContact and the case reader. No dependencies | ES modules |
-| [`js/contacts-ui/`](js/contacts-ui/) | the screens of the core: master editor view, members, users, details, sources. Imports `../contacts/`, `../forms/`, `../history/` and `../text/`; needs Web Awesome and [webawesome-extras](../webawesome-extras) (the `wax-*` elements) loaded by the page | ES modules |
+| [`js/contacts-ui/`](js/contacts-ui/) | the screens of the core: master editor view, members, users, details, sources. Imports `../contacts/`, `../forms/`, `../history/` and `../text/`; needs Web Awesome and [webawesome-extras](../../webawesome-extras) (the `wax-*` elements) loaded by the page | ES modules |
 | [`plugins/vcard/`](plugins/vcard/) | the vCard plugin: reads and writes `.vcf` files and bridges their cards to entries. Imports the core as `contacts-rosetta/contacts/...` and needs [ical.js](https://github.com/kewisch/ical.js) (optional, only for whoever uses it) | ES modules |
-| `js/vendor/`, `js/forms/`, `js/history/`, `js/text/` | **generated copies** of modules of [webutils](../webutils) (see below); not edited here | ES modules |
+| `js/vendor/`, `js/forms/`, `js/history/`, `js/text/` | **generated copies** of modules of [webutils](../../webutils) (see below); not edited here | ES modules |
 
 ## Tests
 
@@ -50,7 +50,7 @@ Each module is tested on its own and reads the cases from `spec/compliance/cases
 - **JavaScript**: the application carries a **generated copy** of the core and never edits it. A script in the application copies only the
   sources of `js/contacts/`, `js/contacts-ui/` and `plugins/vcard/js/` (no tests or cases) and writes a `MANIFEST.json` with the commit it comes from and the hash of each
   file; a test in the application fails if someone edits the copy by hand. The script refuses to copy from a repository with
-  uncommitted changes. The script is `js/vendor/Vendor.js` of [webutils](../webutils), which is where it lives; the application only lists
+  uncommitted changes. The script is `js/vendor/Vendor.js` of [webutils](../../webutils), which is where it lives; the application only lists
   what it takes (`tools/vendor.mjs` in the calendar application).
 
 Change it here, commit it here, and regenerate the copy.
@@ -65,7 +65,7 @@ Every file lives in exactly one repository. Rosetta itself carries generated cop
 | `js/forms/`, `js/history/`, `js/text/` | `webutils/js/forms`, `webutils/js/history`, `webutils/js/text` | the behaviours (`Dirty`, `ButtonLabel`; `BackClose`) and the tolerant search the screens in `js/contacts-ui/` import as `../forms/`, `../history/` and `../text/`: the same relative paths they have in every application, where all the libraries sit side by side under `lib/` |
 | `js/vendor/` | `webutils/js/vendor` | the tool that makes and checks these copies |
 
-They are not edited by hand: change them in their repository, commit there, and run `node js/tools/vendor.mjs` (it looks for `../webutils`; another
+They are not edited by hand: change them in their repository, commit there, and run `node js/tools/vendor.mjs` (it looks for `../../webutils`; another
 path with `webutils=/path` or `VENDOR_WEBUTILS`). It refuses to copy from a repository with uncommitted changes. `js/tools/test/Manifest.test.js` fails if a
 copy differs from its manifest.
 

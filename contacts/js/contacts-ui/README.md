@@ -9,7 +9,7 @@ and writes is the `SiteEditor` that the application gives it (`editor`), so it k
 
 It imports the sibling folders `../contacts/` (`Sources`, `OrganizationsEntry`, `Membership`, ...), `../forms/`, `../history/` and `../text/`. In Rosetta all but the first
 are **generated copies** of modules of `webutils` (see the README of the repository); in an application all of them sit side by side under `lib/`, so
-the relative imports are the same everywhere. It needs Web Awesome loaded by the page (the `wa-dialog` and `wa-color-picker`). The lists, the comboboxes and the question when removing are the `wax-*` elements of [webawesome-extras](../../../webawesome-extras) (`wax-item-list`, `wax-combobox`, `wax-list-manager`, `wax-ask-each`), which the screens create by their tag: the page loads them (its autoloader, `webawesome-extras.loader.js`) and has Lit in its import map. The copy that applications carry of this
+the relative imports are the same everywhere. It needs Web Awesome loaded by the page (the `wa-dialog` and `wa-color-picker`). The lists, the comboboxes and the question when removing are the `wax-*` elements of [webawesome-extras](../../../../webawesome-extras) (`wax-item-list`, `wax-combobox`, `wax-list-manager`, `wax-ask-each`), which the screens create by their tag: the page loads them (its autoloader, `webawesome-extras.loader.js`) and has Lit in its import map. The copy that applications carry of this
 folder is generated too: it is changed here.
 
 ## Tests
