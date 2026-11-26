@@ -1,0 +1,8 @@
+{
+  "name": "pimpinela",
+  "private": true,
+  "workspaces": ["contacts"],
+  "scripts": {
+    "test": "npm test --workspace contacts"
+  }
+}
