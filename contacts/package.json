@@ -1,0 +1,43 @@
+{
+  "name": "contacts-rosetta",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "The JavaScript side of Rosetta, a contract for contacts, organizations and directories: the core (contacts), its screens (contacts-ui), which need Web Awesome and webawesome-extras loaded by the page, and the vCard plugin, which needs ical.js",
+  "keywords": ["contacts", "organizations", "directory", "jscontact", "jmap", "rfc9553", "vcard", "rosetta"],
+  "license": "GPL-3.0-or-later",
+  "exports": {
+    "./contacts/*": "./js/contacts/*",
+    "./contacts-ui/*": "./js/contacts-ui/*",
+    "./forms/*": "./js/forms/*",
+    "./history/*": "./js/history/*",
+    "./text/*": "./js/text/*",
+    "./plugins/vcard/*": "./plugins/vcard/js/*",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "js/contacts",
+    "js/contacts-ui",
+    "js/forms",
+    "js/history",
+    "js/text",
+    "plugins/vcard/js",
+    "!**/test",
+    "!**/*.test.js",
+    "!js/contacts/compliance",
+    "!js/contacts/package.json",
+    "!js/contacts-ui/package.json"
+  ],
+  "peerDependencies": {
+    "ical.js": "^2.2.1"
+  },
+  "peerDependenciesMeta": {
+    "ical.js": { "optional": true }
+  },
+  "devDependencies": {
+    "ical.js": "2.2.1"
+  },
+  "scripts": {
+    "test": "node --test js/contacts/test/*.test.js js/contacts-ui/test/*.test.js js/tools/test/*.test.js plugins/vcard/js/test/*.test.js",
+    "test:vcard": "node --test plugins/vcard/js/test/*.test.js"
+  }
+}

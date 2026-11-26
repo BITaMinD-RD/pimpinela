@@ -1,0 +1,11 @@
+{
+  "source": "webutils",
+  "path": "js/forms",
+  "commit": "8723669a4db7425f469ea3cd89b66e4c1e0e1271",
+  "files": {
+    "ButtonLabel.js": "422e8e12ea8a0e6343b780b37f95b8148ff34a1a2692d41e441292779cd8c4fa",
+    "Dirty.js": "1345dacb9027a17e4130a93e326ef285664847608f112dd6e5b847f656c69874",
+    "Typing.js": "cb3aeaf0827dbdc251a671a8daf3efe547556101d234df957a4dbbefaa8bbbd8",
+    "package.json": "7f330981360b2a07b37662a4e7baeab8c9815967cae16acfaf82ee87832198e0"
+  }
+}

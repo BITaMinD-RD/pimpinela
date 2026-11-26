@@ -1,0 +1,997 @@
+{
+  "description": "Cases of the store contract (see README.md); ordered steps with the expected answer",
+  "looseRoles": ["attends"],
+  "datasets": {
+    "entries": [
+      {"id":"acme","roles":["organization"],"name":"Harbor Mills","telephone":[{"value":"600 111 222","type":"office"}],"sources":[{"provider":"odoo","ref":"373"}]},
+      {"id":"sales","roles":["team"],"name":"Sales","familyName":"C"},
+      {"id":"depot","roles":["site"],"name":"Harbor Depot","lat":41.5,"lon":2.1,"address":{"addressLocality":"Rivertown","postalCode":"08201"}},
+      {"id":"ana","roles":["person","site"],"name":"Ana","familyName":"Peña","email":[{"value":"ana@example.org","type":"work"}],"lat":41.6,"lon":2.1,"sources":[{"provider":"odoo","ref":"9"},{"provider":"survey"}]},
+      {"id":"uma","roles":["person","user"],"name":"Uma","familyName":"Reed","userName":"uma.reed"},
+      {"id":"vic","roles":["person","user"],"name":"Vic","familyName":"Lopez","userName":"Vic.Lopez","active":false}
+    ],
+    "hierarchy": [
+      {"id":"h1","member":"ana","memberOf":"sales","roleName":"advisor"},
+      {"id":"h2","member":"ana","memberOf":"support","roleName":"worker"},
+      {"id":"h3","member":"sales","memberOf":"acme"},
+      {"id":"h4","member":"support","memberOf":"acme"},
+      {"id":"h5","member":"acme","memberOf":"holding"},
+      {"id":"h6","member":"ana","memberOf":"consortium","roleName":"attends"},
+      {"id":"h7","member":"bea","memberOf":"sales","roleName":"worker"},
+      {"id":"h8","member":"consortium","memberOf":"holding"}
+    ],
+    "memberships": [
+      {"id":"m1","member":"ana","memberOf":"sales","roleName":"advisor","position":2},
+      {"id":"m2","member":"luis","memberOf":"sales","position":1},
+      {"id":"m3","member":"sales","memberOf":"acme"},
+      {"id":"m4","member":"bea","memberOf":"sales","roleName":"worker","position":10}
+    ]
+  },
+  "cases": [
+    {
+      "name": "get without arguments returns every object, whole, with the state",
+      "conditions": "entries",
+      "items": "entries",
+      "steps": [
+        {"verb":"get","args":{},"expect":{"contains":{"list":[{"id":"acme","roles":["organization"],"name":"Harbor Mills","telephone":[{"value":"600 111 222","type":"office"}],"sources":[{"provider":"odoo","ref":"373"}]},{"id":"sales","roles":["team"],"name":"Sales","familyName":"C"},{"id":"depot","roles":["site"],"name":"Harbor Depot","lat":41.5,"lon":2.1,"address":{"addressLocality":"Rivertown","postalCode":"08201"}},{"id":"ana","roles":["person","site"],"name":"Ana","familyName":"Peña","email":[{"value":"ana@example.org","type":"work"}],"lat":41.6,"lon":2.1,"sources":[{"provider":"odoo","ref":"9"},{"provider":"survey"}]},{"id":"uma","roles":["person","user"],"name":"Uma","familyName":"Reed","userName":"uma.reed"},{"id":"vic","roles":["person","user"],"name":"Vic","familyName":"Lopez","userName":"Vic.Lopez","active":false}],"notFound":[]}},"capture":{"s0":"state"}}
+      ]
+    },
+    {
+      "name": "get with ids null is the same as without ids",
+      "conditions": "entries",
+      "items": "entries",
+      "steps": [
+        {"verb":"get","args":{"ids":null,"properties":null},"expect":{"contains":{"list":[{"id":"acme","roles":["organization"],"name":"Harbor Mills","telephone":[{"value":"600 111 222","type":"office"}],"sources":[{"provider":"odoo","ref":"373"}]},{"id":"sales","roles":["team"],"name":"Sales","familyName":"C"},{"id":"depot","roles":["site"],"name":"Harbor Depot","lat":41.5,"lon":2.1,"address":{"addressLocality":"Rivertown","postalCode":"08201"}},{"id":"ana","roles":["person","site"],"name":"Ana","familyName":"Peña","email":[{"value":"ana@example.org","type":"work"}],"lat":41.6,"lon":2.1,"sources":[{"provider":"odoo","ref":"9"},{"provider":"survey"}]},{"id":"uma","roles":["person","user"],"name":"Uma","familyName":"Reed","userName":"uma.reed"},{"id":"vic","roles":["person","user"],"name":"Vic","familyName":"Lopez","userName":"Vic.Lopez","active":false}],"notFound":[]}}}
+      ]
+    },
+    {
+      "name": "get by ids answers in the order asked, not the stored one",
+      "conditions": "entries",
+      "items": "entries",
+      "steps": [
+        {"verb":"get","args":{"ids":["ana","acme","depot"]},"expect":{"contains":{"list":[{"id":"ana","roles":["person","site"],"name":"Ana","familyName":"Peña","email":[{"value":"ana@example.org","type":"work"}],"lat":41.6,"lon":2.1,"sources":[{"provider":"odoo","ref":"9"},{"provider":"survey"}]},{"id":"acme","roles":["organization"],"name":"Harbor Mills","telephone":[{"value":"600 111 222","type":"office"}],"sources":[{"provider":"odoo","ref":"373"}]},{"id":"depot","roles":["site"],"name":"Harbor Depot","lat":41.5,"lon":2.1,"address":{"addressLocality":"Rivertown","postalCode":"08201"}}],"notFound":[]}}}
+      ]
+    },
+    {
+      "name": "get puts the ids that do not exist in notFound, in the order asked",
+      "conditions": "entries",
+      "items": "entries",
+      "steps": [
+        {"verb":"get","args":{"ids":["ghost","ana","phantom","acme"]},"expect":{"contains":{"list":[{"id":"ana","roles":["person","site"],"name":"Ana","familyName":"Peña","email":[{"value":"ana@example.org","type":"work"}],"lat":41.6,"lon":2.1,"sources":[{"provider":"odoo","ref":"9"},{"provider":"survey"}]},{"id":"acme","roles":["organization"],"name":"Harbor Mills","telephone":[{"value":"600 111 222","type":"office"}],"sources":[{"provider":"odoo","ref":"373"}]}],"notFound":["ghost","phantom"]}}}
+      ]
+    },
+    {
+      "name": "get with an empty list of ids returns nothing",
+      "conditions": "entries",
+      "items": "entries",
+      "steps": [
+        {"verb":"get","args":{"ids":[]},"expect":{"contains":{"list":[],"notFound":[]}}}
+      ]
+    },
+    {
+      "name": "get with properties returns only those, and always the id",
+      "conditions": "entries",
+      "items": "entries",
+      "steps": [
+        {"verb":"get","args":{"ids":["ana","depot"],"properties":["name","lat"]},"expect":{"contains":{"list":[{"id":"ana","name":"Ana","lat":41.6},{"id":"depot","name":"Harbor Depot","lat":41.5}]}}}
+      ]
+    },
+    {
+      "name": "get leaves out a requested property that the object does not have",
+      "conditions": "entries",
+      "items": "entries",
+      "steps": [
+        {"verb":"get","args":{"ids":["acme"],"properties":["name","lat"]},"expect":{"contains":{"list":[{"id":"acme","name":"Harbor Mills"}]}}}
+      ]
+    },
+    {
+      "name": "get with an empty list of properties returns only the ids",
+      "conditions": "entries",
+      "items": "entries",
+      "steps": [
+        {"verb":"get","args":{"ids":["acme","ana"],"properties":[]},"expect":{"contains":{"list":[{"id":"acme"},{"id":"ana"}]}}}
+      ]
+    },
+    {
+      "name": "get with properties and no ids returns every object reduced",
+      "conditions": "entries",
+      "items": "entries",
+      "steps": [
+        {"verb":"get","args":{"properties":["name"]},"expect":{"contains":{"list":[{"id":"acme","name":"Harbor Mills"},{"id":"sales","name":"Sales"},{"id":"depot","name":"Harbor Depot"},{"id":"ana","name":"Ana"},{"id":"uma","name":"Uma"},{"id":"vic","name":"Vic"}]}}}
+      ]
+    },
+    {
+      "name": "get does not change the state",
+      "conditions": "entries",
+      "items": "entries",
+      "steps": [
+        {"verb":"get","args":{"ids":[]},"expect":{"contains":{"list":[],"notFound":[]}},"capture":{"s0":"state"}},
+        {"verb":"get","args":{"ids":["acme"]},"expect":{"contains":{"state":{"$ref":"s0"}}}}
+      ]
+    },
+    {
+      "name": "query: without arguments returns every id as stored, with the fields of the response",
+      "conditions": "entries",
+      "items": "entries",
+      "steps": [
+        {"verb":"get","args":{"ids":[]},"expect":{"contains":{"list":[],"notFound":[]}},"capture":{"s0":"state"}},
+        {"verb":"query","args":{},"expect":{"response":{"queryState":{"$ref":"s0"},"canCalculateChanges":false,"position":0,"ids":["acme","sales","depot","ana","uma","vic"]}}}
+      ]
+    },
+    {
+      "name": "query: a null or an empty filter matches everything",
+      "conditions": "entries",
+      "items": "entries",
+      "steps": [
+        {"verb":"query","args":{"filter":null},"expect":{"contains":{"ids":["acme","sales","depot","ana","uma","vic"]}}},
+        {"verb":"query","args":{"filter":{}},"expect":{"contains":{"ids":["acme","sales","depot","ana","uma","vic"]}}}
+      ]
+    },
+    {
+      "name": "query: uid",
+      "conditions": "entries",
+      "items": "entries",
+      "steps": [
+        {"verb":"query","args":{"filter":{"uid":"ana"}},"expect":{"contains":{"ids":["ana"]}}},
+        {"verb":"query","args":{"filter":{"uid":"nobody"}},"expect":{"contains":{"ids":[]}}}
+      ]
+    },
+    {
+      "name": "query: kind: an organization is org, a team is group, a person is individual, a site is location",
+      "conditions": "entries",
+      "items": "entries",
+      "steps": [
+        {"verb":"query","args":{"filter":{"kind":"org"}},"expect":{"contains":{"ids":["acme"]}}},
+        {"verb":"query","args":{"filter":{"kind":"group"}},"expect":{"contains":{"ids":["sales"]}}},
+        {"verb":"query","args":{"filter":{"kind":"individual"}},"expect":{"contains":{"ids":["ana","uma","vic"]}}},
+        {"verb":"query","args":{"filter":{"kind":"location"}},"expect":{"contains":{"ids":["depot","ana"]}}},
+        {"verb":"query","args":{"filter":{"kind":"other"}},"expect":{"contains":{"ids":[]}}}
+      ]
+    },
+    {
+      "name": "query: role",
+      "conditions": "entries",
+      "items": "entries",
+      "steps": [
+        {"verb":"query","args":{"filter":{"role":"site"}},"expect":{"contains":{"ids":["depot","ana"]}}},
+        {"verb":"query","args":{"filter":{"role":"person"}},"expect":{"contains":{"ids":["ana","uma","vic"]}}},
+        {"verb":"query","args":{"filter":{"role":"team"}},"expect":{"contains":{"ids":["sales"]}}},
+        {"verb":"query","args":{"filter":{"role":"organization"}},"expect":{"contains":{"ids":["acme"]}}},
+        {"verb":"query","args":{"filter":{"role":"robot"}},"expect":{"contains":{"ids":[]}}}
+      ]
+    },
+    {
+      "name": "query: userName: the whole account name, without case and without spaces around it; a piece of it or no name at all does not match",
+      "conditions": "entries",
+      "items": "entries",
+      "steps": [
+        {"verb":"query","args":{"filter":{"userName":"uma.reed"}},"expect":{"contains":{"ids":["uma"]}}},
+        {"verb":"query","args":{"filter":{"userName":"  UMA.Reed "}},"expect":{"contains":{"ids":["uma"]}}},
+        {"verb":"query","args":{"filter":{"userName":"vic.lopez"}},"expect":{"contains":{"ids":["vic"]}}},
+        {"verb":"query","args":{"filter":{"userName":"uma"}},"expect":{"contains":{"ids":[]}}},
+        {"verb":"query","args":{"filter":{"userName":""}},"expect":{"contains":{"ids":[]}}},
+        {"verb":"query","args":{"filter":{"userName":"ana"}},"expect":{"contains":{"ids":[]}}}
+      ]
+    },
+    {
+      "name": "query: active: true or false; a user that does not say it is active",
+      "conditions": "entries",
+      "items": "entries",
+      "steps": [
+        {"verb":"query","args":{"filter":{"operator":"AND","conditions":[{"role":"user"},{"active":true}]}},"expect":{"contains":{"ids":["uma"]}}},
+        {"verb":"query","args":{"filter":{"operator":"AND","conditions":[{"role":"user"},{"active":false}]}},"expect":{"contains":{"ids":["vic"]}}},
+        {"verb":"set","args":{"update":{"uma":{"active":true},"vic":{"active":null}}},"expect":{"contains":{"updated":{"uma":null,"vic":null}}}},
+        {"verb":"query","args":{"filter":{"operator":"AND","conditions":[{"role":"user"},{"active":true}]}},"expect":{"contains":{"ids":["uma","vic"]}}},
+        {"verb":"query","args":{"filter":{"operator":"AND","conditions":[{"role":"user"},{"active":false}]}},"expect":{"contains":{"ids":[]}}}
+      ]
+    },
+    {
+      "name": "query: sort by userName: without case, and the entries that have none go last in both directions",
+      "conditions": "entries",
+      "items": "entries",
+      "steps": [
+        {"verb":"query","args":{"sort":[{"property":"userName"}]},"expect":{"contains":{"ids":["uma","vic","acme","sales","depot","ana"]}}},
+        {"verb":"query","args":{"sort":[{"property":"userName","isAscending":false}]},"expect":{"contains":{"ids":["vic","uma","acme","sales","depot","ana"]}}}
+      ]
+    },
+    {
+      "name": "query: name: without case or accents, every word in any order, and a word is a piece of the text",
+      "conditions": "entries",
+      "items": "entries",
+      "steps": [
+        {"verb":"query","args":{"filter":{"name":"PENA ana"}},"expect":{"contains":{"ids":["ana"]}}},
+        {"verb":"query","args":{"filter":{"name":"peña"}},"expect":{"contains":{"ids":["ana"]}}},
+        {"verb":"query","args":{"filter":{"name":"ana depot"}},"expect":{"contains":{"ids":[]}}},
+        {"verb":"query","args":{"filter":{"name":"depot harbor"}},"expect":{"contains":{"ids":["depot"]}}},
+        {"verb":"query","args":{"filter":{"name":"harb"}},"expect":{"contains":{"ids":["acme","depot"]}}}
+      ]
+    },
+    {
+      "name": "query: name does not look at the phones, the emails or the address",
+      "conditions": "entries",
+      "items": "entries",
+      "steps": [
+        {"verb":"query","args":{"filter":{"name":"600"}},"expect":{"contains":{"ids":[]}}},
+        {"verb":"query","args":{"filter":{"name":"example.org"}},"expect":{"contains":{"ids":[]}}},
+        {"verb":"query","args":{"filter":{"name":"rivertown"}},"expect":{"contains":{"ids":[]}}}
+      ]
+    },
+    {
+      "name": "query: text looks at names, addresses, phones, emails and their labels",
+      "conditions": "entries",
+      "items": "entries",
+      "steps": [
+        {"verb":"query","args":{"filter":{"text":"rivertown"}},"expect":{"contains":{"ids":["depot"]}}},
+        {"verb":"query","args":{"filter":{"text":"600"}},"expect":{"contains":{"ids":["acme"]}}},
+        {"verb":"query","args":{"filter":{"text":"office"}},"expect":{"contains":{"ids":["acme"]}}},
+        {"verb":"query","args":{"filter":{"text":"example.org"}},"expect":{"contains":{"ids":["ana"]}}},
+        {"verb":"query","args":{"filter":{"text":"work"}},"expect":{"contains":{"ids":["ana"]}}},
+        {"verb":"query","args":{"filter":{"text":"08201"}},"expect":{"contains":{"ids":["depot"]}}},
+        {"verb":"query","args":{"filter":{"text":"harbor"}},"expect":{"contains":{"ids":["acme","depot"]}}},
+        {"verb":"query","args":{"filter":{"text":"depot harbor"}},"expect":{"contains":{"ids":["depot"]}}},
+        {"verb":"query","args":{"filter":{"text":"harbor nowhere"}},"expect":{"contains":{"ids":[]}}}
+      ]
+    },
+    {
+      "name": "query: email",
+      "conditions": "entries",
+      "items": "entries",
+      "steps": [
+        {"verb":"query","args":{"filter":{"email":"example.org"}},"expect":{"contains":{"ids":["ana"]}}},
+        {"verb":"query","args":{"filter":{"email":"ANA@example"}},"expect":{"contains":{"ids":["ana"]}}},
+        {"verb":"query","args":{"filter":{"email":"work"}},"expect":{"contains":{"ids":["ana"]}}},
+        {"verb":"query","args":{"filter":{"email":"harbor"}},"expect":{"contains":{"ids":[]}}}
+      ]
+    },
+    {
+      "name": "query: phone",
+      "conditions": "entries",
+      "items": "entries",
+      "steps": [
+        {"verb":"query","args":{"filter":{"phone":"600 222"}},"expect":{"contains":{"ids":["acme"]}}},
+        {"verb":"query","args":{"filter":{"phone":"office"}},"expect":{"contains":{"ids":["acme"]}}},
+        {"verb":"query","args":{"filter":{"phone":"ana"}},"expect":{"contains":{"ids":[]}}}
+      ]
+    },
+    {
+      "name": "query: address",
+      "conditions": "entries",
+      "items": "entries",
+      "steps": [
+        {"verb":"query","args":{"filter":{"address":"08201"}},"expect":{"contains":{"ids":["depot"]}}},
+        {"verb":"query","args":{"filter":{"address":"Rivertown"}},"expect":{"contains":{"ids":["depot"]}}},
+        {"verb":"query","args":{"filter":{"address":"harbor"}},"expect":{"contains":{"ids":[]}}}
+      ]
+    },
+    {
+      "name": "query: source: the id in another system, as a number or as a text, or only the provider",
+      "conditions": "entries",
+      "items": "entries",
+      "steps": [
+        {"verb":"query","args":{"filter":{"source":{"provider":"odoo","ref":373}}},"expect":{"contains":{"ids":["acme"]}}},
+        {"verb":"query","args":{"filter":{"source":{"provider":"odoo","ref":"373"}}},"expect":{"contains":{"ids":["acme"]}}},
+        {"verb":"query","args":{"filter":{"source":{"provider":"odoo","ref":"9"}}},"expect":{"contains":{"ids":["ana"]}}},
+        {"verb":"query","args":{"filter":{"source":{"provider":"odoo"}}},"expect":{"contains":{"ids":["acme","ana"]}}},
+        {"verb":"query","args":{"filter":{"source":{"provider":"survey"}}},"expect":{"contains":{"ids":["ana"]}}},
+        {"verb":"query","args":{"filter":{"source":{"provider":"other"}}},"expect":{"contains":{"ids":[]}}},
+        {"verb":"query","args":{"filter":{"source":{"provider":"odoo","ref":"1"}}},"expect":{"contains":{"ids":[]}}}
+      ]
+    },
+    {
+      "name": "query: located: true those that say where they are, false the others",
+      "conditions": "entries",
+      "items": "entries",
+      "steps": [
+        {"verb":"query","args":{"filter":{"located":true}},"expect":{"contains":{"ids":["depot","ana"]}}},
+        {"verb":"query","args":{"filter":{"located":false}},"expect":{"contains":{"ids":["acme","sales","uma","vic"]}}}
+      ]
+    },
+    {
+      "name": "query: near: those that are at that distance in meters or less; those that say nowhere never are",
+      "conditions": "entries",
+      "items": "entries",
+      "steps": [
+        {"verb":"query","args":{"filter":{"near":{"lat":41.5,"lon":2.1,"meters":500}}},"expect":{"contains":{"ids":["depot"]}}},
+        {"verb":"query","args":{"filter":{"near":{"lat":41.5,"lon":2.1,"meters":20000}}},"expect":{"contains":{"ids":["depot","ana"]}}},
+        {"verb":"query","args":{"filter":{"near":{"lat":41.5,"lon":2.1,"meters":5}}},"expect":{"contains":{"ids":["depot"]}}},
+        {"verb":"query","args":{"filter":{"near":{"lat":10,"lon":10,"meters":1000}}},"expect":{"contains":{"ids":[]}}}
+      ]
+    },
+    {
+      "name": "query: the conditions of one filter all have to hold",
+      "conditions": "entries",
+      "items": "entries",
+      "steps": [
+        {"verb":"query","args":{"filter":{"role":"site","text":"harbor"}},"expect":{"contains":{"ids":["depot"]}}},
+        {"verb":"query","args":{"filter":{"role":"site","uid":"acme"}},"expect":{"contains":{"ids":[]}}}
+      ]
+    },
+    {
+      "name": "query: AND, OR and NOT join conditions, and they nest",
+      "conditions": "entries",
+      "items": "entries",
+      "steps": [
+        {"verb":"query","args":{"filter":{"operator":"AND","conditions":[{"role":"site"},{"located":true},{"text":"harbor"}]}},"expect":{"contains":{"ids":["depot"]}}},
+        {"verb":"query","args":{"filter":{"operator":"OR","conditions":[{"role":"team"},{"uid":"ana"}]}},"expect":{"contains":{"ids":["sales","ana"]}}},
+        {"verb":"query","args":{"filter":{"operator":"NOT","conditions":[{"role":"site"},{"role":"team"}]}},"expect":{"contains":{"ids":["acme","uma","vic"]}}},
+        {"verb":"query","args":{"filter":{"operator":"AND","conditions":[{"role":"site"},{"operator":"NOT","conditions":[{"role":"person"}]}]}},"expect":{"contains":{"ids":["depot"]}}},
+        {"verb":"query","args":{"filter":{"operator":"OR","conditions":[{"operator":"AND","conditions":[{"role":"site"},{"located":true}]},{"uid":"acme"}]}},"expect":{"contains":{"ids":["acme","depot","ana"]}}}
+      ]
+    },
+    {
+      "name": "query: a condition the store does not know is an error, not an empty answer",
+      "conditions": "entries",
+      "items": "entries",
+      "steps": [
+        {"verb":"query","args":{"filter":{"hasMember":"ana"}},"expect":{"error":"unsupportedFilter"}},
+        {"verb":"query","args":{"filter":{"role":"site","nope":1}},"expect":{"error":"unsupportedFilter"}},
+        {"verb":"query","args":{"filter":{"operator":"AND","conditions":[{"role":"site"},{"nope":1}]}},"expect":{"error":"unsupportedFilter"}},
+        {"verb":"query","args":{"filter":{"operator":"NOT","conditions":[{"operator":"OR","conditions":[{"nope":1}]}]}},"expect":{"error":"unsupportedFilter"}}
+      ]
+    },
+    {
+      "name": "query: an operator the store does not know is an error",
+      "conditions": "entries",
+      "items": "entries",
+      "steps": [
+        {"verb":"query","args":{"filter":{"operator":"XOR","conditions":[{"role":"site"}]}},"expect":{"error":"unsupportedFilter"}}
+      ]
+    },
+    {
+      "name": "query: a limit below zero is invalidArguments",
+      "conditions": "entries",
+      "items": "entries",
+      "steps": [
+        {"verb":"query","args":{"limit":-1},"expect":{"error":"invalidArguments"}}
+      ]
+    },
+    {
+      "name": "query: a sort without the property to sort by is unsupportedSort",
+      "conditions": "entries",
+      "items": "entries",
+      "steps": [
+        {"verb":"query","args":{"sort":[{"by":"name"}]},"expect":{"error":"unsupportedSort"}}
+      ]
+    },
+    {
+      "name": "query: sort by a property the store cannot sort by is unsupportedSort, alone or after one it can",
+      "conditions": "entries",
+      "items": "entries",
+      "steps": [
+        {"verb":"query","args":{"sort":[{"property":"telephone"}]},"expect":{"error":"unsupportedSort"}},
+        {"verb":"query","args":{"sort":[{"property":"name"},{"property":"nothing"}]},"expect":{"error":"unsupportedSort"}},
+        {"verb":"query","args":{"filter":{"role":"person"},"sort":[{"property":"sources","isAscending":false}]},"expect":{"error":"unsupportedSort"}}
+      ]
+    },
+    {
+      "name": "query on memberships: sort by a property of entries is unsupportedSort",
+      "conditions": "memberships",
+      "items": "memberships",
+      "steps": [
+        {"verb":"query","args":{"sort":[{"property":"name"}]},"expect":{"error":"unsupportedSort"}}
+      ]
+    },
+    {
+      "name": "query: sort ascending is the default; isAscending false reverses it",
+      "conditions": "entries",
+      "items": "entries",
+      "steps": [
+        {"verb":"query","args":{"sort":[{"property":"name"}]},"expect":{"contains":{"ids":["ana","depot","acme","sales","uma","vic"]}}},
+        {"verb":"query","args":{"sort":[{"property":"name","isAscending":true}]},"expect":{"contains":{"ids":["ana","depot","acme","sales","uma","vic"]}}},
+        {"verb":"query","args":{"sort":[{"property":"name","isAscending":false}]},"expect":{"contains":{"ids":["vic","uma","sales","acme","depot","ana"]}}}
+      ]
+    },
+    {
+      "name": "query: sort by several properties: the next one breaks the ties; what does not say the property goes last",
+      "conditions": "entries",
+      "items": "entries",
+      "steps": [
+        {"verb":"query","args":{"sort":[{"property":"lat"},{"property":"name"}]},"expect":{"contains":{"ids":["depot","ana","acme","sales","uma","vic"]}}},
+        {"verb":"query","args":{"sort":[{"property":"lat","isAscending":false},{"property":"name"}]},"expect":{"contains":{"ids":["ana","depot","acme","sales","uma","vic"]}}}
+      ]
+    },
+    {
+      "name": "query: sort works on the ids that pass the filter",
+      "conditions": "entries",
+      "items": "entries",
+      "steps": [
+        {"verb":"query","args":{"filter":{"role":"site"},"sort":[{"property":"name","isAscending":false}]},"expect":{"contains":{"ids":["depot","ana"]}}}
+      ]
+    },
+    {
+      "name": "query: position: from where, counting from the end if negative, and past the end there is nothing",
+      "conditions": "entries",
+      "items": "entries",
+      "steps": [
+        {"verb":"query","args":{"sort":[{"property":"name"}],"position":0},"expect":{"contains":{"ids":["ana","depot","acme","sales","uma","vic"],"position":0}}},
+        {"verb":"query","args":{"sort":[{"property":"name"}],"position":1},"expect":{"contains":{"ids":["depot","acme","sales","uma","vic"],"position":1}}},
+        {"verb":"query","args":{"sort":[{"property":"name"}],"position":-1},"expect":{"contains":{"ids":["vic"],"position":5}}},
+        {"verb":"query","args":{"sort":[{"property":"name"}],"position":-2},"expect":{"contains":{"ids":["uma","vic"],"position":4}}},
+        {"verb":"query","args":{"sort":[{"property":"name"}],"position":-10},"expect":{"contains":{"ids":["ana","depot","acme","sales","uma","vic"],"position":0}}},
+        {"verb":"query","args":{"sort":[{"property":"name"}],"position":6},"expect":{"contains":{"ids":[]}}},
+        {"verb":"query","args":{"sort":[{"property":"name"}],"position":9},"expect":{"contains":{"ids":[]}}}
+      ]
+    },
+    {
+      "name": "query: limit: at most that many, and zero is none",
+      "conditions": "entries",
+      "items": "entries",
+      "steps": [
+        {"verb":"query","args":{"sort":[{"property":"name"}],"limit":0},"expect":{"contains":{"ids":[]}}},
+        {"verb":"query","args":{"sort":[{"property":"name"}],"limit":2},"expect":{"contains":{"ids":["ana","depot"]}}},
+        {"verb":"query","args":{"sort":[{"property":"name"}],"limit":10},"expect":{"contains":{"ids":["ana","depot","acme","sales","uma","vic"]}}},
+        {"verb":"query","args":{"sort":[{"property":"name"}],"position":1,"limit":2},"expect":{"contains":{"ids":["depot","acme"],"position":1}}},
+        {"verb":"query","args":{"sort":[{"property":"name"}],"limit":null},"expect":{"contains":{"ids":["ana","depot","acme","sales","uma","vic"]}}}
+      ]
+    },
+    {
+      "name": "query: calculateTotal gives how many match in all, not in the piece; without it there is no total",
+      "conditions": "entries",
+      "items": "entries",
+      "steps": [
+        {"verb":"query","args":{"filter":{"role":"site"},"sort":[{"property":"name"}],"limit":1,"calculateTotal":true},"expect":{"contains":{"canCalculateChanges":false,"position":0,"ids":["ana"],"total":2}}},
+        {"verb":"query","args":{"sort":[{"property":"name"}],"position":1,"limit":2,"calculateTotal":true},"expect":{"contains":{"position":1,"ids":["depot","acme"],"total":6}}},
+        {"verb":"query","args":{"calculateTotal":false},"expect":{"contains":{"ids":["acme","sales","depot","ana","uma","vic"]}}}
+      ]
+    },
+    {
+      "name": "query: anchor: from the one with that id, moved anchorOffset, and position does not count",
+      "conditions": "entries",
+      "items": "entries",
+      "steps": [
+        {"verb":"query","args":{"sort":[{"property":"name"}],"anchor":"acme"},"expect":{"contains":{"ids":["acme","sales","uma","vic"],"position":2}}},
+        {"verb":"query","args":{"sort":[{"property":"name"}],"anchor":"acme","anchorOffset":-1},"expect":{"contains":{"ids":["depot","acme","sales","uma","vic"],"position":1}}},
+        {"verb":"query","args":{"sort":[{"property":"name"}],"anchor":"acme","anchorOffset":1},"expect":{"contains":{"ids":["sales","uma","vic"],"position":3}}},
+        {"verb":"query","args":{"sort":[{"property":"name"}],"anchor":"acme","anchorOffset":-1,"limit":2},"expect":{"contains":{"ids":["depot","acme"],"position":1}}},
+        {"verb":"query","args":{"sort":[{"property":"name"}],"anchor":"acme","anchorOffset":-10},"expect":{"contains":{"ids":["ana","depot","acme","sales","uma","vic"],"position":0}}},
+        {"verb":"query","args":{"sort":[{"property":"name"}],"anchor":"acme","anchorOffset":12},"expect":{"contains":{"ids":[]}}},
+        {"verb":"query","args":{"sort":[{"property":"name"}],"anchor":"ana","position":3},"expect":{"contains":{"ids":["ana","depot","acme","sales","uma","vic"],"position":0}}}
+      ]
+    },
+    {
+      "name": "query: anchor that is not among the results (it does not exist or the filter leaves it out) is anchorNotFound",
+      "conditions": "entries",
+      "items": "entries",
+      "steps": [
+        {"verb":"query","args":{"anchor":"nobody"},"expect":{"error":"anchorNotFound"}},
+        {"verb":"query","args":{"filter":{"role":"site"},"anchor":"acme"},"expect":{"error":"anchorNotFound"}}
+      ]
+    },
+    {
+      "name": "query: queryState is the state of the store, and changes when something changes",
+      "conditions": "entries",
+      "items": "entries",
+      "steps": [
+        {"verb":"get","args":{"ids":[]},"expect":{"contains":{"list":[],"notFound":[]}},"capture":{"s0":"state"}},
+        {"verb":"query","args":{},"expect":{"contains":{"queryState":{"$ref":"s0"}}},"capture":{"q0":"queryState"}},
+        {"verb":"set","args":{"update":{"acme":{"name":"Harbor Mills B"}}},"expect":{"contains":{"updated":{"acme":null}}}},
+        {"verb":"query","args":{},"expect":{"contains":{"queryState":{"$differs":"q0"}}},"capture":{"q1":"queryState"}},
+        {"verb":"get","args":{"ids":[]},"expect":{"contains":{"state":{"$ref":"q1"}}}}
+      ]
+    },
+    {
+      "name": "query on memberships: member, memberOf and roleName",
+      "conditions": "memberships",
+      "items": "memberships",
+      "steps": [
+        {"verb":"query","args":{"filter":{"member":"ana"}},"expect":{"contains":{"ids":["m1"]}}},
+        {"verb":"query","args":{"filter":{"memberOf":"sales"}},"expect":{"contains":{"ids":["m1","m2","m4"]}}},
+        {"verb":"query","args":{"filter":{"roleName":"advisor"}},"expect":{"contains":{"ids":["m1"]}}},
+        {"verb":"query","args":{"filter":{"memberOf":"sales","roleName":"worker"}},"expect":{"contains":{"ids":["m4"]}}},
+        {"verb":"query","args":{"filter":{"memberOf":"nowhere"}},"expect":{"contains":{"ids":[]}}},
+        {"verb":"query","args":{"filter":{"operator":"OR","conditions":[{"member":"luis"},{"memberOf":"acme"}]}},"expect":{"contains":{"ids":["m2","m3"]}}}
+      ]
+    },
+    {
+      "name": "query on memberships: a condition of entries is not known",
+      "conditions": "memberships",
+      "items": "memberships",
+      "steps": [
+        {"verb":"query","args":{"filter":{"role":"site"}},"expect":{"error":"unsupportedFilter"}},
+        {"verb":"query","args":{"filter":{"uid":"m1"}},"expect":{"error":"unsupportedFilter"}}
+      ]
+    },
+    {
+      "name": "query on memberships: numbers sort as numbers, and what has no value goes last whichever way",
+      "conditions": "memberships",
+      "items": "memberships",
+      "steps": [
+        {"verb":"query","args":{"filter":{"memberOf":"sales"},"sort":[{"property":"position"}]},"expect":{"contains":{"ids":["m2","m1","m4"]}}},
+        {"verb":"query","args":{"filter":{"memberOf":"sales"},"sort":[{"property":"position","isAscending":false}]},"expect":{"contains":{"ids":["m4","m1","m2"]}}},
+        {"verb":"query","args":{"filter":{"memberOf":"sales"},"sort":[{"property":"roleName"}]},"expect":{"contains":{"ids":["m1","m4","m2"]}}},
+        {"verb":"query","args":{"filter":{"memberOf":"sales"},"sort":[{"property":"roleName","isAscending":false}]},"expect":{"contains":{"ids":["m4","m1","m2"]}}}
+      ]
+    },
+    {
+      "name": "query on memberships: sort by several properties, each its own way",
+      "conditions": "memberships",
+      "items": "memberships",
+      "steps": [
+        {"verb":"query","args":{"sort":[{"property":"memberOf"},{"property":"position"}]},"expect":{"contains":{"ids":["m3","m2","m1","m4"]}}},
+        {"verb":"query","args":{"sort":[{"property":"memberOf","isAscending":false},{"property":"position","isAscending":false}]},"expect":{"contains":{"ids":["m4","m1","m2","m3"]}}}
+      ]
+    },
+    {
+      "name": "set: an empty call changes nothing and the state stays",
+      "conditions": "entries",
+      "items": "entries",
+      "steps": [
+        {"verb":"get","args":{"ids":[]},"expect":{"contains":{"list":[],"notFound":[]}},"capture":{"s0":"state"}},
+        {"verb":"set","args":{},"expect":{"response":{"oldState":{"$ref":"s0"},"newState":{"$ref":"s0"},"created":{},"updated":{},"destroyed":[],"notCreated":{},"notUpdated":{},"notDestroyed":{}}}}
+      ]
+    },
+    {
+      "name": "set: create without id: the store gives one back and the object can be read with it",
+      "conditions": "entries",
+      "items": "entries",
+      "steps": [
+        {"verb":"get","args":{"ids":[]},"expect":{"contains":{"list":[],"notFound":[]}},"capture":{"s0":"state"}},
+        {"verb":"set","args":{"create":{"a":{"roles":["person"],"name":"Luis"}}},"expect":{"contains":{"oldState":{"$ref":"s0"},"newState":{"$differs":"s0"},"notCreated":{},"updated":{},"destroyed":[]}},"capture":{"luis":"created.a.id"}},
+        {"verb":"get","args":{"ids":[{"$ref":"luis"}]},"expect":{"contains":{"list":[{"id":{"$ref":"luis"},"roles":["person"],"name":"Luis"}],"notFound":[]}}}
+      ]
+    },
+    {
+      "name": "set: several created without id get different ids",
+      "conditions": "entries",
+      "items": "entries",
+      "steps": [
+        {"verb":"set","args":{"create":{"a":{"name":"One"},"b":{"name":"Two"}}},"expect":{"contains":{"notCreated":{}}},"capture":{"one":"created.a.id","two":"created.b.id"}},
+        {"verb":"get","args":{"ids":[{"$ref":"one"},{"$ref":"two"}]},"expect":{"contains":{"list":[{"id":{"$ref":"one"},"name":"One"},{"id":{"$ref":"two"},"name":"Two"}]}}}
+      ]
+    },
+    {
+      "name": "set: create with id: that id is kept",
+      "optional": "clientId",
+      "conditions": "entries",
+      "items": "entries",
+      "steps": [
+        {"verb":"set","args":{"create":{"c":{"id":"bea","roles":["person"],"name":"Bea"}}},"expect":{"contains":{"created":{"c":{"id":"bea"}},"notCreated":{}}}},
+        {"verb":"get","args":{"ids":["bea"]},"expect":{"contains":{"list":[{"id":"bea","roles":["person"],"name":"Bea"}]}}}
+      ]
+    },
+    {
+      "name": "set: what is created is found by the filter like the rest",
+      "conditions": "entries",
+      "items": "entries",
+      "steps": [
+        {"verb":"set","args":{"create":{"c":{"roles":["site"],"name":"New Field"}}},"expect":{"contains":{"notCreated":{}}},"capture":{"field":"created.c.id"}},
+        {"verb":"query","args":{"filter":{"role":"site"}},"expect":{"contains":{"ids":["depot","ana",{"$ref":"field"}]}}},
+        {"verb":"query","args":{"filter":{"text":"new field"}},"expect":{"contains":{"ids":[{"$ref":"field"}]}}}
+      ]
+    },
+    {
+      "name": "set: create with an id that is already there is invalidProperties on id, and the old one stays",
+      "optional": "clientId",
+      "conditions": "entries",
+      "items": "entries",
+      "steps": [
+        {"verb":"get","args":{"ids":[]},"expect":{"contains":{"list":[],"notFound":[]}},"capture":{"s0":"state"}},
+        {"verb":"set","args":{"create":{"b":{"id":"acme","name":"copy"}}},"expect":{"response":{"oldState":{"$ref":"s0"},"newState":{"$ref":"s0"},"created":{},"updated":{},"destroyed":[],"notCreated":{"b":{"type":"invalidProperties","properties":["id"]}},"notUpdated":{},"notDestroyed":{}}}},
+        {"verb":"get","args":{"ids":["acme"]},"expect":{"contains":{"list":[{"id":"acme","roles":["organization"],"name":"Harbor Mills","telephone":[{"value":"600 111 222","type":"office"}],"sources":[{"provider":"odoo","ref":"373"}]}]}}}
+      ]
+    },
+    {
+      "name": "set: two created with the same id: the first enters and the second does not",
+      "optional": "clientId",
+      "conditions": "entries",
+      "items": "entries",
+      "steps": [
+        {"verb":"set","args":{"create":{"a":{"id":"x","name":"First"},"b":{"id":"x","name":"Second"}}},"expect":{"contains":{"created":{"a":{"id":"x"}},"notCreated":{"b":{"type":"invalidProperties","properties":["id"]}}}}},
+        {"verb":"get","args":{"ids":["x"]},"expect":{"contains":{"list":[{"id":"x","name":"First"}]}}}
+      ]
+    },
+    {
+      "name": "set: update changes the properties that the patch names and no others; null removes one",
+      "conditions": "entries",
+      "items": "entries",
+      "steps": [
+        {"verb":"set","args":{"update":{"ana":{"name":"Anna","familyName":null,"lat":42}}},"expect":{"contains":{"updated":{"ana":null},"notUpdated":{}}}},
+        {"verb":"get","args":{"ids":["ana"]},"expect":{"contains":{"list":[{"id":"ana","roles":["person","site"],"name":"Anna","email":[{"value":"ana@example.org","type":"work"}],"lat":42,"lon":2.1,"sources":[{"provider":"odoo","ref":"9"},{"provider":"survey"}]}]}}}
+      ]
+    },
+    {
+      "name": "set: update adds a property the object did not have",
+      "conditions": "entries",
+      "items": "entries",
+      "steps": [
+        {"verb":"set","args":{"update":{"sales":{"lat":41.9,"lon":2.2}}},"expect":{"contains":{"updated":{"sales":null}}}},
+        {"verb":"get","args":{"ids":["sales"]},"expect":{"contains":{"list":[{"id":"sales","roles":["team"],"name":"Sales","familyName":"C","lat":41.9,"lon":2.2}]}}}
+      ]
+    },
+    {
+      "name": "set: update by a path goes inside: into an object and into an item of a list that is there",
+      "conditions": "entries",
+      "items": "entries",
+      "steps": [
+        {"verb":"set","args":{"update":{"depot":{"address/postalCode":"08202","address/streetAddress":"Mill Street 1"},"ana":{"email/0/value":"ana@harbor.example"}}},"expect":{"contains":{"updated":{"depot":null,"ana":null}}}},
+        {"verb":"get","args":{"ids":["depot","ana"]},"expect":{"contains":{"list":[{"id":"depot","roles":["site"],"name":"Harbor Depot","lat":41.5,"lon":2.1,"address":{"addressLocality":"Rivertown","postalCode":"08202","streetAddress":"Mill Street 1"}},{"id":"ana","roles":["person","site"],"name":"Ana","familyName":"Peña","email":[{"value":"ana@harbor.example","type":"work"}],"lat":41.6,"lon":2.1,"sources":[{"provider":"odoo","ref":"9"},{"provider":"survey"}]}]}}}
+      ]
+    },
+    {
+      "name": "set: update with a whole value replaces what was there",
+      "conditions": "entries",
+      "items": "entries",
+      "steps": [
+        {"verb":"set","args":{"update":{"depot":{"address":{"addressLocality":"Hilltown"}},"acme":{"telephone":[]}}},"expect":{"contains":{"updated":{"depot":null,"acme":null}}}},
+        {"verb":"get","args":{"ids":["depot","acme"]},"expect":{"contains":{"list":[{"id":"depot","roles":["site"],"name":"Harbor Depot","lat":41.5,"lon":2.1,"address":{"addressLocality":"Hilltown"}},{"id":"acme","roles":["organization"],"name":"Harbor Mills","telephone":[],"sources":[{"provider":"odoo","ref":"373"}]}]}}}
+      ]
+    },
+    {
+      "name": "set: null on a path removes only that",
+      "conditions": "entries",
+      "items": "entries",
+      "steps": [
+        {"verb":"set","args":{"update":{"depot":{"address/postalCode":null}}},"expect":{"contains":{"updated":{"depot":null}}}},
+        {"verb":"get","args":{"ids":["depot"]},"expect":{"contains":{"list":[{"id":"depot","roles":["site"],"name":"Harbor Depot","lat":41.5,"lon":2.1,"address":{"addressLocality":"Rivertown"}}]}}}
+      ]
+    },
+    {
+      "name": "set: in a path ~1 is a slash and ~0 is a tilde",
+      "conditions": "entries",
+      "items": [{"id":"odd","name":"Odd","x/y":1,"x~y":2,"extra":{"p/q":3,"r~s":4}}],
+      "steps": [
+        {"verb":"set","args":{"update":{"odd":{"x~1y":10,"x~0y":20,"extra/p~1q":30,"extra/r~0s":40}}},"expect":{"contains":{"updated":{"odd":null}}}},
+        {"verb":"get","args":{"ids":["odd"]},"expect":{"contains":{"list":[{"id":"odd","name":"Odd","x/y":10,"x~y":20,"extra":{"p/q":30,"r~s":40}}]}}}
+      ]
+    },
+    {
+      "name": "set: a patch that cannot be applied is invalidPatch and changes nothing of that object",
+      "conditions": "entries",
+      "items": "entries",
+      "steps": [
+        {"verb":"get","args":{"ids":[]},"expect":{"contains":{"list":[],"notFound":[]}},"capture":{"s0":"state"}},
+        {"verb":"set","args":{"update":{"acme":{"missing/field":1},"ana":{"email/1":{"value":"b@example.org"}},"depot":{"address":{},"address/postalCode":"1"},"sales":{"roles/0":null},"ana2":{"name":"x"}}},"expect":{"contains":{"updated":{},"newState":{"$ref":"s0"},"notUpdated":{"acme":{"type":"invalidPatch"},"ana":{"type":"invalidPatch"},"depot":{"type":"invalidPatch"},"sales":{"type":"invalidPatch"},"ana2":{"type":"notFound"}}}}},
+        {"verb":"get","args":{"ids":["acme","ana","depot","sales"]},"expect":{"contains":{"list":[{"id":"acme","roles":["organization"],"name":"Harbor Mills","telephone":[{"value":"600 111 222","type":"office"}],"sources":[{"provider":"odoo","ref":"373"}]},{"id":"ana","roles":["person","site"],"name":"Ana","familyName":"Peña","email":[{"value":"ana@example.org","type":"work"}],"lat":41.6,"lon":2.1,"sources":[{"provider":"odoo","ref":"9"},{"provider":"survey"}]},{"id":"depot","roles":["site"],"name":"Harbor Depot","lat":41.5,"lon":2.1,"address":{"addressLocality":"Rivertown","postalCode":"08201"}},{"id":"sales","roles":["team"],"name":"Sales","familyName":"C"}]}}}
+      ]
+    },
+    {
+      "name": "set: when one path of a patch fails none of the others is applied",
+      "conditions": "entries",
+      "items": "entries",
+      "steps": [
+        {"verb":"set","args":{"update":{"acme":{"name":"Changed","nowhere/inside":1}}},"expect":{"contains":{"updated":{},"notUpdated":{"acme":{"type":"invalidPatch"}}}}},
+        {"verb":"get","args":{"ids":["acme"]},"expect":{"contains":{"list":[{"id":"acme","roles":["organization"],"name":"Harbor Mills","telephone":[{"value":"600 111 222","type":"office"}],"sources":[{"provider":"odoo","ref":"373"}]}]}}}
+      ]
+    },
+    {
+      "name": "set: a patch cannot change the id",
+      "conditions": "entries",
+      "items": "entries",
+      "steps": [
+        {"verb":"get","args":{"ids":[]},"expect":{"contains":{"list":[],"notFound":[]}},"capture":{"s0":"state"}},
+        {"verb":"set","args":{"update":{"sales":{"id":"other","name":"Changed"}}},"expect":{"response":{"oldState":{"$ref":"s0"},"newState":{"$ref":"s0"},"created":{},"updated":{},"destroyed":[],"notCreated":{},"notUpdated":{"sales":{"type":"invalidProperties","properties":["id"]}},"notDestroyed":{}}}},
+        {"verb":"get","args":{"ids":["sales","other"]},"expect":{"contains":{"list":[{"id":"sales","roles":["team"],"name":"Sales","familyName":"C"}],"notFound":["other"]}}}
+      ]
+    },
+    {
+      "name": "set: update and destroy of an id that does not exist are notFound",
+      "conditions": "entries",
+      "items": "entries",
+      "steps": [
+        {"verb":"get","args":{"ids":[]},"expect":{"contains":{"list":[],"notFound":[]}},"capture":{"s0":"state"}},
+        {"verb":"set","args":{"update":{"ghost":{"name":"x"}},"destroy":["phantom"]},"expect":{"response":{"oldState":{"$ref":"s0"},"newState":{"$ref":"s0"},"created":{},"updated":{},"destroyed":[],"notCreated":{},"notUpdated":{"ghost":{"type":"notFound"}},"notDestroyed":{"phantom":{"type":"notFound"}}}}}
+      ]
+    },
+    {
+      "name": "set: an id in update and in destroy: the update is not done (willDestroy) and the destroy is",
+      "conditions": "entries",
+      "items": "entries",
+      "steps": [
+        {"verb":"set","args":{"update":{"acme":{"name":"Late"}},"destroy":["acme"]},"expect":{"contains":{"updated":{},"notUpdated":{"acme":{"type":"willDestroy"}},"destroyed":["acme"],"notDestroyed":{}}}},
+        {"verb":"get","args":{"ids":["acme"]},"expect":{"contains":{"list":[],"notFound":["acme"]}}}
+      ]
+    },
+    {
+      "name": "set: willDestroy is only for the id in both; the other updates are done",
+      "conditions": "entries",
+      "items": "entries",
+      "steps": [
+        {"verb":"set","args":{"update":{"acme":{"name":"Late"},"ana":{"name":"Anna"}},"destroy":["acme","sales"]},"expect":{"contains":{"updated":{"ana":null},"notUpdated":{"acme":{"type":"willDestroy"}},"destroyed":["acme","sales"],"notDestroyed":{}}}},
+        {"verb":"get","args":{"ids":["ana"],"properties":["name"]},"expect":{"contains":{"list":[{"id":"ana","name":"Anna"}]}}}
+      ]
+    },
+    {
+      "name": "set: destroy removes the objects and the others stay",
+      "conditions": "entries",
+      "items": "entries",
+      "steps": [
+        {"verb":"set","args":{"destroy":["sales","acme"]},"expect":{"contains":{"destroyed":["sales","acme"],"notDestroyed":{}}}},
+        {"verb":"get","args":{"ids":["sales","acme","ana"]},"expect":{"contains":{"list":[{"id":"ana","roles":["person","site"],"name":"Ana","familyName":"Peña","email":[{"value":"ana@example.org","type":"work"}],"lat":41.6,"lon":2.1,"sources":[{"provider":"odoo","ref":"9"},{"provider":"survey"}]}],"notFound":["sales","acme"]}}},
+        {"verb":"query","args":{},"expect":{"contains":{"ids":["depot","ana","uma","vic"]}}}
+      ]
+    },
+    {
+      "name": "set: each object on its own: some enter, some do not, in the same call",
+      "optional": "clientId",
+      "conditions": "entries",
+      "items": "entries",
+      "steps": [
+        {"verb":"get","args":{"ids":[]},"expect":{"contains":{"list":[],"notFound":[]}},"capture":{"s0":"state"}},
+        {"verb":"set","args":{"create":{"a":{"id":"bea","name":"Bea"},"b":{"id":"acme"}},"update":{"ana":{"name":"Anna"},"ghost":{"name":"x"},"acme":{"a/b/c":1}},"destroy":["sales","phantom"]},"expect":{"contains":{"oldState":{"$ref":"s0"},"newState":{"$differs":"s0"},"created":{"a":{"id":"bea"}},"notCreated":{"b":{"type":"invalidProperties","properties":["id"]}},"updated":{"ana":null},"notUpdated":{"ghost":{"type":"notFound"},"acme":{"type":"invalidPatch"}},"destroyed":["sales"],"notDestroyed":{"phantom":{"type":"notFound"}}}}},
+        {"verb":"get","args":{"ids":["bea","ana","acme","sales"],"properties":["name"]},"expect":{"contains":{"list":[{"id":"bea","name":"Bea"},{"id":"ana","name":"Anna"},{"id":"acme","name":"Harbor Mills"}],"notFound":["sales"]}}}
+      ]
+    },
+    {
+      "name": "set: ifInState with the state it is in: it is done",
+      "conditions": "entries",
+      "items": "entries",
+      "steps": [
+        {"verb":"get","args":{"ids":[]},"expect":{"contains":{"list":[],"notFound":[]}},"capture":{"s0":"state"}},
+        {"verb":"set","args":{"ifInState":{"$ref":"s0"},"update":{"acme":{"name":"Harbor Mills B"}}},"expect":{"contains":{"updated":{"acme":null},"oldState":{"$ref":"s0"}}}}
+      ]
+    },
+    {
+      "name": "set: ifInState with another state is stateMismatch and nothing is done, not even what was fine",
+      "conditions": "entries",
+      "items": "entries",
+      "steps": [
+        {"verb":"get","args":{"ids":[]},"expect":{"contains":{"list":[],"notFound":[]}},"capture":{"s0":"state"}},
+        {"verb":"set","args":{"update":{"acme":{"name":"First"}}},"expect":{"contains":{"updated":{"acme":null}}}},
+        {"verb":"set","args":{"ifInState":{"$ref":"s0"},"create":{"a":{"id":"new"}},"update":{"acme":{"name":"Late"}},"destroy":["ana"]},"expect":{"error":"stateMismatch"}},
+        {"verb":"get","args":{"ids":["acme","new","ana"],"properties":["name"]},"expect":{"contains":{"list":[{"id":"acme","name":"First"},{"id":"ana","name":"Ana"}],"notFound":["new"]}}}
+      ]
+    },
+    {
+      "name": "set: ifInState with a text that is no state of the store is stateMismatch",
+      "conditions": "entries",
+      "items": "entries",
+      "steps": [
+        {"verb":"set","args":{"ifInState":"not-a-state","destroy":["ana"]},"expect":{"error":"stateMismatch"}},
+        {"verb":"get","args":{"ids":["ana"]},"expect":{"contains":{"list":[{"id":"ana","roles":["person","site"],"name":"Ana","familyName":"Peña","email":[{"value":"ana@example.org","type":"work"}],"lat":41.6,"lon":2.1,"sources":[{"provider":"odoo","ref":"9"},{"provider":"survey"}]}]}}}
+      ]
+    },
+    {
+      "name": "set: oldState is where it was and newState where it is: the state changes only when something changed",
+      "conditions": "entries",
+      "items": "entries",
+      "steps": [
+        {"verb":"get","args":{"ids":[]},"expect":{"contains":{"list":[],"notFound":[]}},"capture":{"s0":"state"}},
+        {"verb":"set","args":{"update":{"acme":{"name":"One"}}},"expect":{"contains":{"oldState":{"$ref":"s0"},"newState":{"$differs":"s0"}}},"capture":{"s1":"newState"}},
+        {"verb":"get","args":{"ids":[]},"expect":{"contains":{"state":{"$ref":"s1"}}}},
+        {"verb":"set","args":{"update":{"acme":{"nope/x":1}},"destroy":["ghost"]},"expect":{"contains":{"oldState":{"$ref":"s1"},"newState":{"$ref":"s1"}}}},
+        {"verb":"set","args":{"destroy":["sales"]},"expect":{"contains":{"oldState":{"$ref":"s1"},"newState":{"$differs":"s1"}}},"capture":{"s2":"newState"}},
+        {"verb":"query","args":{},"expect":{"contains":{"queryState":{"$ref":"s2"}}}}
+      ]
+    },
+    {
+      "name": "set on memberships: they are created, found and removed like any other object",
+      "conditions": "memberships",
+      "items": "memberships",
+      "steps": [
+        {"verb":"set","args":{"create":{"a":{"member":"carl","memberOf":"sales","roleName":"keeper"}},"update":{"m2":{"roleName":"captain"}},"destroy":["m3"]},"expect":{"contains":{"updated":{"m2":null},"destroyed":["m3"]}},"capture":{"m9":"created.a.id"}},
+        {"verb":"query","args":{"filter":{"memberOf":"sales"}},"expect":{"contains":{"ids":["m1","m2","m4",{"$ref":"m9"}]}}},
+        {"verb":"query","args":{"filter":{"roleName":"captain"}},"expect":{"contains":{"ids":["m2"]}}},
+        {"verb":"query","args":{"filter":{"memberOf":"acme"}},"expect":{"contains":{"ids":[]}}}
+      ]
+    },
+    {
+      "name": "changes: since the state it is in, nothing, and newState is the same",
+      "conditions": "entries",
+      "items": "entries",
+      "steps": [
+        {"verb":"get","args":{"ids":[]},"expect":{"contains":{"list":[],"notFound":[]}},"capture":{"s0":"state"}},
+        {"verb":"changes","args":{"sinceState":{"$ref":"s0"}},"expect":{"contains":{"oldState":{"$ref":"s0"},"newState":{"$ref":"s0"},"hasMoreChanges":false,"created":[],"updated":[],"destroyed":[]}}}
+      ]
+    },
+    {
+      "name": "changes: what is created, changed and removed, each in its list",
+      "conditions": "entries",
+      "items": "entries",
+      "steps": [
+        {"verb":"get","args":{"ids":[]},"expect":{"contains":{"list":[],"notFound":[]}},"capture":{"s0":"state"}},
+        {"verb":"set","args":{"create":{"a":{"name":"New"}},"update":{"acme":{"name":"Changed"}},"destroy":["sales"]},"expect":{"contains":{"newState":{"$differs":"s0"}}},"capture":{"s1":"newState","new":"created.a.id"}},
+        {"verb":"changes","args":{"sinceState":{"$ref":"s0"}},"expect":{"contains":{"oldState":{"$ref":"s0"},"newState":{"$ref":"s1"},"hasMoreChanges":false,"created":[{"$ref":"new"}],"updated":["acme"],"destroyed":["sales"]}}},
+        {"verb":"changes","args":{"sinceState":{"$ref":"s1"}},"expect":{"contains":{"oldState":{"$ref":"s1"},"newState":{"$ref":"s1"},"hasMoreChanges":false,"created":[],"updated":[],"destroyed":[]}}}
+      ]
+    },
+    {
+      "name": "changes: what goes through several calls is told once, by how it was and how it is",
+      "conditions": "entries",
+      "items": "entries",
+      "steps": [
+        {"verb":"get","args":{"ids":[]},"expect":{"contains":{"list":[],"notFound":[]}},"capture":{"s0":"state"}},
+        {"verb":"set","args":{"update":{"acme":{"name":"A"}}},"expect":{"contains":{"updated":{"acme":null}}}},
+        {"verb":"set","args":{"update":{"acme":{"name":"B"},"ana":{"name":"Anna"}}},"expect":{"contains":{"updated":{"acme":null,"ana":null}}}},
+        {"verb":"set","args":{"update":{"acme":{"name":"C"}}},"expect":{"contains":{"updated":{"acme":null}}}},
+        {"verb":"changes","args":{"sinceState":{"$ref":"s0"}},"expect":{"contains":{"hasMoreChanges":false,"created":[],"updated":["acme","ana"],"destroyed":[]}}}
+      ]
+    },
+    {
+      "name": "changes: created and then changed is created",
+      "optional": "clientId",
+      "conditions": "entries",
+      "items": "entries",
+      "steps": [
+        {"verb":"get","args":{"ids":[]},"expect":{"contains":{"list":[],"notFound":[]}},"capture":{"s0":"state"}},
+        {"verb":"set","args":{"create":{"a":{"id":"new","name":"New"}}},"expect":{"contains":{"created":{"a":{"id":"new"}}}}},
+        {"verb":"set","args":{"update":{"new":{"name":"Newer"}}},"expect":{"contains":{"updated":{"new":null}}}},
+        {"verb":"changes","args":{"sinceState":{"$ref":"s0"}},"expect":{"contains":{"created":["new"],"updated":[],"destroyed":[]}}}
+      ]
+    },
+    {
+      "name": "changes: created and then removed in between is not told at all",
+      "conditions": "entries",
+      "items": "entries",
+      "steps": [
+        {"verb":"get","args":{"ids":[]},"expect":{"contains":{"list":[],"notFound":[]}},"capture":{"s0":"state"}},
+        {"verb":"set","args":{"create":{"a":{"name":"New"}}},"expect":{"contains":{"notCreated":{}}},"capture":{"new":"created.a.id"}},
+        {"verb":"set","args":{"destroy":[{"$ref":"new"}]},"expect":{"contains":{"destroyed":[{"$ref":"new"}]}}},
+        {"verb":"changes","args":{"sinceState":{"$ref":"s0"}},"expect":{"contains":{"hasMoreChanges":false,"created":[],"updated":[],"destroyed":[]}}}
+      ]
+    },
+    {
+      "name": "changes: changed and then removed is removed",
+      "conditions": "entries",
+      "items": "entries",
+      "steps": [
+        {"verb":"get","args":{"ids":[]},"expect":{"contains":{"list":[],"notFound":[]}},"capture":{"s0":"state"}},
+        {"verb":"set","args":{"update":{"acme":{"name":"A"}}},"expect":{"contains":{"updated":{"acme":null}}}},
+        {"verb":"set","args":{"destroy":["acme"]},"expect":{"contains":{"destroyed":["acme"]}}},
+        {"verb":"changes","args":{"sinceState":{"$ref":"s0"}},"expect":{"contains":{"created":[],"updated":[],"destroyed":["acme"]}}}
+      ]
+    },
+    {
+      "name": "changes: what did not work in a set is not told",
+      "optional": "clientId",
+      "conditions": "entries",
+      "items": "entries",
+      "steps": [
+        {"verb":"get","args":{"ids":[]},"expect":{"contains":{"list":[],"notFound":[]}},"capture":{"s0":"state"}},
+        {"verb":"set","args":{"create":{"b":{"id":"acme"}},"update":{"ghost":{"name":"x"},"ana":{"a/b/c":1}},"destroy":["phantom"]},"expect":{"contains":{"newState":{"$ref":"s0"}}}},
+        {"verb":"changes","args":{"sinceState":{"$ref":"s0"}},"expect":{"contains":{"hasMoreChanges":false,"created":[],"updated":[],"destroyed":[]}}}
+      ]
+    },
+    {
+      "name": "changes: the newState of the answer is the state the store is in",
+      "conditions": "entries",
+      "items": "entries",
+      "steps": [
+        {"verb":"get","args":{"ids":[]},"expect":{"contains":{"list":[],"notFound":[]}},"capture":{"s0":"state"}},
+        {"verb":"set","args":{"create":{"a":{}},"destroy":["sales"]},"expect":{"contains":{"notCreated":{}}}},
+        {"verb":"get","args":{"ids":[]},"expect":{"contains":{"list":[]}},"capture":{"s1":"state"}},
+        {"verb":"changes","args":{"sinceState":{"$ref":"s0"}},"expect":{"contains":{"newState":{"$ref":"s1"}}}}
+      ]
+    },
+    {
+      "name": "changes: maxChanges: up to that many ids, hasMoreChanges says there are more, and it goes on from newState",
+      "conditions": "entries",
+      "items": "entries",
+      "steps": [
+        {"verb":"get","args":{"ids":[]},"expect":{"contains":{"list":[],"notFound":[]}},"capture":{"s0":"state"}},
+        {"verb":"set","args":{"create":{"a":{},"b":{},"c":{}}},"expect":{"contains":{"notCreated":{}}},"capture":{"x1":"created.a.id","x2":"created.b.id","x3":"created.c.id"}},
+        {"verb":"changes","args":{"sinceState":{"$ref":"s0"},"maxChanges":2},"expect":{"contains":{"hasMoreChanges":true,"created":[{"$ref":"x1"},{"$ref":"x2"}],"updated":[],"destroyed":[]}}},
+        {"verb":"changes","args":{"sinceState":{"$ref":"s0"},"maxChanges":2},"expect":{"contains":{"hasMoreChanges":true}},"capture":{"n1":"newState"}},
+        {"verb":"changes","args":{"sinceState":{"$ref":"n1"},"maxChanges":2},"expect":{"contains":{"hasMoreChanges":false,"created":[{"$ref":"x3"}],"updated":[],"destroyed":[]}}},
+        {"verb":"changes","args":{"sinceState":{"$ref":"s0"},"maxChanges":3},"expect":{"contains":{"hasMoreChanges":false,"created":[{"$ref":"x1"},{"$ref":"x2"},{"$ref":"x3"}]}}},
+        {"verb":"changes","args":{"sinceState":{"$ref":"s0"},"maxChanges":100},"expect":{"contains":{"hasMoreChanges":false,"created":[{"$ref":"x1"},{"$ref":"x2"},{"$ref":"x3"}]}}}
+      ]
+    },
+    {
+      "name": "changes: maxChanges counts ids, not what happened to them",
+      "conditions": "entries",
+      "items": "entries",
+      "steps": [
+        {"verb":"get","args":{"ids":[]},"expect":{"contains":{"list":[],"notFound":[]}},"capture":{"s0":"state"}},
+        {"verb":"set","args":{"update":{"acme":{"name":"A"}}},"expect":{"contains":{"updated":{"acme":null}}}},
+        {"verb":"set","args":{"update":{"acme":{"name":"B"}}},"expect":{"contains":{"updated":{"acme":null}}}},
+        {"verb":"set","args":{"update":{"ana":{"name":"Anna"}}},"expect":{"contains":{"updated":{"ana":null}}}},
+        {"verb":"changes","args":{"sinceState":{"$ref":"s0"},"maxChanges":1},"expect":{"contains":{"hasMoreChanges":true,"updated":["acme"]}}},
+        {"verb":"changes","args":{"sinceState":{"$ref":"s0"},"maxChanges":1},"expect":{"contains":{"hasMoreChanges":true}},"capture":{"n1":"newState"}},
+        {"verb":"changes","args":{"sinceState":{"$ref":"n1"},"maxChanges":1},"expect":{"contains":{"hasMoreChanges":false,"updated":["ana"]}}}
+      ]
+    },
+    {
+      "name": "changes: maxChanges that is not a positive number is invalidArguments",
+      "conditions": "entries",
+      "items": "entries",
+      "steps": [
+        {"verb":"get","args":{"ids":[]},"expect":{"contains":{"list":[],"notFound":[]}},"capture":{"s0":"state"}},
+        {"verb":"changes","args":{"sinceState":{"$ref":"s0"},"maxChanges":0},"expect":{"error":"invalidArguments"}},
+        {"verb":"changes","args":{"sinceState":{"$ref":"s0"},"maxChanges":-1},"expect":{"error":"invalidArguments"}}
+      ]
+    },
+    {
+      "name": "changes: a state that is not one of this store is cannotCalculateChanges",
+      "conditions": "entries",
+      "items": "entries",
+      "steps": [
+        {"verb":"changes","args":{"sinceState":"not-a-state"},"expect":{"error":"cannotCalculateChanges"}},
+        {"verb":"changes","args":{"sinceState":""},"expect":{"error":"cannotCalculateChanges"}}
+      ]
+    },
+    {
+      "name": "changes on memberships tell their ids",
+      "conditions": "memberships",
+      "items": "memberships",
+      "steps": [
+        {"verb":"get","args":{"ids":[]},"expect":{"contains":{"list":[],"notFound":[]}},"capture":{"s0":"state"}},
+        {"verb":"set","args":{"create":{"a":{"member":"carl","memberOf":"sales"}},"update":{"m1":{"roleName":"captain"}},"destroy":["m3"]},"expect":{"contains":{"notCreated":{}}},"capture":{"m9":"created.a.id"}},
+        {"verb":"changes","args":{"sinceState":{"$ref":"s0"}},"expect":{"contains":{"created":[{"$ref":"m9"}],"updated":["m1"],"destroyed":["m3"]}}}
+      ]
+    },
+    {
+      "name": "query on memberships: memberDeep goes up through every level and every branch",
+      "conditions": "memberships",
+      "items": "hierarchy",
+      "steps": [
+        {"verb":"query","args":{"filter":{"memberDeep":"ana"}},"expect":{"contains":{"ids":["h1","h2","h3","h4","h5"]}}},
+        {"verb":"query","args":{"filter":{"memberDeep":"sales"}},"expect":{"contains":{"ids":["h3","h5"]}}},
+        {"verb":"query","args":{"filter":{"memberDeep":"acme"}},"expect":{"contains":{"ids":["h5"]}}},
+        {"verb":"query","args":{"filter":{"memberDeep":"bea"}},"expect":{"contains":{"ids":["h3","h5","h7"]}}}
+      ]
+    },
+    {
+      "name": "query on memberships: memberOfDeep goes down through every level and every branch",
+      "conditions": "memberships",
+      "items": "hierarchy",
+      "steps": [
+        {"verb":"query","args":{"filter":{"memberOfDeep":"acme"}},"expect":{"contains":{"ids":["h1","h2","h3","h4","h7"]}}},
+        {"verb":"query","args":{"filter":{"memberOfDeep":"sales"}},"expect":{"contains":{"ids":["h1","h7"]}}},
+        {"verb":"query","args":{"filter":{"memberOfDeep":"holding"}},"expect":{"contains":{"ids":["h1","h2","h3","h4","h5","h7","h8"]}}}
+      ]
+    },
+    {
+      "name": "query on memberships: memberDeep and memberOfDeep with nothing to give",
+      "conditions": "memberships",
+      "items": "hierarchy",
+      "steps": [
+        {"verb":"query","args":{"filter":{"memberDeep":"holding"}},"expect":{"contains":{"ids":[]}}},
+        {"verb":"query","args":{"filter":{"memberOfDeep":"ana"}},"expect":{"contains":{"ids":[]}}},
+        {"verb":"query","args":{"filter":{"memberDeep":"nobody"}},"expect":{"contains":{"ids":[]}}},
+        {"verb":"query","args":{"filter":{"memberOfDeep":"nowhere"}},"expect":{"contains":{"ids":[]}}}
+      ]
+    },
+    {
+      "name": "query on memberships: deep conditions combined with other conditions",
+      "conditions": "memberships",
+      "items": "hierarchy",
+      "steps": [
+        {"verb":"query","args":{"filter":{"memberDeep":"ana","roleName":"worker"}},"expect":{"contains":{"ids":["h2"]}}},
+        {"verb":"query","args":{"filter":{"operator":"AND","conditions":[{"memberDeep":"ana"},{"roleName":"advisor"}]}},"expect":{"contains":{"ids":["h1"]}}},
+        {"verb":"query","args":{"filter":{"operator":"AND","conditions":[{"memberOfDeep":"acme"},{"operator":"NOT","conditions":[{"roleName":"worker"}]}]}},"expect":{"contains":{"ids":["h1","h3","h4"]}}},
+        {"verb":"query","args":{"filter":{"operator":"NOT","conditions":[{"memberDeep":"ana"}]}},"expect":{"contains":{"ids":["h6","h7","h8"]}}},
+        {"verb":"query","args":{"filter":{"memberDeep":"ana","memberOfDeep":"acme"}},"expect":{"contains":{"ids":["h1","h2","h3","h4"]}}},
+        {"verb":"query","args":{"filter":{"operator":"OR","conditions":[{"memberDeep":"bea"},{"memberOfDeep":"support"}]}},"expect":{"contains":{"ids":["h2","h3","h5","h7"]}}}
+      ]
+    },
+    {
+      "name": "query on memberships: a loose membership is not followed by the deep conditions",
+      "conditions": "memberships",
+      "items": "hierarchy",
+      "steps": [
+        {"verb":"query","args":{"filter":{"memberDeep":"consortium"}},"expect":{"contains":{"ids":["h8"]}}},
+        {"verb":"query","args":{"filter":{"memberOfDeep":"consortium"}},"expect":{"contains":{"ids":[]}}},
+        {"verb":"query","args":{"filter":{"memberDeep":"ana","roleName":"attends"}},"expect":{"contains":{"ids":[]}}},
+        {"verb":"query","args":{"filter":{"memberOfDeep":"holding","member":"ana"}},"expect":{"contains":{"ids":["h1","h2"]}}}
+      ]
+    },
+    {
+      "name": "query on memberships: the deep conditions end on a cycle and give each membership once",
+      "conditions": "memberships",
+      "items": [{"id":"c1","member":"a","memberOf":"b"},{"id":"c2","member":"b","memberOf":"c"},{"id":"c3","member":"c","memberOf":"a"},{"id":"c4","member":"x","memberOf":"a"}],
+      "steps": [
+        {"verb":"query","args":{"filter":{"memberDeep":"a"}},"expect":{"contains":{"ids":["c1","c2","c3"]}}},
+        {"verb":"query","args":{"filter":{"memberDeep":"x"}},"expect":{"contains":{"ids":["c1","c2","c3","c4"]}}},
+        {"verb":"query","args":{"filter":{"memberOfDeep":"a"}},"expect":{"contains":{"ids":["c1","c2","c3","c4"]}}},
+        {"verb":"query","args":{"filter":{"memberOfDeep":"x"}},"expect":{"contains":{"ids":[]}}}
+      ]
+    },
+    {
+      "name": "query on memberships: the deep conditions see what was just created",
+      "conditions": "memberships",
+      "items": "hierarchy",
+      "steps": [
+        {"verb":"set","args":{"create":{"a":{"member":"holding","memberOf":"federation"}}},"expect":{"contains":{"notCreated":{}}},"capture":{"m9":"created.a.id"}},
+        {"verb":"query","args":{"filter":{"memberDeep":"ana"}},"expect":{"contains":{"ids":["h1","h2","h3","h4","h5",{"$ref":"m9"}]}}}
+      ]
+    },
+    {
+      "name": "query on entries: the deep conditions of memberships are not known",
+      "conditions": "entries",
+      "items": "entries",
+      "steps": [
+        {"verb":"query","args":{"filter":{"memberDeep":"ana"}},"expect":{"error":"unsupportedFilter"}}
+      ]
+    }
+  ]
+}
