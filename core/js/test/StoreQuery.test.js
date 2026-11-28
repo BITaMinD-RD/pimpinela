@@ -1,10 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ListStore } from '../ListStore.js';
-import { MasterStore } from '../MasterStore.js';
-import { StoreQuery } from 'pimpinela-core/StoreQuery.js';
+import { StoreQuery } from '../StoreQuery.js';
 
-const store = () => new ListStore({ list: ListStore.memory([{ id: 'a', roles: ['site'], name: 'A' }, { id: 'b', roles: ['team'], name: 'B' }, { id: 'c', roles: ['site'], name: 'C' }]), conditions: MasterStore.conditionsOf('entries') });
+const store = () => new ListStore({ list: ListStore.memory([{ id: 'a', roles: ['site'], name: 'A' }, { id: 'b', roles: ['team'], name: 'B' }, { id: 'c', roles: ['site'], name: 'C' }]), conditions: { uid: (item, id) => item.id === id, role: (item, role) => (item.roles ?? []).includes(role) } });
 
 test('StoreQuery.all: everything the store has, in its order', async () => {
   assert.deepEqual((await StoreQuery.all(store())).map(e => e.id), ['a', 'b', 'c']);

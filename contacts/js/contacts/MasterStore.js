@@ -1,6 +1,6 @@
 // @ts-check
 
-import { ListStore } from './ListStore.js';
+import { ListStore } from 'pimpinela-core/ListStore.js';
 import { OrganizationsEntry } from './OrganizationsEntry.js';
 import { ENTRY_CONDITIONS, MEMBERSHIP_CONDITIONS, ENTRY_SORTS, MEMBERSHIP_SORTS } from './Conditions.js';
 /** @import { Filter } from 'pimpinela-core/Filter.js' */

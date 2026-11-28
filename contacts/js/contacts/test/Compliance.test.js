@@ -1,7 +1,7 @@
 // @ts-check
 import test from 'node:test';
 import { loadCases } from './cases.js';
-import { ListStore } from '../ListStore.js';
+import { ListStore } from 'pimpinela-core/ListStore.js';
 import { MasterStore } from '../MasterStore.js';
 import { ViewStore } from 'pimpinela-core/ViewStore.js';
 import { ENTRY_CONDITIONS, MEMBERSHIP_CONDITIONS, ENTRY_SORTS, MEMBERSHIP_SORTS } from '../Conditions.js';

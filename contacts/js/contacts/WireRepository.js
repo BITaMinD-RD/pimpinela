@@ -3,7 +3,7 @@
 import { ENTRY_CONDITIONS } from './Conditions.js';
 import { OrganizationsEntry } from './OrganizationsEntry.js';
 import { ViewStore } from 'pimpinela-core/ViewStore.js';
-import { WireStore } from './WireStore.js';
+import { WireStore } from 'pimpinela-core/WireStore.js';
 
 /**
  * What the editors (`MasterEditor.Stores`) need over stores that are on the other side of the network: entries and memberships come over Rosetta's

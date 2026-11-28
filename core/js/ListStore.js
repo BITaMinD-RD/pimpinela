@@ -1,12 +1,12 @@
 // @ts-check
 
-import { StoreError } from 'pimpinela-core/StoreError.js';
-import { Patch } from 'pimpinela-core/Patch.js';
-import { Filter } from 'pimpinela-core/Filter.js';
-import { Journal } from 'pimpinela-core/Journal.js';
+import { StoreError } from './StoreError.js';
+import { Patch } from './Patch.js';
+import { Filter } from './Filter.js';
+import { Journal } from './Journal.js';
 
 /**
- * A kind of things (the entries, the memberships) that is queried, with the four JMAP verbs (RFC 8620) and their same arguments, responses and errors:
+ * A kind of things (the entries and the memberships of contacts, the events and the calendars of events) that is queried, with the four JMAP verbs (RFC 8620) and their same arguments, responses and errors:
  *
  *   get({ ids, properties })                           those with those ids (or all), whole or only with those fields
  *   query({ filter, sort, position, limit })           the ids of those that match, in order and in chunks

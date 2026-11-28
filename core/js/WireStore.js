@@ -1,10 +1,10 @@
 // @ts-check
 
-import { StoreError } from 'pimpinela-core/StoreError.js';
+import { StoreError } from './StoreError.js';
 
 /**
  * A store on the other side of the network, with the four JMAP verbs (`ListStore`): each verb builds a request of a single call, with the wire format of
- * `WIRE.md` (Rosetta's), and sends it with `send`. Whoever uses it does not know it is not here. An `error` of the call is thrown as `ListStore` throws it, a
+ * `core/spec/WIRE.md` (Pimpinela's), and sends it with `send`. Whoever uses it does not know it is not here. An `error` of the call is thrown as `ListStore` throws it, a
  * `StoreError` with its `type` (`stateMismatch`, `forbidden`...); what fails for a single object of a `set` comes back in the response, as always.
  *
  * It has no `state` at hand (the server knows it): it is asked with `get`, `query` or `changes`, which bring it.
@@ -47,7 +47,7 @@ export class WireStore {
   /**
    * @param {object} options
    * @param {WireStore.Send} options.send Sends a request and brings its response, both already in json (`WireStore.http`)
-   * @param {string} options.kind The type of this store on the wire (`entries`, `memberships`...)
+   * @param {string} options.kind The type of this store on the wire (`entries`, `memberships`, `CalendarEvent`...)
    * @param {string} options.capability The capability the application accepts in `using`
    */
   constructor({ send, kind, capability }) {

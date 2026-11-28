@@ -9,8 +9,8 @@ import { References } from '../References.js';
 import { Sources } from 'pimpinela-core/Sources.js';
 import { StoreWrite } from 'pimpinela-core/StoreWrite.js';
 import { StoreError } from 'pimpinela-core/StoreError.js';
-import { Wire } from '../Wire.js';
-import { WireStore } from '../WireStore.js';
+import { Wire } from 'pimpinela-core/Wire.js';
+import { WireStore } from 'pimpinela-core/WireStore.js';
 import { JSContact } from '../JSContact.js';
 
 // The worked example of `spec/EXAMPLE.md`. The data is `spec/example/data.json`; what each step answers, `spec/example/answers.json`, and the

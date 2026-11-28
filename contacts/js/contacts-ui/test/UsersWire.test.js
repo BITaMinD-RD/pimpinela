@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ListStore } from '../../contacts/ListStore.js';
-import { Wire } from '../../contacts/Wire.js';
-import { WireStore } from '../../contacts/WireStore.js';
+import { ListStore } from 'pimpinela-core/ListStore.js';
+import { Wire } from 'pimpinela-core/Wire.js';
+import { WireStore } from 'pimpinela-core/WireStore.js';
 import { WireRepository } from '../../contacts/WireRepository.js';
 import { MembershipEditor } from '../../contacts/MembershipEditor.js';
 import { ENTRY_CONDITIONS, MEMBERSHIP_CONDITIONS, ENTRY_SORTS, MEMBERSHIP_SORTS } from '../../contacts/Conditions.js';

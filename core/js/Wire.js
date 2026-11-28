@@ -1,11 +1,11 @@
 // @ts-check
 
-import { StoreError } from 'pimpinela-core/StoreError.js';
+import { StoreError } from './StoreError.js';
 
 /**
- * The server side of Rosetta's wire (`WIRE.md`) over a dictionary of named stores: what `rosetta/wire.py` does in Python. It is a pure
+ * The server side of Pimpinela's wire (`core/spec/WIRE.md`) over a dictionary of named stores: what `pimpinela_core/wire.py` does in Python. It is a pure
  * function over json already read, without HTTP or framework: each call of the request is answered in order with its result or its `error`, and a failure of one does not stop the
- * following ones. Without references to results, without `accountId`, without a session (the limits of `WIRE.md`).
+ * following ones. Without references to results, without `accountId`, without a session (the limits of `core/spec/WIRE.md`).
  *
  * The rules about who can touch what are not from here: they go in `guard`.
  */
