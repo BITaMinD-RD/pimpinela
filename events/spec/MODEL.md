@@ -336,7 +336,7 @@ identities, `parse`, `copy`, `queryChanges`, scheduling (`sendSchedulingMessages
 
 ## 8. Not done
 
-Everything in this draft: nothing is implemented. Besides:
+The JavaScript store in [`../js`](../js/) implements sections 2 to 4 and passes the cases (the recurrence rules it understands are listed in its README); nothing else is implemented: no Python, no plugins. Besides:
 
 - **Organizer and owner.** Not now. When it comes, the owner is a `Participant` with `roles.owner` that references a Person of contacts (9.2).
 - **Sharing and rights** (`shareWith`, `myRights`): not now (9.9).
