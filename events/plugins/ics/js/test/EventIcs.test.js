@@ -219,3 +219,48 @@ test('read: a Google-like file with a moved time, a cancelled one, a time in UTC
   assert.equal(events[2].recurrenceOverrides, undefined);
   for (const event of events) assert.deepEqual(valid(event), [], event.uid);
 });
+
+// ------------------------------------------------------------------------------------------------------------------------------- relations
+
+const group = { '@type': 'Relation', relation: { parent: true } };
+const rel = (key, gap) => ({ '@type': 'Relation', relation: { [key]: true }, ...(gap && { 'events.gap': gap }) });
+const placed = (uid, start, duration, role, relatedTo) => ({
+  '@type': 'Event', uid, title: uid, start, timeZone: 'Europe/Madrid', duration, 'events.role': role, relatedTo, 'events.sources': [{ provider: 'ics', ref: uid }]
+});
+// MODEL 2.6: the day of a match
+const GAME_DAY = [
+  placed('gameday@x', '2026-12-13T12:00:00', 'PT7H', 'group', undefined),
+  placed('out@x', '2026-12-13T12:00:00', 'PT30M', 'trip', { 'gameday@x': group, 'gathering@x': rel('finishtostart') }),
+  placed('gathering@x', '2026-12-13T12:30:00', 'PT45M', 'gathering', { 'gameday@x': group, 'match@x': rel('finishtostart', 'PT15M') }),
+  placed('match@x', '2026-12-13T13:30:00', 'PT1H45M', 'core', { 'gameday@x': group }),
+  placed('shower@x', '2026-12-13T15:15:00', 'PT20M', 'shower', { 'gameday@x': group, 'match@x': rel('starttofinish') }),
+  placed('back@x', '2026-12-13T15:35:00', 'PT30M', 'trip', { 'gameday@x': group, 'shower@x': rel('starttofinish') })
+].map(event => (event.relatedTo ? event : { ...event, relatedTo: undefined })).map(event => Object.fromEntries(Object.entries(event).filter(([, value]) => value !== undefined)));
+
+test('file: the relations of a match day are RELATED-TO as RFC 9253 puts them: on the one that goes before, with the key marked when it is written on the other event', () => {
+  const [, out, gathering, match, shower, back] = veventOf(write(GAME_DAY).text);
+  const related = event => event.properties.filter(property => property.name === 'RELATED-TO').map(render);
+  assert.deepEqual(related(out), ['RELATED-TO;RELTYPE=PARENT:gameday@x', 'RELATED-TO;RELTYPE=FINISHTOSTART:gathering@x']);
+  assert.deepEqual(related(gathering), ['RELATED-TO;RELTYPE=PARENT:gameday@x', 'RELATED-TO;RELTYPE=FINISHTOSTART;GAP=PT15M:match@x']);
+  assert.deepEqual(related(match), ['RELATED-TO;RELTYPE=PARENT:gameday@x', 'RELATED-TO;RELTYPE=FINISHTOSTART;X-PIM-KEY=starttofinish:shower@x'], 'nothing is written on the match for itself, but for the shower');
+  assert.deepEqual(related(shower), ['RELATED-TO;RELTYPE=PARENT:gameday@x', 'RELATED-TO;RELTYPE=FINISHTOSTART;X-PIM-KEY=starttofinish:back@x']);
+  assert.deepEqual(related(back), ['RELATED-TO;RELTYPE=PARENT:gameday@x']);
+});
+
+test('round trip: the match day comes back with every relation on the event it was on, with its gap, and a relation that would have to be written on an event that is not in the file', () => {
+  assert.deepEqual(EventIcs.read(write(GAME_DAY).text).events, GAME_DAY);
+  const noShower = write(GAME_DAY.filter(event => event.uid !== 'shower@x'));
+  assert.deepEqual(EventIcs.read(noShower.text).events.map(event => event.relatedTo?.['match@x']), [undefined, undefined, rel('finishtostart', 'PT15M'), undefined, undefined],
+    'the shower is not in the file, so what it carried on the match is not written');
+  assert.deepEqual(EventIcs.read(noShower.text).events[4].relatedTo, { 'gameday@x': group }, 'and the trip back, which had to be written on the shower, loses its relation to it');
+});
+
+test('read: relations of a file from another application are read as they say, with the parent as the default', () => {
+  const { events } = EventIcs.read([
+    'BEGIN:VCALENDAR', 'VERSION:2.0',
+    'BEGIN:VEVENT', 'UID:t1', 'DTSTART:20261201T090000Z', 'DURATION:PT2H', 'RELATED-TO;RELTYPE=FINISHTOSTART;GAP=PT1H:t2', 'RELATED-TO:t0', 'END:VEVENT',
+    'BEGIN:VEVENT', 'UID:t2', 'DTSTART:20261201T120000Z', 'DURATION:PT2H', 'RELATED-TO;RELTYPE=DEPENDS-ON:t1', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n'));
+  assert.deepEqual(events[0].relatedTo, { t2: rel('finishtostart', 'PT1H'), t0: group });
+  assert.deepEqual(events[1].relatedTo, { t1: rel('depends-on') });
+  for (const event of events) assert.deepEqual(valid(event), [], event.uid);
+});

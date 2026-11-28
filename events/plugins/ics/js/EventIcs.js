@@ -7,6 +7,7 @@ import { Ics } from './Ics.js';
 import { IcsTime } from './IcsTime.js';
 import { Alerts } from './Alerts.js';
 import { RRule } from './RRule.js';
+import { Relations } from './Relations.js';
 import { Recurrence } from 'pimpinela-events/Recurrence.js';
 import { Patch } from 'pimpinela-core/Patch.js';
 
@@ -73,7 +74,7 @@ export class EventIcs {
 
   /** The properties the plugin reads or writes itself, which are not kept in an `ics.` extension: the table above and the ones with a code of their own */
   static #OWN = new Set([
-    ...EventIcs.SIMPLE.map(simple => simple.name), 'UID', 'DTSTAMP', 'DTSTART', 'DTEND', 'DURATION', 'CATEGORIES', 'EXDATE', 'RDATE', 'X-PIM-ROLE', 'X-PIM-ROUTE'
+    ...EventIcs.SIMPLE.map(simple => simple.name), 'UID', 'DTSTAMP', 'DTSTART', 'DTEND', 'DURATION', 'CATEGORIES', 'EXDATE', 'RDATE', 'RELATED-TO', 'X-PIM-ROLE', 'X-PIM-ROUTE'
   ]);
 
   /** What an occurrence that is changed leaves out of the master it comes from: what is the master's alone, and what the change of a file is not a change of */
@@ -96,17 +97,24 @@ export class EventIcs {
     const invalid = [];
     /** @type {Ics.Component[]} */
     const components = [];
+    /** @type {Map<Record<string, any>, Ics.Component>} The component of each event that is in the file */
+    const written = new Map();
     for (const event of events) {
       const id = String(event.id ?? event.uid);
       if (event.start === undefined) leftOut.push(id);
       else {
         try {
-          components.push(EventIcs.#vevent(event, now), ...EventIcs.#changes(event, now));
+          const main = EventIcs.#vevent(event, now);
+          components.push(main, ...EventIcs.#changes(event, now));
+          written.set(event, main);
         } catch {
           invalid.push(id);
         }
       }
     }
+    // The relations need to know which events are in the file: one that has to be written on another event is not written if that one is not there
+    const related = Relations.write([...written.keys()].map(event => ({ uid: String(event.uid ?? event.id), relatedTo: event.relatedTo })));
+    for (const [event, component] of written) component.properties.push(...(related.get(String(event.uid ?? event.id)) ?? []));
     const header = [Ics.property('VERSION', '2.0'), Ics.property('PRODID', Ics.escape(prodId)), Ics.property('CALSCALE', 'GREGORIAN'), ...EventIcs.#calendarLines(calendar)];
     return { text: Ics.text(Ics.component('VCALENDAR', header, components)), leftOut, invalid };
   }
@@ -279,14 +287,20 @@ export class EventIcs {
     const events = [];
     /** @type {string[]} */
     const skipped = [];
+    /** @type {{uid: string, properties: Ics.Property[]}[]} */
+    const lines = [];
     for (const [index, component] of vevents.entries()) {
       // A change to one time goes with the event it changes, if that one is in the file; if it is not, it is an event of its own
       if (Ics.first(component, 'RECURRENCE-ID') && masters.has(uidOf(component))) continue;
       const changes = Ics.first(component, 'RECURRENCE-ID') ? [] : vevents.filter(other => Ics.first(other, 'RECURRENCE-ID') && uidOf(other) === uidOf(component) && uidOf(other) !== '');
       const event = EventIcs.#event(component, resolve, changes);
-      if (event) events.push(event);
-      else skipped.push(uidOf(component) || `#${index + 1}`);
+      if (event) {
+        events.push(event);
+        if (event.uid) lines.push({ uid: event.uid, properties: Ics.all(component, 'RELATED-TO') });
+      } else skipped.push(uidOf(component) || `#${index + 1}`);
     }
+    const related = Relations.read(lines);
+    for (const event of events) if (event.uid && related.has(event.uid)) event.relatedTo = related.get(event.uid);
     return { events, calendar: EventIcs.#calendarOf(calendars[0]), skipped };
   }
 
