@@ -6,7 +6,7 @@ Works in the shadows. Your app doesn't even know who's there.
 
 | Package | Folder | Status |
 |---|---|---|
-| core | `core/` | Coming |
+| core | `core/` | Available (the JMAP stores, the wire protocol and the case reader that contacts and events share) |
 | contacts | `contacts/` | Available (the Rosetta contract for contacts, organizations and directories) |
 | events | `events/` | Coming |
 
@@ -15,5 +15,6 @@ Works in the shadows. Your app doesn't even know who's there.
 ## Tests
 
     npm install --offline
-    npm test                              # JavaScript (contacts)
-    cd contacts/python && python3 -m unittest   # Python (contacts)
+    npm test                              # JavaScript (core, then contacts)
+    cd core/python && python3 -m unittest       # Python (core)
+    cd contacts/python && python3 -m unittest   # Python (contacts; finds core/python through contacts/python/tests/__init__.py)

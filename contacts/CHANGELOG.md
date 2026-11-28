@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **`core` takes the generic part.** The stores (`ListStore`, `WritableListStore`, SQLite), filters, patches, journal, the wire (`Wire`, `WireStore`) and the case reader moved to the new package `core` (`pimpinela-core` in npm, `pimpinela_core` in Python), imported as `pimpinela-core/<File>.js` and `from pimpinela_core import ...`; the generic parts of `spec/WIRE.md` and `spec/compliance/README.md` moved to `core/spec/`. No behaviour changed.
+
 ## 0.1.0
 
 The first release. The npm package `contacts-rosetta` (from the repository root) and the PyPI package `contacts-rosetta` (from `python/`) share this version.

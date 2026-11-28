@@ -1,9 +1,9 @@
 # rosetta (Python)
 
-Python implementation of Rosetta, a contract for contacts, organizations and directories: list and SQLite stores, the wire protocol
-(`handle`, `WireStore`), sign-in without a password of its own (`identify`) and an LDAP adapter. Standard library only (a real LDAP
-directory needs `ldap3`, and only for the real reader: `pip install contacts-rosetta[ldap]`). Install with `pip install contacts-rosetta`, test with `python3 -m unittest`
-from this folder.
+Python implementation of Rosetta, a contract for contacts, organizations and directories: the conditions of entries and memberships over the list and SQLite stores and the wire
+protocol of [`core`](../../core/python/) (`pimpinela_core`: `ListStore`, `WritableListStore`, `SqlStore`, `handle`, `WireStore`, the case reader), sign-in without a password of its own (`identify`) and an LDAP adapter. Standard library only (a real LDAP
+directory needs `ldap3`, and only for the real reader: `pip install contacts-rosetta[ldap]`). It needs `pimpinela-core` (`core/python`): install that first. Test with `python3 -m unittest`
+from this folder; the tests find `pimpinela_core` without installing it, because `tests/__init__.py` (the only place) adds `../../core/python` to `sys.path`.
 The model and the contract live in the [`spec/`](../spec/) folder of the repository (`spec/MODEL.md`); the general overview and the other
 modules are in the [root README](../README.md).
 
@@ -56,7 +56,7 @@ each question is an LDAP search through the same reader:
 - Anything else (another filter, `AND`/`OR`/`NOT`, `sort`) is `unsupportedFilter` or
   `unsupportedSort`: what can be asked is a table (`ENTRY_FILTERS`,
   `MEMBERSHIP_FILTERS`). `position`, `limit` and `calculateTotal` are the usual ones
-  (`rosetta/paging.py`, shared with `ListStore`).
+  (`pimpinela_core/paging.py`, shared with `ListStore`).
 
 Every outside value that enters a filter goes through `escape.filter_value` (RFC 4515), and the
 name that enters a DN goes through `escape.dn_value` (RFC 4514): a name like `x)(uid=*` is
@@ -95,29 +95,29 @@ really understands the filters (`tests/fake_ldap.py`).
 (or a database), with the conditions and sortable fields of entries and memberships as
 data (`rosetta/conditions.py`):
 
-- `ListStore` (`rosetta/list_store.py`) reads: `get` and `query`. It is the one the LDAP adapter uses,
+- `ListStore` (`pimpinela_core/list_store.py`) reads: `get` and `query`. It is the one the LDAP adapter uses,
   which is read-only and has neither `set` nor `changes`.
-- `WritableListStore` (`rosetta/writable_list_store.py`) builds on it and writes: `set` (create,
-  change field by field with `rosetta/patch.py` where `null` removes, destroy; `ifInState`; one error
+- `WritableListStore` (`pimpinela_core/writable_list_store.py`) builds on it and writes: `set` (create,
+  change field by field with `pimpinela_core/patch.py` where `null` removes, destroy; `ifInState`; one error
   per object in `notCreated`, `notUpdated`, `notDestroyed`) and `changes` (`sinceState`,
-  `maxChanges`). What changes is tracked by `rosetta/journal.py`, which also provides the state.
+  `maxChanges`). What changes is tracked by `pimpinela_core/journal.py`, which also provides the state.
   Like the JavaScript one, it does not remember changes from before it was created: a `sinceState` from a
   previous run is `cannotCalculateChanges`. It copies on the way in and on the way out; it does not touch what it is given.
 
-The case reader (`rosetta/compliance.py`) works out from each case's own steps the verbs
+The case reader (`pimpinela_core/compliance.py`, which looks for the cases in the path it is given, here `spec/compliance/cases.json`, or in `ROSETTA_CASES`) works out from each case's own steps the verbs
 it uses, and cases that need a verb the store does not have are reported as skipped and counted, not
 as passed.
 
 `WritableListStore` passes all 95 cases (with the optional `clientId`). A read-only store passes
 the 53 read cases and skips 42; one that ignores client ids passes 89 and skips 6.
 
-Both write over a storage port (`rosetta/storage.py`: reading things, and writing
+Both write over a storage port (`pimpinela_core/storage.py`: reading things, and writing
 together what a `set` leaves and its journal entry, inside a transaction): memory (`MemoryStorage`) or
 SQLite. The logic of `set`, the patch, the filter, the ordering and the pages exists only once.
 
 ### On a database: `SqlStore`
 
-`SqlStore(connection, name, conditions, sorts)` (`rosetta/sql_store.py`) is a `WritableListStore` that
+`SqlStore(connection, name, conditions, sorts)` (`pimpinela_core/sql_store.py`) is a `WritableListStore` that
 stores in SQLite (standard library) and survives a restart: the things, the change journal and the
 state go to the database, so `changes` and `ifInState` remain valid after reopening the file and between
 two stores over the same one. It is meant for small applications.
@@ -125,7 +125,7 @@ two stores over the same one. It is meant for small applications.
 - The `sqlite3` connection belongs to the caller: they open it, close it and choose the file. `name` is the type it
   stores (`entries`, `memberships` or another: only letters, digits and `_`); several share a file and each one
   has its own rows and state. Every value goes as a parameter.
-- A fixed schema, not one per field (`rosetta/sql_storage.py`): `things` (type, id and the thing's JSON),
+- A fixed schema, not one per field (`pimpinela_core/sql_storage.py`): `things` (type, id and the thing's JSON),
   `journal` (the journal), `kinds` (the `token` of each type) and `meta` (the schema version).
 - A `set` is a transaction (`BEGIN IMMEDIATE`): the `ifInState`, the writes and the journal entry go in
   together or nothing does. What is read is read from the database, not from memory.
@@ -139,7 +139,7 @@ the journal, and pushing the filter down to SQL.
 ## Install
 
 It is a Python package with no dependencies (`pyproject.toml`). From another application, without downloading anything
-from the network, with the repository alongside: `pip install /path/to/contacts-rosetta/python` (or `-e` so it follows
+from the network, with the repository alongside: `pip install /path/to/pimpinela/core/python /path/to/pimpinela/contacts/python` (or `-e` so it follows
 changes in the folder; without network access, add `--no-build-isolation`).
 
 ## Tests

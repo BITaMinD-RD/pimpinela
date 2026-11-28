@@ -21,9 +21,9 @@ The full model (data, contract, editors, deletion policy, who does what) is expl
 | folder | what it is | language |
 |---|---|---|
 | [`spec/`](spec/) | the model and the contract ([`MODEL.md`](spec/MODEL.md)), the comparison with the standards ([`ROSETTA.md`](spec/ROSETTA.md)), what is specific to contacts on the wire ([`WIRE.md`](spec/WIRE.md); the envelope is [`core`](../core/spec/WIRE.md)'s) and the cases ([`compliance/`](spec/compliance/): `cases.json` and what is specific to reading it; the format is [`core`](../core/spec/compliance/README.md)'s). It is the source; it depends on no language | none |
-| [`python/`](python/) | the `rosetta` package: list and SQLite stores, the wire protocol, sign-in and the LDAP adapter. Standard library only | Python >= 3.10 |
-| [`js/contacts/`](js/contacts/) | the JavaScript core: stores, headless editors, the wire protocol, JSContact and the case reader. No dependencies | ES modules |
-| [`js/contacts-ui/`](js/contacts-ui/) | the screens of the core: master editor view, members, users, details, sources. Imports `../contacts/`, `../forms/`, `../history/` and `../text/`; needs Web Awesome and [webawesome-extras](../../webawesome-extras) (the `wax-*` elements) loaded by the page | ES modules |
+| [`python/`](python/) | the `rosetta` package: the conditions of entries and memberships, sign-in and the LDAP adapter, over the stores and the wire of [`core`](../core/python/) (`pimpinela_core`). Standard library only | Python >= 3.10 |
+| [`js/contacts/`](js/contacts/) | the JavaScript core of contacts: the conditions of entries, headless editors, JSContact and the stores over them. Imports `pimpinela-core` ([`../core/js`](../core/js/): the stores, the wire protocol and the case reader) | ES modules |
+| [`js/contacts-ui/`](js/contacts-ui/) | the screens of the core: master editor view, members, users, details, sources. Imports `../contacts/`, `pimpinela-core/`, `../forms/`, `../history/` and `../text/`; needs Web Awesome and [webawesome-extras](../../webawesome-extras) (the `wax-*` elements) loaded by the page | ES modules |
 | [`plugins/vcard/`](plugins/vcard/) | the vCard plugin: reads and writes `.vcf` files and bridges their cards to entries. Imports the core as `contacts-rosetta/contacts/...` and needs [ical.js](https://github.com/kewisch/ical.js) (optional, only for whoever uses it) | ES modules |
 | `js/vendor/`, `js/forms/`, `js/history/`, `js/text/` | **generated copies** of modules of [webutils](../../webutils) (see below); not edited here | ES modules |
 
@@ -31,18 +31,18 @@ The full model (data, contract, editors, deletion policy, who does what) is expl
 
 Each module is tested on its own and reads the cases from `spec/compliance/cases.json` (or from the file named in `ROSETTA_CASES`).
 
-    cd python && python3 -m unittest                 # Python
-    cd js/contacts && node --test test/*.test.js     # JavaScript
+    cd python && python3 -m unittest                 # Python (finds ../../core/python through python/tests/__init__.py, the one place that adds it to sys.path)
+    cd js/contacts && node --test test/*.test.js     # JavaScript (needs `npm install --offline` at the repository root, which links pimpinela-core)
     cd js/contacts-ui && node --test test/*.test.js  # the screens
     cd js && node --test tools/test/*.test.js        # the generated copies are untouched
     npm run test:vcard                               # the vCard plugin (after `npm install`, which brings ical.js)
 
-(`npm test` in `js/contacts/` does the same for the core, and `npm test` at the root runs all the JavaScript suites.) No network is needed, except
+(`npm test` in `js/contacts/` does the same, and `npm test` at the root runs the suites of `core` and of contacts. The tests of the stores, the wire and the case reader moved to [`core`](../core/) with them.) No network is needed, except
 `npm install` once for ical.js.
 
 ## How an application brings it in
 
-- **Python**: install it from its folder, without downloading anything: `pip install /path/to/contacts-rosetta/python` (with `-e` it follows
+- **Python**: install `core` first and then this one, from their folders, without downloading anything: `pip install /path/to/pimpinela/core/python /path/to/pimpinela/contacts/python` (with `-e` it follows
   changes; offline, add `--no-build-isolation`).
 - **npm**: `npm install contacts-rosetta`, published from the repository root (`package.json`), which ships `js/contacts`, `js/contacts-ui`, `js/forms`,
   `js/history`, `js/text` and `plugins/vcard/js` without tests, as `contacts-rosetta/contacts/*`, `contacts-rosetta/contacts-ui/*`, ... and

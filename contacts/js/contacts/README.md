@@ -4,11 +4,11 @@ Who and where, with no DOM and no network, and with no football in it: an organi
 it works. A company with its departments and branches fits, and so does an association with its working groups and premises.
 Every entity has its own id, is referenced by it, and carries in `sources` what each provider said about it.
 
-It imports nothing from outside the lib.
+It imports nothing from outside the repository, and from it only `pimpinela-core` (`core/js`, imported as `pimpinela-core/<File>.js`): the part that is not about entries and that the other packages use too.
 
 | class | what it is | for example |
 |---|---|---|
-| `Sources` | what each provider (`odoo`, `osm`...) or `survey` said about something: its id and what it tells. Functions over anything with `sources` | |
+| `Sources` (in `core`) | what each provider (`odoo`, `osm`...) or `survey` said about something: its id and what it tells. Functions over anything with `sources` | |
 | `OrganizationsEntry` | any entry, always the same object: a person, an organization, a team, a site or several at once, as its `roles` say. With `lat` and `lon` it works with anything that measures distances. Its colors (`color`, as in schema.org) are a list of `#rrggbb`, the main one first (`colorOf`, `setColor`) | a club, a driver, a pitch, a department |
 | `Membership` | that something belongs to something else, with a role: a person in a team, a team in its organization. Fields as in schema.org; the role is free text. Stored once, from the member to its group; both directions are read from there | a coach, a manager |
 
@@ -38,6 +38,8 @@ Duplicates.groupsOf(id, entries, memberships);                        // the nam
 - Python: not ported yet; it is a plugin, the contract does not change.
 
 ## Asking, whatever is underneath
+
+What follows about the stores (`ListStore`, `WireStore` and `Wire`, `Filter`, `Patch`, `Journal`, `ChangeFeed`, `StoreQuery`, `StoreWrite`, `ViewStore`, `StoreError`) is in `core/js`, shared with the other packages, and is imported as `pimpinela-core/ListStore.js` and so on; what stays here is the table of conditions and sorts of entries and memberships (`Conditions.js`) and `MasterStore`. The case reader `Compliance` is core's too (`pimpinela-core/compliance/Compliance.js`); the cases are `spec/compliance/cases.json`.
 
 `ListStore` is one type of things (the entries, the memberships) that is asked with the four verbs of JMAP (RFC 8620), with their arguments, answers and errors,
 so that whoever uses it does not know what is underneath and another adapter (SQL, CardDAV, LDAP, Odoo) gives the same with its own engine. Why JMAP, and what

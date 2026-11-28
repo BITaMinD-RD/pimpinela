@@ -2,7 +2,7 @@
 
 This document describes how Rosetta is built as of the current code: what it is, the data model, the store contract, the
 editors that work without a UI, and who is responsible for what. It is written from the code in `js/contacts/`, `js/contacts-ui/` and
-`python/rosetta/`, and cites the file for each claim. It is the single source for the model: [`ROSETTA.md`](ROSETTA.md) is the
+`python/rosetta/` and from `core` (`core/js`, `core/python/pimpinela_core/`: the stores, the wire and the case reader), and cites the file for each claim. It is the single source for the model: [`ROSETTA.md`](ROSETTA.md) is the
 design note that led to it (comparison with JMAP and JSContact, decisions), [`WIRE.md`](WIRE.md) says what is specific to contacts on the HTTP wire (the envelope is [`core`'s](../../core/spec/WIRE.md)) and
 [`compliance/README.md`](compliance/README.md) what is specific to contacts in the compliance cases (the format and the reader are [`core`'s](../../core/spec/compliance/README.md)). Where they differ, the code wins.
 
@@ -285,7 +285,7 @@ This changed recently: **the state is a fingerprint of what is stored**, not a c
   state moved and nothing was recorded in between, someone wrote without telling (another tab, a store without a feed): nothing is
   known about the older states and `changes` says `cannotCalculateChanges`. A `Journal` created with `told: {feed, collection}`
   listens to a `ChangeFeed` and learns by itself what changes, whoever writes. It lives in memory.
-- The Python side has not followed: `rosetta/journal.py` still builds the state as `token:length-of-log` (a counter, `state(log)`),
+- The Python side has not followed: `core/python/pimpinela_core/journal.py` still builds the state as `token:length-of-log` (a counter, `state(log)`),
   and the examples in `core/spec/WIRE.md` use that shape (`2e46d73b:0`). A state is an opaque string for the client, so the wire is
   unaffected, but the two stores do not give equal states for equal data. See section 9.
 
@@ -680,7 +680,7 @@ nobody assumes it does.
    (a vendor URN with no decided domain), and the application declares the one it accepts. The vendor prefix of `JSContact`
    (`example.com:sources`...) has no domain either: it is given at construction and none is set. It is needed the day a card leaves the
    house. There is no remote yet: the repository is local only, and its address, public name and maintainer are to be decided.
-6. **Python state is a counter.** `rosetta/journal.py` computes the state as `token:length-of-log`, while the JavaScript
+6. **Python state is a counter.** `core/python/pimpinela_core/journal.py` computes the state as `token:length-of-log`, while the JavaScript
    `ListStore` now computes a fingerprint of what is stored. The compliance cases do not depend on the state's shape, so both pass,
    but two stores over the same data do not give equal states, and the examples in `core/spec/WIRE.md` show the old shape.
 7. **`queryChanges` and capabilities.** `canCalculateChanges` is always `false`; a `changes` from a state the store has not seen is
