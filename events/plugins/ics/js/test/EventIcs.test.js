@@ -104,7 +104,7 @@ test('read: a file from a phone calendar gives events that pass the validation o
     '@type': 'Event', uid: '7A1F@icloud.com', title: 'Cena, con los de siempre', description: 'Reservar a las 21h\nTraer vino', status: 'confirmed', freeBusyStatus: 'busy', sequence: 2,
     start: '2026-12-13T16:15:00', timeZone: 'Europe/Madrid', duration: 'PT1H45M',
     alerts: { ABC: { '@type': 'Alert', trigger: { '@type': 'OffsetTrigger', offset: '-PT15M' }, action: 'display' } },
-    'events.sources': [{ provider: 'ics', ref: '7A1F@icloud.com' }], 'ics.location': 'Casa de Ana', 'ics.x-apple-travel-advisory-behavior': 'AUTOMATIC'
+    'events.sources': [{ provider: 'ics', ref: '7A1F@icloud.com' }], locations: { l1: { '@type': 'Location', name: 'Casa de Ana' } }, 'ics.x-apple-travel-advisory-behavior': 'AUTOMATIC'
   });
   assert.deepEqual(events[1], { '@type': 'Event', uid: '7A20@icloud.com', title: 'Navidad', privacy: 'private', keywords: { Family: true, Holiday: true },
     start: '2026-12-24T00:00:00', timeZone: null, showWithoutTime: true, duration: 'P2D', 'events.sources': [{ provider: 'ics', ref: '7A20@icloud.com' }] });
@@ -263,4 +263,70 @@ test('read: relations of a file from another application are read as they say, w
   assert.deepEqual(events[0].relatedTo, { t2: rel('finishtostart', 'PT1H'), t0: group });
   assert.deepEqual(events[1].relatedTo, { t1: rel('depends-on') });
   for (const event of events) assert.deepEqual(valid(event), [], event.uid);
+});
+
+// ------------------------------------------------------------------------------------------------------------------------------- places, people and links
+
+const link = (id) => ({ '@type': 'Link', href: `urn:pim:contacts:${id}`, rel: 'describedby', contentType: 'application/jscontact+json' });
+const DEPOT = { uid: 'depot@x', title: 'Collection', start: '2026-12-13T09:00:00', timeZone: 'Europe/Madrid', 'events.sources': [{ provider: 'ics', ref: 'depot@x' }] };
+const resolver = entries => id => entries[id] ?? null;
+
+test('file: a reference to a contact is written with what the entry says now, and its id goes in a parameter; without a resolver the copy in the event is written', () => {
+  const event = { ...DEPOT, locations: {
+    l1: { '@type': 'Location', name: 'Old depot name', coordinates: 'geo:1.5,2.5', links: { k1: link('depot') } }, l2: { '@type': 'Location', name: 'Second place is lost' } },
+  participants: { p1: { '@type': 'Participant', name: 'Old name', kind: 'individual', roles: { attendee: true }, links: { k1: link('vega') } } } };
+  const resolve = resolver({ depot: { name: 'North Depot, Gate 2', geo: { lat: 41.38, lon: 2.12 } }, vega: { name: 'Vega Ruiz', email: 'vega@club.example', kind: 'group' } });
+  const [resolved] = veventOf(write([event], { resolve }).text);
+  assert.deepEqual(['LOCATION', 'GEO', 'ATTENDEE'].map(name => render(line(resolved, name))), [
+    'LOCATION;X-PIM-CONTACT=depot:North Depot\\, Gate 2', 'GEO:41.38;2.12', 'ATTENDEE;CN=Vega Ruiz;CUTYPE=GROUP;X-PIM-CONTACT=vega:mailto:vega@club.example']);
+  assert.equal(resolved.properties.filter(property => property.name === 'LOCATION').length, 1);
+  const [copy] = veventOf(write([event]).text);
+  assert.deepEqual(['LOCATION', 'GEO', 'ATTENDEE'].map(name => render(line(copy, name))), [
+    'LOCATION;X-PIM-CONTACT=depot:Old depot name', 'GEO:1.5;2.5', 'ATTENDEE;CN=Old name;CUTYPE=INDIVIDUAL;X-PIM-CONTACT=vega:urn:pim:contacts:vega']);
+  const [unknown] = veventOf(write([event], { resolve: () => undefined }).text);
+  assert.equal(render(line(unknown, 'LOCATION')), 'LOCATION;X-PIM-CONTACT=depot:Old depot name');
+});
+
+test('round trip: locations, virtual locations, links and participants (owner, chair, optional, informational, with status and a reference) come back as they were', () => {
+  const event = { ...DEPOT, links: { k1: { '@type': 'Link', href: 'https://club.example/match', rel: 'alternate' }, k2: { '@type': 'Link', href: 'https://club.example/map.pdf', contentType: 'application/pdf' } },
+    locations: { l1: { '@type': 'Location', name: 'North Depot', coordinates: 'geo:41.38,2.12', links: { k1: link('depot') } } },
+    virtualLocations: { v1: { '@type': 'VirtualLocation', uri: 'https://meet.example/abc', name: 'Video call', features: { video: true, audio: true } } },
+    participants: {
+      p1: { '@type': 'Participant', name: 'Ana Gil', email: 'ana@club.example', kind: 'individual', roles: { owner: true, attendee: true }, participationStatus: 'accepted' },
+      p2: { '@type': 'Participant', name: 'Beto', email: 'beto@club.example', roles: { chair: true, attendee: true }, expectReply: true },
+      p3: { '@type': 'Participant', email: 'cris@club.example', roles: { optional: true, attendee: true }, participationStatus: 'tentative' },
+      p4: { '@type': 'Participant', name: 'Press', kind: 'group', roles: { informational: true }, links: { k1: link('press') } },
+      p5: { '@type': 'Participant', name: 'Pitch 2', kind: 'location', roles: { attendee: true } },
+      p6: { '@type': 'Participant', email: 'boss@club.example', roles: { owner: true } } } };
+  const { text } = write([event]);
+  assert.deepEqual(veventOf(text)[0].properties.filter(property => ['ORGANIZER', 'ATTENDEE'].includes(property.name)).map(property => `${property.name} ${property.value}`), [
+    'ORGANIZER mailto:ana@club.example', 'ATTENDEE mailto:ana@club.example', 'ATTENDEE mailto:beto@club.example', 'ATTENDEE mailto:cris@club.example', 'ATTENDEE urn:pim:contacts:press',
+    'ATTENDEE urn:pim:participant:p5', 'ORGANIZER mailto:boss@club.example']);
+  const [read] = EventIcs.read(text).events;
+  assert.deepEqual(read.participants, event.participants);
+  assert.deepEqual([read.locations, read.virtualLocations, read.links], [event.locations, event.virtualLocations, event.links]);
+  assert.deepEqual(valid(read), []);
+});
+
+test('read: LOCATION and GEO of a calendar application, an attendee list with ROLE and PARTSTAT, a URL and attachments (a binary one is not read)', () => {
+  const { events } = EventIcs.read([
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'BEGIN:VEVENT', 'UID:m', 'DTSTART:20261213T090000Z', 'LOCATION:Camp Nou\\, Barcelona', 'GEO:41.3809;2.1228', 'URL:https://club.example/m',
+    'ATTACH;FMTTYPE=application/pdf:https://club.example/a.pdf', 'ATTACH;ENCODING=BASE64;VALUE=BINARY:AAAA', 'ORGANIZER;CN="Gil, Ana":mailto:Ana@club.example',
+    'ATTENDEE;CUTYPE=INDIVIDUAL;ROLE=REQ-PARTICIPANT;PARTSTAT=ACCEPTED;RSVP=TRUE;CN=Ana:mailto:ana@club.example', 'ATTENDEE;ROLE=OPT-PARTICIPANT;PARTSTAT=DECLINED:mailto:dani@club.example',
+    'CONFERENCE;VALUE=URI;FEATURE=AUDIO,VIDEO,SOMETHING;LABEL=Call:https://meet.example/x', 'END:VEVENT', 'GEO:1;2', 'END:VCALENDAR'].join('\r\n'));
+  assert.deepEqual(events[0].locations, { l1: { '@type': 'Location', name: 'Camp Nou, Barcelona', coordinates: 'geo:41.3809,2.1228' } });
+  assert.deepEqual(events[0].links, { k1: { '@type': 'Link', href: 'https://club.example/m', rel: 'alternate' }, k2: { '@type': 'Link', href: 'https://club.example/a.pdf', contentType: 'application/pdf' } });
+  assert.deepEqual(events[0].participants, {
+    p1: { '@type': 'Participant', name: 'Gil, Ana', email: 'Ana@club.example', kind: 'individual', participationStatus: 'accepted', expectReply: true, roles: { owner: true, attendee: true } },
+    p2: { '@type': 'Participant', email: 'dani@club.example', participationStatus: 'declined', roles: { optional: true, attendee: true } } });
+  assert.deepEqual(events[0].virtualLocations.v1.features, { audio: true, video: true });
+  assert.deepEqual(valid(events[0]), []);
+});
+
+test('round trip: a location with only coordinates, and a participant that can be written only by its name', () => {
+  const event = { ...DEPOT, locations: { l1: { '@type': 'Location', coordinates: 'geo:41.38,2.12' } }, participants: { p1: { '@type': 'Participant', roles: {} }, who: { '@type': 'Participant', name: 'Who', roles: { attendee: true } } } };
+  const { text } = write([event]);
+  assert.equal(line(veventOf(text)[0], 'LOCATION'), undefined);
+  assert.deepEqual(EventIcs.read(text).events[0].locations, event.locations);
+  assert.deepEqual(EventIcs.read(text).events[0].participants, { who: event.participants.who }, 'one with nothing to write is not written, and the id of the other comes back');
 });

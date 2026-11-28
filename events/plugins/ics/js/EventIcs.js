@@ -8,6 +8,9 @@ import { IcsTime } from './IcsTime.js';
 import { Alerts } from './Alerts.js';
 import { RRule } from './RRule.js';
 import { Relations } from './Relations.js';
+import { Locations } from './Locations.js';
+import { Participants } from './Participants.js';
+import { Links } from './Links.js';
 import { Recurrence } from 'pimpinela-events/Recurrence.js';
 import { Patch } from 'pimpinela-core/Patch.js';
 
@@ -21,6 +24,8 @@ import { Patch } from 'pimpinela-core/Patch.js';
  * @typedef {object} EventIcs.Options
  * @property {Record<string, any>} [calendar] The `Calendar` the events are in: its `name`, `description`, `color` and `timeZone` go in the header of the file
  * @property {string} [prodId] The `PRODID` of the file
+ * @property {(id: string) => {name?: string, email?: string, kind?: string, geo?: {lat: number, lon: number}} | null | undefined} [resolve] What an entry of contacts says now, for the references of
+ *   the locations and the participants (`LOCATION`, `GEO`, `ATTENDEE`); `kind` is a JSCalendar `Participant` kind. Without it the copy in the event is written
  * @property {string} [now] The `DTSTAMP` of the events that have no `updated` or `created`, a UTCDateTime; the clock by default
  *
  * @typedef {object} EventIcs.Written
@@ -74,7 +79,7 @@ export class EventIcs {
 
   /** The properties the plugin reads or writes itself, which are not kept in an `ics.` extension: the table above and the ones with a code of their own */
   static #OWN = new Set([
-    ...EventIcs.SIMPLE.map(simple => simple.name), 'UID', 'DTSTAMP', 'DTSTART', 'DTEND', 'DURATION', 'CATEGORIES', 'EXDATE', 'RDATE', 'RELATED-TO', 'X-PIM-ROLE', 'X-PIM-ROUTE'
+    ...EventIcs.SIMPLE.map(simple => simple.name), 'UID', 'DTSTAMP', 'DTSTART', 'DTEND', 'DURATION', 'CATEGORIES', 'EXDATE', 'RDATE', 'RELATED-TO', 'LOCATION', 'GEO', 'CONFERENCE', 'ORGANIZER', 'ATTENDEE', 'URL', 'ATTACH', 'X-PIM-ROLE', 'X-PIM-ROUTE'
   ]);
 
   /** What an occurrence that is changed leaves out of the master it comes from: what is the master's alone, and what the change of a file is not a change of */
@@ -90,7 +95,7 @@ export class EventIcs {
    * @param {EventIcs.Options} [options]
    * @returns {EventIcs.Written}
    */
-  static file(events, { calendar, prodId = EventIcs.PRODID, now = LocalDateTime.formatUtc(Math.floor(Date.now() / 1000) * 1000) } = {}) {
+  static file(events, { calendar, resolve, prodId = EventIcs.PRODID, now = LocalDateTime.formatUtc(Math.floor(Date.now() / 1000) * 1000) } = {}) {
     /** @type {string[]} */
     const leftOut = [];
     /** @type {string[]} */
@@ -104,8 +109,8 @@ export class EventIcs {
       if (event.start === undefined) leftOut.push(id);
       else {
         try {
-          const main = EventIcs.#vevent(event, now);
-          components.push(main, ...EventIcs.#changes(event, now));
+          const main = EventIcs.#vevent(event, now, undefined, resolve);
+          components.push(main, ...EventIcs.#changes(event, now, resolve));
           written.set(event, main);
         } catch {
           invalid.push(id);
@@ -135,10 +140,11 @@ export class EventIcs {
    * @param {Record<string, any>} event With a `start`
    * @param {string} now
    * @param {number} [recurrenceId] If it is one occurrence of a repeated event that is changed: the wall time it replaces
+   * @param {EventIcs.Options['resolve']} [resolve]
    * @returns {Ics.Component}
    * @throws {Error} If a time, a zone or a duration of it cannot be read
    */
-  static #vevent(event, now, recurrenceId) {
+  static #vevent(event, now, recurrenceId, resolve) {
     const uid = EventIcs.#uid(String(event.uid ?? event.id));
     const master = recurrenceId === undefined;
     const allDay = event.showWithoutTime === true;
@@ -155,6 +161,7 @@ export class EventIcs {
       const value = simple.out(event[simple.key]);
       if (value !== null) lines.push(Ics.property(simple.name, value));
     }
+    lines.push(...Locations.write(event, resolve), ...Participants.write(event, resolve), ...Links.write(event));
     const keywords = Object.keys(event.keywords ?? {}).filter(word => event.keywords[word] === true);
     if (keywords.length) lines.push(Ics.property('CATEGORIES', keywords.map(Ics.escape).join(',')));
     if (typeof event['events.role'] === 'string' && event['events.role'] !== '') lines.push(Ics.property('X-PIM-ROLE', Ics.escape(event['events.role'])));
@@ -209,9 +216,10 @@ export class EventIcs {
   /**
    * @param {Record<string, any>} event A repeated event
    * @param {string} now
+   * @param {EventIcs.Options['resolve']} [resolve]
    * @returns {Ics.Component[]} A `VEVENT` with a `RECURRENCE-ID` for each override that changes something (not a time that is only taken out), the event as that time with the patch made
    */
-  static #changes(event, now) {
+  static #changes(event, now, resolve) {
     /** @type {Ics.Component[]} */
     const changes = [];
     for (const [key, patch] of Object.entries(event.recurrenceOverrides ?? {}).sort(([a], [b]) => (a < b ? -1 : 1))) {
@@ -219,7 +227,7 @@ export class EventIcs {
       const { excluded, ...changed } = /** @type {Record<string, any>} */ (patch ?? {});
       if (wall === null || excluded === true || !Object.keys(changed).length) continue;
       const base = Object.fromEntries(Object.entries(event).filter(([name]) => !EventIcs.#MASTER_ONLY.includes(name) && !name.startsWith('ics.')));
-      changes.push(EventIcs.#vevent({ uid: event.uid ?? event.id, ...Patch.apply({ ...base, start: key }, changed) }, now, wall));
+      changes.push(EventIcs.#vevent({ uid: event.uid ?? event.id, ...Patch.apply({ ...base, start: key }, changed) }, now, wall, resolve));
     }
     return changes;
   }
@@ -339,6 +347,11 @@ export class EventIcs {
     Object.assign(event, times);
     const keywords = Ics.all(component, 'CATEGORIES').flatMap(line => Ics.split(line.value).map(Ics.unescape)).filter(word => word !== '');
     if (keywords.length) event.keywords = Object.fromEntries(keywords.map(word => [word, true]));
+    Object.assign(event, Locations.read(component));
+    const participants = Participants.read(component);
+    if (participants) event.participants = participants;
+    const links = Links.read(component);
+    if (links) event.links = links;
     const alerts = Alerts.read(component.components);
     if (alerts) event.alerts = alerts;
     const role = Ics.first(component, 'X-PIM-ROLE');
