@@ -69,8 +69,11 @@ export class ListStore {
   /** @type {() => string} */
   #newId;
 
-  /** @type {(object: any) => string[]} */
+  /** @type {(object: any, before?: any) => string[]} */
   #check;
+
+  /** @type {(object: any, before?: any) => any} */
+  #prepare;
 
   /** @type {Journal} */
   #journal;
@@ -84,16 +87,20 @@ export class ListStore {
    * @param {Filter.Conditions} [options.conditions] What can be asked when searching (`Conditions.js`)
    * @param {readonly string[]} [options.sorts] The fields that can be sorted by when searching (`Conditions.js`); without them, none
    * @param {() => string} [options.newId] The id of what is created without one
-   * @param {(object: any) => string[]} [options.check] The fields that are wrong in an object about to be stored; none, it is fine
+   * @param {(object: any, before?: any) => string[]} [options.check] The fields that are wrong in an object about to be stored; none, it is fine. It also gets the object as it was
+   *   (`before`, nothing on create), so that it can refuse the fields that only the store changes
+   * @param {(object: any, before?: any) => any} [options.prepare] What the store adds to an object that passed `check` before keeping it (the fields it sets itself, like a creation
+   *   date or a default); it returns the object to keep, and gets the one it was (`before`, nothing on create). It is not called for what is refused
    * @param {Journal} [options.journal] What has been changing in that list; the same for all stores looking at it. Without it, one of its own, which only knows
    *   what is changed through here
    */
-  constructor({ list, conditions = {}, sorts = [], newId = () => crypto.randomUUID(), check = () => [], journal = new Journal() }) {
+  constructor({ list, conditions = {}, sorts = [], newId = () => crypto.randomUUID(), check = () => [], prepare = object => object, journal = new Journal() }) {
     this.#list = list;
     this.#conditions = conditions;
     this.#sorts = sorts;
     this.#newId = newId;
     this.#check = check;
+    this.#prepare = prepare;
     this.#journal = journal;
   }
 
@@ -210,9 +217,9 @@ export class ListStore {
 
       for (const [name, given] of Object.entries(create ?? {})) {
         const object = { ...structuredClone(given), id: given?.id ?? this.#newId() };
-        const wrong = byId.has(object.id) ? ['id'] : this.#check(object);
+        const wrong = byId.has(object.id) ? ['id'] : this.#check(object, undefined);
         if (wrong.length) { result.notCreated[name] = StoreError.setError('invalidProperties', undefined, wrong); continue; }
-        byId.set(object.id, object);
+        byId.set(object.id, this.#prepare(object, undefined));
         result.created[name] = { id: object.id };
       }
 
@@ -223,9 +230,9 @@ export class ListStore {
         if (!current) { result.notUpdated[id] = StoreError.setError('notFound'); continue; }
         try {
           const changed = Patch.apply(current, patch);
-          const wrong = changed.id !== id ? ['id'] : this.#check(changed);
+          const wrong = changed.id !== id ? ['id'] : this.#check(changed, current);
           if (wrong.length) { result.notUpdated[id] = StoreError.setError('invalidProperties', undefined, wrong); continue; }
-          byId.set(id, changed);
+          byId.set(id, this.#prepare(changed, current));
           result.updated[id] = null;
         } catch (error) {
           if (!(error instanceof StoreError)) throw error;

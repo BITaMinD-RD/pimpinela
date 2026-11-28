@@ -124,6 +124,26 @@ test('set: only if the list is still in that state; and a check says which prope
   assert.equal(r.newState, r.oldState, 'nothing changed, so the state is the same');
 });
 
+test('set: check also gets the object as it was, and prepare gives the one that is kept, only for what passed the check', async () => {
+  const calls = [];
+  const s = store(ENTRIES, {
+    check: (object, before) => { calls.push([object.name, before?.name]); return object.name === 'bad' || object.stamp !== before?.stamp ? ['name'] : []; },
+    prepare: (object, before) => ({ ...object, stamp: (before?.stamp ?? 0) + 1 })
+  });
+  const r = await s.set({ create: { ok: { name: 'Good' }, no: { name: 'bad' } }, update: { acme: { name: 'Cabin 2' }, accounts: { name: 'bad' } } });
+  assert.deepEqual(r.notCreated, { no: { type: 'invalidProperties', properties: ['name'] } });
+  assert.deepEqual(r.notUpdated, { accounts: { type: 'invalidProperties', properties: ['name'] } });
+  assert.deepEqual(calls.map(([, before]) => before), [undefined, undefined, 'Cabin Ltd', 'Accounts']);
+  const [kept, untouched] = (await s.get({ ids: [r.created.ok.id, 'accounts'] })).list;
+  assert.equal(kept.stamp, 1);
+  assert.equal(untouched.stamp, undefined);
+
+  // a check that sees a change to what only the store sets refuses it
+  const again = await s.set({ update: { acme: { stamp: 7 } } });
+  assert.deepEqual(again.notUpdated.acme, { type: 'invalidProperties', properties: ['name'] });
+  assert.equal((await s.get({ ids: ['acme'] })).list[0].stamp, 1);
+});
+
 test('changes: each id once, by how it was and how it is; in pieces with maxChanges; and a state that was never seen cannot be told', async () => {
   const s = store();
   const start = await s.getState();
