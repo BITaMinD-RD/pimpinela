@@ -92,7 +92,7 @@ Columns: **JSCalendar** (the model Pimpinela stores), **iCalendar** (`VEVENT`, w
 - `VEVENT` with `UID`: one event; its `sources` get `{provider: "ics", ref: UID}`.
 - A `VEVENT` with `RECURRENCE-ID` and the same `UID` as a recurring one: **folded into** `recurrenceOverrides` of the master. Main today keeps it as a second event `uid#time`
   and puts the time in `exdate`; that two-object form is a migration to do once, not part of the model. A `STATUS:CANCELLED` change is `{"excluded": true}`.
-- `EXDATE` goes to `recurrenceOverrides` as excluded; `RDATE` as a key with `{}`; `RRULE` becomes a `RecurrenceRule` object (the text of `RRULE` only when it cannot be parsed, kept in `events.ics.rrule`).
+- `EXDATE` goes to `recurrenceOverrides` as excluded; `RDATE` as a key with `{}`; `RRULE` becomes a `RecurrenceRule` object (the text of `RRULE` only when it cannot be parsed, kept in `ics.rrule`, an extension of the plugin: the prefix `events.` is the package's and a store refuses an `events.` name it does not know, MODEL 2.4).
 - `DTEND` becomes `duration`; `DTSTART;VALUE=DATE` becomes `showWithoutTime` and the `DTEND` of an all-day event (exclusive in iCalendar) the number of days.
 - Events with no `start` (floating, or anchored on `events.end`) are not valid iCalendar. They are **left out** of the `.ics` only while they still have no time nobody has worked out, and the export returns the list of the ids it left out; a
   start is never invented. The store does not place floating members; the application does, before exporting (the shower right after the match, the trip ending at the start), and gives the exporter complete events.
