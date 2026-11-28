@@ -30,7 +30,7 @@ types are the JMAP Calendars ones, `Calendar` and `CalendarEvent`, so a call is 
   "ids": ["swim#2026-12-07T18:00:00", "trip", "swim#2026-12-21T18:00:00"], "total": 3}, "c1"]
 ```
 
-- `after` and `before` are UTCDateTime (`...Z`). Zoneless and all-day events are read in `timeZone`, default `UTC`.
+- `after` and `before` are UTCDateTime (`...Z`), or LocalDateTime (no `Z`), which is read in `timeZone` (default `UTC`). `timeZone` is only that: zoneless and all-day events are read in the zone of their calendar (`UTC` if it has none), the same in `get` and in `query` (MODEL 2.3).
 - With `expandRecurrences: true` the ids of recurring events are **occurrence ids**, `<id>#<recurrenceId>`; `total` counts what is in `ids`. `sort` by `start` orders occurrences by their own time.
 - `limit` counts ids returned, occurrences included. `expandRecurrences: true` without both `after` and `before` answers `["error", {"type": "invalidArguments"}]`. A query that would expand more than `maxExpandedOccurrences` (default 1000 per query) answers `["error", {"type": "tooManyOccurrences"}]` (MODEL 9.11).
 

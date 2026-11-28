@@ -101,14 +101,15 @@ A client that has a start and an end sends `start` and the `duration` between th
 - **All day** is the JSCalendar way: `showWithoutTime: true`, `start` at `T00:00:00`, `duration` in whole days (`P1D`), `timeZone` usually `null`.
   The store does not infer it from the times: it is told.
 - **`utcStart` and `utcEnd`** (JMAP Calendars, UTCDateTime): worked out by the store for **a single time**, from `start` (or `events.end`)
-  and `duration`, in the event's `timeZone` (zoneless and all-day events: in the calendar's `timeZone`, or `UTC` if it has none).
+  and `duration`, in the event's `timeZone` (zoneless and all-day events: in the `timeZone` of their calendar, or `UTC` if it has none; see Time zones below).
   A floating event has neither. With only a start, or only an end, both are that instant. They are what `query` compares.
 - **What counts as "in a stretch"** (`after`, `before`, half-open `[after, before)`): an event with a start and an end is in it if
   `utcStart < before` and `utcEnd > after`. An event with no length (only a start, or only an end) is in it if its instant `t` has
   `after <= t < before`, and a start with `PT0S` counts as that. **A floating event is in no stretch.** (The same rules as `Schedule.between`
   of the calendar application.)
-- **Time zones.** The zone database is the platform's (JavaScript `Intl`, Python `zoneinfo`); the package ships none. A zoneless event (`timeZone: null`) is read in
-  its calendar's `timeZone`, or in the `timeZone` of the query when it has one (3.1). A custom `VTIMEZONE` of an imported `.ics` is kept in the event's JSCalendar `timeZones` property (9.10).
+- **Time zones.** The zone database is the platform's (JavaScript `Intl`, Python `zoneinfo`); the package ships none. **Two zones, never mixed.** A zoneless event (`timeZone: null`, or all day with none) is **always** read in the `timeZone` of its
+  calendar (an event in several calendars: the one whose id sorts first), and in `UTC` only if that calendar has no `timeZone`. So an event has one `utcStart` and one `utcEnd`, the same in `get` and in `query`, whatever the
+  query says. The `timeZone` of a query is another thing: it only reads the query's own `after` and `before` when they are LocalDateTimes (no `Z`), and the window of an expansion. A custom `VTIMEZONE` of an imported `.ics` is kept in the event's JSCalendar `timeZones` property (9.10).
 - **Not valid outside Pimpinela.** The floating event (only a `duration`) and the one anchored on its end (`events.end`) are not valid JSCalendar or iCalendar. **Pimpinela's own
   format carries all of them, with nothing left out**: the store, a backup, the wire and the move from one Pimpinela store to another keep every event, and a `get` returns it as stored.
   Only an **export to another format**, an `.ics` or a strict JSCalendar file meant for an application that is not Pimpinela, **leaves them out**, never inventing a start, and
@@ -244,7 +245,7 @@ contacts (`core` has the text). What is specific:
 | verb | arguments beyond RFC 8620 | notes |
 |---|---|---|
 | `CalendarEvent/get` | `ids` may hold occurrence ids; `properties` as in JMAP | 2.5 |
-| `CalendarEvent/query` | `expandRecurrences` (Boolean, default false), `timeZone` (TimeZoneId, default `UTC`) | `timeZone` is the zone used to read zoneless and all-day events when comparing with `after` and `before`; `expandRecurrences: true` needs `after` and `before` (2.5) |
+| `CalendarEvent/query` | `expandRecurrences` (Boolean, default false), `timeZone` (TimeZoneId, default `UTC`) | `timeZone` is the zone in which an `after` or `before` with no `Z` (a LocalDateTime) is read, and nothing else: it does not change the zone in which an event is read (2.3); `expandRecurrences: true` needs `after` and `before` (2.5) |
 | `CalendarEvent/set` | as JMAP; `update` is a PatchObject over the JSCalendar object (paths with `/`, `null` removes) | the patch may reach inside `recurrenceOverrides`, `locations`, `participants`, `relatedTo`, `events.route` |
 | `CalendarEvent/changes` | as JMAP | ids of events, never of occurrences |
 | `Calendar/set` | `onDestroyRemoveEvents` (Boolean, default false) | 4 |
@@ -263,7 +264,7 @@ As in contacts they are tables, not code in the spec: an unknown condition is `u
 |---|---|---|
 | `uid` | String | the event with that `uid` (or the id: both are checked, id first) |
 | `inCalendars` | `Id[]` | events in any of those calendars |
-| `after`, `before` | UTCDateTime | the stretch rule of 2.3, `[after, before)`; either may be missing |
+| `after`, `before` | UTCDateTime, or LocalDateTime read in the `timeZone` of the query | the stretch rule of 2.3, `[after, before)`; either may be missing |
 | `text` | String | `title`, `description`, `locations/*/name`, `participants/*/name`, tolerant (case, accents) |
 | `title`, `description`, `location` | String | the same in that property only (`location`: names of `locations`) |
 | `role` | String | `events.role` equals it |
@@ -359,7 +360,7 @@ Section 9 says what was decided and what waits.
 7. **CalDAV ETag and per-object versions.** Waits for `core`: decided once for contacts and events together, with contacts' question about the granularity of the state.
 8. **Vendor domain of dotted names on export, and the capability names.** Wait for `core`: decided for both packages at once. Provisional capability: `urn:pimpinela:events`.
 9. **Sharing and rights** (`shareWith`, `myRights`). Not now; later, for contacts and events at the same time, per calendar.
-10. **Time zones.** Decided: a `Calendar` has a `timeZone` (IANA, set by the application); events without zone are read in their calendar's zone; the zone database is the platform's (JavaScript `Intl`,
+10. **Time zones.** Decided: a `Calendar` has a `timeZone` (IANA, set by the application); events without zone are read in their calendar's zone (`UTC` if it has none), never in the zone of a query, which only reads the bounds of that query; the zone database is the platform's (JavaScript `Intl`,
     Python `zoneinfo`); a custom `VTIMEZONE` of an imported `.ics` is kept in the event's JSCalendar `timeZones` property (2.3).
 11. **Limits of expansion.** Decided: `expandRecurrences: true` needs both `after` and `before` (else `invalidArguments`); a rule with no `count` or `until` is expanded only inside that stretch; a query that
     would return more than `maxExpandedOccurrences` (default 1000 per query) is refused with `tooManyOccurrences` (WIRE.md).

@@ -99,13 +99,14 @@
       ]
     },
     {
-      "name": "query: a zoneless all-day event is read in the timeZone of the query",
+      "name": "query: the timeZone of the query reads only the after and before that have no Z; a zoneless all-day event is not moved by it (the case has no calendars, so it is read in UTC)",
       "conditions": "events",
       "optional": "recurrence",
       "items": "events",
       "steps": [
-        {"verb":"query","args":{"filter":{"after":"2026-12-25T23:30:00Z","before":"2026-12-26T00:30:00Z"},"timeZone":"UTC"},"expect":{"contains":{"ids":["xmas"]}}},
-        {"verb":"query","args":{"filter":{"after":"2026-12-25T23:30:00Z","before":"2026-12-26T00:30:00Z"},"timeZone":"Europe/Madrid"},"expect":{"contains":{"ids":[]}}}
+        {"verb":"query","args":{"filter":{"after":"2026-12-24T00:30:00","before":"2026-12-24T01:00:00"},"timeZone":"UTC"},"expect":{"contains":{"ids":["xmas"]}}},
+        {"verb":"query","args":{"filter":{"after":"2026-12-24T00:30:00","before":"2026-12-24T01:00:00"},"timeZone":"Europe/Madrid"},"expect":{"contains":{"ids":[]}}},
+        {"verb":"query","args":{"filter":{"after":"2026-12-24T00:30:00Z","before":"2026-12-24T01:00:00Z"},"timeZone":"Europe/Madrid"},"expect":{"contains":{"ids":["xmas"]}}}
       ]
     },
     {

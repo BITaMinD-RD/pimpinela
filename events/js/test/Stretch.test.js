@@ -17,8 +17,12 @@ test('rewrite: after and before of one condition become one stretch, at any dept
   assert.deepEqual(Stretch.rewrite({ title: 'x' }), { title: 'x' });
 });
 
-test('rewrite: a bound that is not a UTCDateTime is invalidArguments, and a name of the inside is not for clients', () => {
-  for (const bad of ['tomorrow', '2026-12-06T00:00:00', 5, null]) assert.throws(() => Stretch.rewrite({ after: bad }), fails('invalidArguments'), String(bad));
+test('rewrite: a bound that is neither a UTCDateTime nor a LocalDateTime is invalidArguments, and a name of the inside is not for clients', () => {
+  for (const bad of ['tomorrow', '2026-12-06', 5, null]) assert.throws(() => Stretch.rewrite({ after: bad }), fails('invalidArguments'), String(bad));
+  // with no Z it is a wall time of the zone of the query
+  assert.deepEqual(Stretch.rewrite({ after: '2026-12-06T09:00:00' }, 'Europe/Madrid'), { '@stretch': { after: at('2026-12-06T08:00:00Z'), before: undefined } });
+  assert.deepEqual(Stretch.rewrite({ after: '2026-12-06T09:00:00' }), { '@stretch': { after: at('2026-12-06T09:00:00Z'), before: undefined } });
+  assert.deepEqual(Stretch.window({ after: '2026-12-06T09:00:00', before: '2026-12-06T10:00:00Z' }, 'Europe/Madrid'), { after: at('2026-12-06T08:00:00Z'), before: at('2026-12-06T10:00:00Z') });
   assert.throws(() => Stretch.rewrite({ '@stretch': { after: 1 } }), fails('unsupportedFilter'));
 });
 

@@ -58,20 +58,34 @@ test('query: events with a length, with none and floating, ordered by start; flo
   await assert.rejects(events.query({ filter: { '@stretch': {} } }), fails('unsupportedFilter'));
 });
 
-test('query: a zoneless event is read in the zone of the query, then in that of its calendar, then in UTC', async () => {
+test('query: a zoneless event is read in the zone of its calendar and the zone of the query only reads the bounds that have no Z', async () => {
   const { events } = world();
+  // Christmas is zoneless, in the calendar of Madrid: it begins at 23:00Z of the day before, whatever the query says
   const around = stretch('2026-12-23T22:00:00', '2026-12-23T23:30:00');
-  assert.deepEqual(await ids(events, { filter: around }), ['xmas'], 'its calendar is Madrid: it begins at 23:00Z');
-  assert.deepEqual(await ids(events, { filter: around, timeZone: 'UTC' }), [], 'in UTC it begins an hour later');
-  assert.deepEqual(await ids(events, { filter: around, timeZone: 'Europe/Madrid' }), ['xmas']);
-  assert.deepEqual(await ids(events, { filter: stretch('2026-12-24T00:30:00', '2026-12-24T01:00:00'), timeZone: 'UTC' }), ['xmas']);
+  for (const timeZone of [undefined, 'UTC', 'Europe/Madrid', 'Asia/Tokyo']) assert.deepEqual(await ids(events, { filter: around, timeZone }), ['xmas'], String(timeZone));
+  assert.deepEqual(await ids(events, { filter: stretch('2026-12-23T21:00:00', '2026-12-23T22:59:59') }), []);
+  // a bound with no Z is a wall time of the zone of the query: the same stretch, in three ways
+  const local = { after: '2026-12-23T23:00:00', before: '2026-12-24T00:30:00' };
+  assert.deepEqual(await ids(events, { filter: local, timeZone: 'UTC' }), ['xmas']);
+  assert.deepEqual(await ids(events, { filter: { after: '2026-12-23T08:00:00', before: '2026-12-24T00:30:00' }, timeZone: 'Europe/Madrid' }).then(found => found.includes('xmas')), true, '00:30 in Madrid is 23:30Z, after the event begins');
+  assert.deepEqual(await ids(events, { filter: { after: '2026-12-23T00:00:00', before: '2026-12-23T23:00:00' }, timeZone: 'Europe/Madrid' }).then(found => found.includes('xmas')), false, 'the event begins as the stretch ends');
+  assert.deepEqual(await ids(events, { filter: { after: '2026-12-23T00:00:00', before: '2026-12-23T23:00:00' }, timeZone: 'Asia/Tokyo' }).then(found => found.includes('xmas')), false);
   await assert.rejects(events.query({ filter: around, timeZone: 'Mars/Olympus' }), fails('invalidArguments'));
+
+  // get says the same as query for the same event; with no calendar zone it is UTC, and in several calendars the first by id rules
+  const { list: [xmas] } = await events.get({ ids: ['xmas'], properties: ['utcStart'] });
+  assert.equal(xmas.utcStart, '2026-12-23T23:00:00Z');
+  const xmasIn = calendarIds => world({ events: [{ ...datasets.events.find(event => event.id === 'xmas'), calendarIds }], calendars: [...datasets.calendars, { id: 'cal-a', name: 'No zone' }] });
+  const utcStartOf = async ({ events }) => (await events.get({ ids: ['xmas'], properties: ['utcStart'] })).list[0].utcStart;
+  assert.equal(await utcStartOf(xmasIn({ 'cal-sport': true, 'cal-personal': true })), '2026-12-23T23:00:00Z', 'cal-personal comes first by id');
+  assert.equal(await utcStartOf(xmasIn({ 'cal-personal': true, 'cal-a': true })), '2026-12-24T00:00:00Z', 'cal-a comes first and has no zone: UTC, even if the other has one');
+  assert.equal(await utcStartOf(xmasIn({ 'cal-sport': true })), '2026-12-24T00:00:00Z');
 });
 
 test('query: after and before are checked, and one alone is a half-line; the stretch is half open', async () => {
   const { events } = world();
   await assert.rejects(events.query({ filter: { after: 'tomorrow' } }), fails('invalidArguments'));
-  await assert.rejects(events.query({ filter: { before: '2026-12-01T10:00:00' } }), fails('invalidArguments'));
+  await assert.rejects(events.query({ filter: { before: '2026-12-01T10:00' } }), fails('invalidArguments'));
   assert.deepEqual(await ids(events, { filter: { after: '2026-12-20T20:30:00Z' }, sort: [{ property: 'start' }] }), ['swim', 'trip', 'xmas'], 'the trip ends at 21:00Z; swim has a time on the 21st and the 28th');
   assert.deepEqual(await ids(events, { filter: { after: '2026-12-20T21:00:00Z' }, sort: [{ property: 'start' }] }), ['swim', 'xmas'], 'the trip ends as the stretch begins');
   assert.deepEqual(await ids(events, { filter: { before: '2026-12-01T09:00:00Z' } }), ['swim'], 'the dentist starts as the stretch ends');

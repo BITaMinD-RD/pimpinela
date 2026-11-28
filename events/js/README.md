@@ -25,7 +25,7 @@ await events.get({ ids: ['<id>#2026-12-07T18:00:00'], properties: ['title', 'sta
 
 | file | what it is |
 |---|---|
-| `EventStore.js` | the `CalendarEvent` store: `get` with occurrence ids and `utcStart`/`utcEnd`, `query` with `expandRecurrences` and `timeZone`, `set` with validation and the fields the store sets |
+| `EventStore.js` | the `CalendarEvent` store: `get` with occurrence ids and `utcStart`/`utcEnd`, `query` with `expandRecurrences` and `timeZone` (which only reads LocalDateTime bounds), `set` with validation and the fields the store sets |
 | `CalendarStore.js`, `Calendar.js` | the `Calendar` store and what a calendar has to be; `Calendar/set` `destroy` with `calendarHasEvent` and `onDestroyRemoveEvents` |
 | `CalendarEvent.js` | the validation of an event (the type of each property as a table, the combinations of time, read-only fields, unknown names) and what the store sets (`uid`, `@type`, `created`, `updated`) |
 | `Conditions.js` | what can be asked of events and calendars, and what can be sorted by, as data |
@@ -43,8 +43,7 @@ when the store was given the calendars. Errors of a `set` are `invalidProperties
 
 **Time** (MODEL 2.3). The five combinations of `start`, `duration` and `events.end`; `utcStart` and `utcEnd` are worked out when an event is read and never stored; a floating event
 (a duration alone) has neither and is in no stretch. Days and weeks of a `duration` are nominal and hours exact across a clock change. A time that does not exist (skipped by the clock) uses the
-offset from before the change, and one that happens twice is the first. An event with no zone (`timeZone: null`, all day) is read in the `timeZone` of the query, else in the zone of its
-first calendar that has one, else in UTC.
+offset from before the change, and one that happens twice is the first. An event with no zone (`timeZone: null`, all day) is always read in the zone of its calendar (the first by id if it is in several), and in UTC if that calendar has none; `get` and `query` agree on it.
 
 **Queries.** Conditions: `uid` (the uid or the id), `inCalendars`, `after`, `before`, `text`, `title`, `description`, `location`, `role`, `parent`, `source`, `place`, `participant`, with `AND`,
 `OR`, `NOT`. Sorts: `start` (floating events last in both directions; an occurrence by its own time), `uid`, `title`, `updated`. An unknown condition is `unsupportedFilter`, an unknown sort
@@ -79,12 +78,11 @@ stretch; if there is none to bound it, or the window needs more than 100000 peri
 
 ## Open questions
 
-Where the spec or a case could be read two ways, this is what was chosen, always the reading closest to MODEL section 9 and the cases:
+Two questions were decided by the author (1 and 2); the others are where the spec or a case could be read two ways, with what was chosen, always the reading closest to MODEL section 9 and the cases:
 
-1. **`calendarIds` is optional on create.** MODEL 2.2 says "at least one", but the cases create events without it (the `set` cases that read the event back), so an event may be in no calendar; if
-   `calendarIds` is there it must be a non-empty map of `true` and, when the store knows the calendars, they must exist. A patch may remove it.
-2. **Which zone reads a zoneless event.** MODEL 2.3 says its calendar's zone, MODEL 3.1 and WIRE.md say the `timeZone` of the query defaults to `UTC`. Done: the query's `timeZone` if it has one, else the calendar's, else `UTC`
-   (a query without `timeZone` does not force UTC over a calendar that has a zone). `get` never has a query, so its `utcStart` uses the calendar's zone, else `UTC`.
+1. **Decided, no longer open: `calendarIds` is required** on create (MODEL 2.2): without it, or empty, the create is `invalidProperties` on `calendarIds`, and a patch that would leave it empty is refused whole. When the store knows the calendars they must exist.
+2. **Decided, no longer open: two zones.** A zoneless event is always read in the zone of its calendar (the first by id if it is in several), and in `UTC` if that has none; the `timeZone` of a query only reads its `after` and `before` when they have no `Z`. The compliance
+   cases have no calendars next to the events, so the case about it shows only the second half (the bounds); the calendar zone is tested in `test/EventStore.test.js`.
 3. **`maxExpandedOccurrences` counts occurrences that are in the stretch of every recurring event, before the other conditions are applied** (a `limit` does not lower it), and an `expandRecurrences` query whose
    `after` and `before` are only inside an `OR` or a `NOT` is `invalidArguments`: the window must be the answer's.
 4. **A recurrence needs a start also for `excludedRecurrenceRules` and `recurrenceOverrides`** (MODEL 2.5 only names `recurrenceRules`): an event with a non-empty one and no `start` is refused with that property.

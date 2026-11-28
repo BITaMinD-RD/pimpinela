@@ -16,7 +16,7 @@ import { Zone } from './Zone.js';
  * The `CalendarEvent` store of the contract of events (`MODEL.md` 3): the four verbs of `ListStore` over a list of JSCalendar events, with what is specific to them.
  *
  * - `get` works out `utcStart` and `utcEnd` (`Times`), and accepts occurrence ids (`<id>#<recurrenceId>`, `Occurrence`) beside the ids of events;
- * - `query` takes `expandRecurrences` and `timeZone` beside what `ListStore.query` takes, understands `after` and `before` (`Stretch`), and with `expandRecurrences` answers with the
+ * - `query` takes `expandRecurrences` and `timeZone` (which only reads the bounds) beside what `ListStore.query` takes, understands `after` and `before` (`Stretch`), and with `expandRecurrences` answers with the
  *   occurrence ids of the recurring events inside the stretch; more than `maxExpandedOccurrences` of them is `tooManyOccurrences`;
  * - `set` validates what is written (`CalendarEvent`) and sets `uid`, `created` and `updated`; an occurrence id in `update` or `destroy` is `notFound`, and in `create`, refused.
  *
@@ -67,10 +67,11 @@ export class EventStore extends ListStore {
   /**
    * @param {any} event
    * @param {Map<string, string>} zones
-   * @returns {string} The zone its zoneless times are read in: that of its first calendar that has one, or `UTC`
+   * @returns {string} The zone its zoneless times are read in: that of its calendar (the first by id if it is in several), and `UTC` if that has no zone. Never the query's
    */
   static #zoneOf(event, zones) {
-    return Object.keys(event.calendarIds ?? {}).map(id => zones.get(id)).find(Boolean) ?? 'UTC';
+    const first = Object.keys(event.calendarIds ?? {}).sort()[0];
+    return zones.get(first) ?? 'UTC';
   }
 
   /**
@@ -121,7 +122,7 @@ export class EventStore extends ListStore {
    * @param {number | null} [args.limit]
    * @param {boolean} [args.calculateTotal]
    * @param {boolean} [args.expandRecurrences] Occurrence ids in place of the ids of the recurring events; needs `after` and `before`
-   * @param {string | null} [args.timeZone] The zone in which events with no zone are read when compared with `after` and `before`; their calendar's, or `UTC`, without it
+   * @param {string | null} [args.timeZone] The zone in which a LocalDateTime `after` or `before` is read (`UTC` without it); it does not change when an event is: a zoneless event is read in its calendar's zone
    * @returns {Promise<{queryState: string, canCalculateChanges: false, position: number, ids: string[], total?: number}>}
    * @throws {StoreError} `invalidArguments` (`expandRecurrences` without both `after` and `before`, a bad `timeZone`, a bad bound), `tooManyOccurrences`, `unsupportedFilter` (also for a
    *   recurrence rule that has to be gone through and is not understood), `unsupportedSort`, `anchorNotFound`
@@ -133,9 +134,9 @@ export class EventStore extends ListStore {
     const unsorted = sort?.find(by => !EVENT_SORTS.includes(by.property));
     if (unsorted) throw new StoreError('unsupportedSort', `property ${unsorted.property}`);
 
-    const bounds = Stretch.window(filter);
+    const bounds = Stretch.window(filter, timeZone ?? 'UTC');
     if (expandRecurrences && (bounds.after === undefined || bounds.before === undefined)) throw new StoreError('invalidArguments', 'expandRecurrences needs both after and before');
-    const rewritten = Stretch.rewrite(filter);
+    const rewritten = Stretch.rewrite(filter, timeZone ?? 'UTC');
     const zones = await this.#calendarZones();
     const { list, state } = await super.get();
 
@@ -143,7 +144,7 @@ export class EventStore extends ListStore {
     const rows = [];
     let expanded = 0;
     for (const event of list) {
-      const zone = timeZone ?? EventStore.#zoneOf(event, zones);
+      const zone = EventStore.#zoneOf(event, zones);
       const recurring = Boolean(event.start) && Recurrence.isRecurring(event);
       if (!(recurring && expandRecurrences)) {
         const span = Times.span(event, zone);
