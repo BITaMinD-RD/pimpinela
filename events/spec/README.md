@@ -5,7 +5,7 @@ DRAFT. The events package of Pimpinela ("Portable Interchange for Names, Events,
 | package | what it is |
 |---|---|
 | `core` | the shared wire protocol (the JMAP envelope), errors, limits, `changes`, sign-in and the compliance-case reader |
-| `contacts` | people, organizations, teams, sites (today `contacts-rosetta`) |
+| `contacts` | people, organizations, teams, sites (today `pimpinela-contacts`) |
 | `events` | **this one**: calendars and the events in them |
 
 "Rosetta" is the name of the contract: the spec plus the compliance cases that any implementation, in any language, must pass.

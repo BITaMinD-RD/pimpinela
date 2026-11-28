@@ -1,6 +1,6 @@
-# contacts-rosetta
+# pimpinela-contacts
 
-Rosetta is a contract for talking about contacts, organizations and directories (users and groups) without being tied to where they are stored.
+Pimpinela contacts fulfils Rosetta, a contract for talking about contacts, organizations and directories (users and groups) without being tied to where they are stored.
 It has three parts:
 
 - **The contract**: the four verbs of a store (`get`, `query`, `set`, `changes`, shaped like JMAP, RFC 8620) and the
@@ -24,7 +24,7 @@ The full model (data, contract, editors, deletion policy, who does what) is expl
 | [`python/`](python/) | the `rosetta` package: the conditions of entries and memberships, sign-in and the LDAP adapter, over the stores and the wire of [`core`](../core/python/) (`pimpinela_core`). Standard library only | Python >= 3.10 |
 | [`js/contacts/`](js/contacts/) | the JavaScript core of contacts: the conditions of entries, headless editors, JSContact and the stores over them. Imports `pimpinela-core` ([`../core/js`](../core/js/): the stores, the wire protocol and the case reader) | ES modules |
 | [`js/contacts-ui/`](js/contacts-ui/) | the screens of the core: master editor view, members, users, details, sources. Imports `../contacts/`, `pimpinela-core/`, `../forms/`, `../history/` and `../text/`; needs Web Awesome and [webawesome-extras](../../webawesome-extras) (the `wax-*` elements) loaded by the page | ES modules |
-| [`plugins/vcard/`](plugins/vcard/) | the vCard plugin: reads and writes `.vcf` files and bridges their cards to entries. Imports the core as `contacts-rosetta/contacts/...` and needs [ical.js](https://github.com/kewisch/ical.js) (optional, only for whoever uses it) | ES modules |
+| [`plugins/vcard/`](plugins/vcard/) | the vCard plugin: reads and writes `.vcf` files and bridges their cards to entries. Imports the core as `pimpinela-contacts/contacts/...` and needs [ical.js](https://github.com/kewisch/ical.js) (optional, only for whoever uses it) | ES modules |
 | `js/vendor/`, `js/forms/`, `js/history/`, `js/text/` | **generated copies** of modules of [webutils](../../webutils) (see below); not edited here | ES modules |
 
 ## Tests
@@ -44,9 +44,9 @@ Each module is tested on its own and reads the cases from `spec/compliance/cases
 
 - **Python**: install `core` first and then this one, from their folders, without downloading anything: `pip install /path/to/pimpinela/core/python /path/to/pimpinela/contacts/python` (with `-e` it follows
   changes; offline, add `--no-build-isolation`).
-- **npm**: `npm install contacts-rosetta`, published from the repository root (`package.json`), which ships `js/contacts`, `js/contacts-ui`, `js/forms`,
-  `js/history`, `js/text` and `plugins/vcard/js` without tests, as `contacts-rosetta/contacts/*`, `contacts-rosetta/contacts-ui/*`, ... and
-  `contacts-rosetta/plugins/vcard/*`. The vCard plugin needs `ical.js`, an optional peer dependency.
+- **npm**: `npm install pimpinela-contacts`, published from the repository root (`package.json`), which ships `js/contacts`, `js/contacts-ui`, `js/forms`,
+  `js/history`, `js/text` and `plugins/vcard/js` without tests, as `pimpinela-contacts/contacts/*`, `pimpinela-contacts/contacts-ui/*`, ... and
+  `pimpinela-contacts/plugins/vcard/*`. The vCard plugin needs `ical.js`, an optional peer dependency.
 - **JavaScript**: the application carries a **generated copy** of the core and never edits it. A script in the application copies only the
   sources of `js/contacts/`, `js/contacts-ui/` and `plugins/vcard/js/` (no tests or cases) and writes a `MANIFEST.json` with the commit it comes from and the hash of each
   file; a test in the application fails if someone edits the copy by hand. The script refuses to copy from a repository with

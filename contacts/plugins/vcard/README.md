@@ -8,13 +8,13 @@ It has two parts, both in [`js/`](js/):
   and 4.0; this adds what phones give and it does not take: 2.1, a byte order mark, and a file where a bad card does not lose the others. It writes 3.0,
   which every address book imports.
 - **`EntryVCard.js`**: the bridge to the core. `EntryVCard.card(entry, ...)` turns an entry into a card and `valuesOf(card)` turns a card into what the
-  editors of `js/contacts/` take. It imports the core as `contacts-rosetta/contacts/...`. The types of a card (`cell`, `work`, `home`...) go
+  editors of `js/contacts/` take. It imports the core as `pimpinela-contacts/contacts/...`. The types of a card (`cell`, `work`, `home`...) go
   as they are, unless the application gives its own words for them, both ways: `card(entry, { types })` and `valuesOf(card, { types })`, with
   `types = { cell: 'mobile', work: 'office' }`.
 
 ## It needs ical.js
 
-ical.js (MPL-2.0) is **not bundled and not a dependency of the core**: `contacts-rosetta` lists it as an optional peer dependency
+ical.js (MPL-2.0) is **not bundled and not a dependency of the core**: `pimpinela-contacts` lists it as an optional peer dependency
 (`ical.js` `^2.2.1`), so only whoever uses this plugin installs it. `VCard.js` imports it by its package name, `import ICAL from 'ical.js'`
 (ical.js 2.x is an ES module with a default export).
 
@@ -22,13 +22,13 @@ ical.js (MPL-2.0) is **not bundled and not a dependency of the core**: `contacts
 
 From npm:
 
-    npm install contacts-rosetta ical.js
+    npm install pimpinela-contacts ical.js
 
-    import { VCard } from 'contacts-rosetta/plugins/vcard/VCard.js';
-    import { EntryVCard } from 'contacts-rosetta/plugins/vcard/EntryVCard.js';
+    import { VCard } from 'pimpinela-contacts/plugins/vcard/VCard.js';
+    import { EntryVCard } from 'pimpinela-contacts/plugins/vcard/EntryVCard.js';
 
-Both bare names, `ical.js` and `contacts-rosetta/...`, are resolved by Node and by bundlers. In a page without a bundler an import map has to say where they are
-(`"ical.js"` to the file of ical.js, `"contacts-rosetta/contacts/"` to wherever the core is served). An application that carries a generated copy of the
+Both bare names, `ical.js` and `pimpinela-contacts/...`, are resolved by Node and by bundlers. In a page without a bundler an import map has to say where they are
+(`"ical.js"` to the file of ical.js, `"pimpinela-contacts/contacts/"` to wherever the core is served). An application that carries a generated copy of the
 core and of this plugin does the same with its own import map, and with a loader hook in Node.
 
 In this repository the same specifiers work because the package refers to itself by name (`exports` in the root `package.json`).

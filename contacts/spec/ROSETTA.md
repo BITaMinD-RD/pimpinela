@@ -1,6 +1,6 @@
 # Rosetta: the contacts contract compared with JMAP and JSContact
 
-Design note, dated 2026-11-15. It compares the contract we want for `contacts-rosetta` (the contacts module that today is
+Design note, dated 2026-11-15. It compares the contract we want for `pimpinela-contacts` (the contacts module that today is
 `js/contacts`, meant to sit on top of files, SQL, CardDAV, LDAP, Odoo or Microsoft 365) with the standards that already exist:
 
 - **JMAP for Contacts**, RFC 9610 (December 2024), on top of **JMAP**, RFC 8620: the protocol, that is, how to ask.

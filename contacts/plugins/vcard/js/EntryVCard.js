@@ -1,6 +1,6 @@
 // @ts-check
 
-import { OrganizationsEntry } from 'contacts-rosetta/contacts/OrganizationsEntry.js';
+import { OrganizationsEntry } from 'pimpinela-contacts/contacts/OrganizationsEntry.js';
 /** @import { VCard } from './VCard.js' */
 
 /**

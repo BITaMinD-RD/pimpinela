@@ -6,7 +6,7 @@
 
 ## 0.1.0
 
-The first release. The npm package `contacts-rosetta` (from the repository root) and the PyPI package `contacts-rosetta` (from `python/`) share this version.
+The first release. The npm package `pimpinela-contacts` (from the repository root) and the PyPI package `pimpinela-contacts` (from `python/`) share this version.
 
 - **The contract and the model** (`spec/`): the four verbs of a store (`get`, `query`, `set`, `changes`, shaped like JMAP), the entry model on
   JSContact (RFC 9553) with memberships that carry a role, sources, editors and the deletion policy (`spec/MODEL.md`), the comparison with the
