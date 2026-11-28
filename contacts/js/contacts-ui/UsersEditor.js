@@ -6,7 +6,7 @@
 
 import { EntryEditor } from '../contacts/EntryEditor.js';
 import { OrganizationsEntry } from '../contacts/OrganizationsEntry.js';
-import { StoreQuery } from '../contacts/StoreQuery.js';
+import { StoreQuery } from 'pimpinela-core/StoreQuery.js';
 /** @import { MasterEditor } from '../contacts/MasterEditor.js' */
 
 export class UsersEditor extends EntryEditor {

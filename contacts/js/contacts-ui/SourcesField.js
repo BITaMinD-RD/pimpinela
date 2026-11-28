@@ -1,7 +1,7 @@
 // The sources of an entry (the providers that speak about it) as a form field: a summary with a button that opens a floating
 // window where they are removed, reordered (the first one is where its name comes from) and added. It imports `Floating` and `Sources`.
 
-import { Sources } from '../contacts/Sources.js';
+import { Sources } from 'pimpinela-core/Sources.js';
 import { Elements } from './Elements.js';
 import { Floating } from './Floating.js';
 

@@ -4,12 +4,12 @@ import assert from 'node:assert/strict';
 import { loadCases } from './cases.js';
 import { ListStore } from '../ListStore.js';
 import { StoreError } from 'pimpinela-core/StoreError.js';
-import { StoreWrite } from '../StoreWrite.js';
+import { StoreWrite } from 'pimpinela-core/StoreWrite.js';
 import { Wire } from '../Wire.js';
 import { WireStore } from '../WireStore.js';
 import { Membership } from '../Membership.js';
 import { ENTRY_CONDITIONS, MEMBERSHIP_CONDITIONS, ENTRY_SORTS, MEMBERSHIP_SORTS } from '../Conditions.js';
-import { Compliance } from '../compliance/Compliance.js';
+import { Compliance } from 'pimpinela-core/compliance/Compliance.js';
 
 /** @type {Compliance.Cases} */
 const DATA = loadCases();

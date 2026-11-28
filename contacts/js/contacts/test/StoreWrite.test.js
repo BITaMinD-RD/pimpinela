@@ -4,7 +4,7 @@ import { ListStore } from '../ListStore.js';
 import { MasterStore } from '../MasterStore.js';
 import { MasterEditor } from '../MasterEditor.js';
 import { MembershipEditor } from '../MembershipEditor.js';
-import { StoreWrite } from '../StoreWrite.js';
+import { StoreWrite } from 'pimpinela-core/StoreWrite.js';
 import { StoreError } from 'pimpinela-core/StoreError.js';
 
 test('StoreWrite.diff: what is new, the fields that change (null the ones removed) and what is gone, by id', () => {

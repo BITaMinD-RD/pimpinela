@@ -1,8 +1,8 @@
 // @ts-check
 
-import { Sources } from './Sources.js';
+import { Sources } from 'pimpinela-core/Sources.js';
 import { Membership } from './Membership.js';
-import { StoreWrite } from './StoreWrite.js';
+import { StoreWrite } from 'pimpinela-core/StoreWrite.js';
 
 /**
  * An entry: a person, an organization, a team, a site or several things at once. It is always the same object, and what it is is said by its `roles`. It carries

@@ -6,8 +6,10 @@ import { pathToFileURL } from 'node:url';
 const ROOT = path.join(import.meta.dirname, '..');
 const ORDER = ['Floating', 'SourcesField', 'DetailsBlock', 'EntryList', 'MasterEditorView'];
 // What it uses without having it inside: the tolerant search, the selector and the entries with their memberships (for what is inherited)
-const OTHERS = [['text', 'TextSearch'], ['history', 'BackClose'], ['contacts', 'Sources'], ['contacts', 'OrganizationsEntry'], ['contacts', 'Membership']]
+const OTHERS = [['text', 'TextSearch'], ['history', 'BackClose'], ['contacts', 'OrganizationsEntry'], ['contacts', 'Membership']]
   .map(([dir, name]) => path.join(ROOT, '..', dir, `${name}.js`));
+// and what the entries share with the other packages, from core (`pimpinela-core/Sources.js` for the modules, a path for this loader)
+OTHERS.splice(2, 0, path.join(ROOT, '..', '..', '..', 'core', 'js', 'Sources.js'));
 
 let loaded = null;
 

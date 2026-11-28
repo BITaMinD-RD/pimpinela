@@ -5,7 +5,7 @@
 
 import { OrganizationsEntry } from '../contacts/OrganizationsEntry.js';
 import { Membership } from '../contacts/Membership.js';
-import { StoreQuery } from '../contacts/StoreQuery.js';
+import { StoreQuery } from 'pimpinela-core/StoreQuery.js';
 import { Elements } from './Elements.js';
 import { Floating } from './Floating.js';
 import { EntryList } from './EntryList.js';

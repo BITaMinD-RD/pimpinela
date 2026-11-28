@@ -1,9 +1,7 @@
 // @ts-check
 
-/** @import { OrganizationsEntry } from './OrganizationsEntry.js' */
-
 /**
- * What the sources that know it say about a thing (a company, a department, a site): each provider (`odoo`, `osm`,
+ * What the sources that know it say about a thing (a company, a department, a site, an event): each provider (`odoo`, `osm`,
  * `ldap`...) with its id and what it tells, or `survey`, what you have seen and noted yourself, as OSM calls what is observed in person.
  *
  * The thing carries its own above (its `name`, what you correct by hand) and its sources in `sources`: what each one said is not touched, so
@@ -104,7 +102,7 @@ export class Sources {
  * @property {string} [name]
  * @property {number} [lat]
  * @property {number} [lon]
- * @property {OrganizationsEntry.Address} [address]
+ * @property {Record<string, any>} [address] What the provider said of the place, if it did (the parts of a postal address)
  * @property {string} [photo]
  * @property {string} [fetched] YYYY-MM-DD on which the provider's record was downloaded; missing if it has not been downloaded yet
  */

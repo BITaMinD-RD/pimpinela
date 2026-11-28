@@ -1,6 +1,6 @@
 // @ts-check
 
-/** @import { Filter } from 'pimpinela-core/Filter.js' */
+/** @import { Filter } from './Filter.js' */
 
 /**
  * What is almost always asked of a store (`ListStore` or another adapter), made with its verbs: search and bring what was found, which in JMAP are two

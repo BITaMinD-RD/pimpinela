@@ -2,8 +2,8 @@
 
 import { Membership } from './Membership.js';
 import { MasterEditor } from './MasterEditor.js';
-import { StoreQuery } from './StoreQuery.js';
-import { StoreWrite } from './StoreWrite.js';
+import { StoreQuery } from 'pimpinela-core/StoreQuery.js';
+import { StoreWrite } from 'pimpinela-core/StoreWrite.js';
 
 /**
  * The memberships: note that a person is in an organization or a team and with what role, change it or remove it. See `MasterEditor`. A membership does not come from any provider: it carries no sources.

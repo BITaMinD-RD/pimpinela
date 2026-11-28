@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ListStore } from '../ListStore.js';
 import { MasterStore } from '../MasterStore.js';
-import { StoreQuery } from '../StoreQuery.js';
+import { StoreQuery } from 'pimpinela-core/StoreQuery.js';
 
 const store = () => new ListStore({ list: ListStore.memory([{ id: 'a', roles: ['site'], name: 'A' }, { id: 'b', roles: ['team'], name: 'B' }, { id: 'c', roles: ['site'], name: 'C' }]), conditions: MasterStore.conditionsOf('entries') });
 

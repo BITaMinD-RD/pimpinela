@@ -1,8 +1,8 @@
 // @ts-check
 
 import { OrganizationsEntry } from './OrganizationsEntry.js';
-import { StoreQuery } from './StoreQuery.js';
-import { StoreWrite } from './StoreWrite.js';
+import { StoreQuery } from 'pimpinela-core/StoreQuery.js';
+import { StoreWrite } from 'pimpinela-core/StoreWrite.js';
 /** @import { MasterEditor } from './MasterEditor.js' */
 /** @import { References } from './References.js' */
 

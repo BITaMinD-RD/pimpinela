@@ -1,16 +1,16 @@
 // @ts-check
 
 /**
- * The compliance tests of the store contract (`cases.json`, explained in `README.md`): it reads the cases as data, passes them to a store and
+ * The compliance tests of the store contract (`cases.json`, explained in `core/spec/compliance/README.md`): it reads the cases as data, passes them to a store and
  * says which one does not answer what it should. It knows nothing about `node:test` or files, so that it works in a browser; whoever calls it gives it the cases already read.
  */
 export class Compliance {
   /**
    * @typedef {{verb: string, args: any, expect: {response?: any, contains?: any, error?: string}, capture?: Record<string, string>}} Compliance.Step
    * @typedef {{name: string, optional?: string, conditions: string, items: string | any[], steps: Compliance.Step[]}} Compliance.Case
-   * @typedef {{looseRoles: string[], datasets: Record<string, any[]>, cases: Compliance.Case[]}} Compliance.Cases
-   * @typedef {(setup: {items: any[], conditions: string}) => any | Promise<any>} Compliance.MakeStore A new store with those objects and those conditions
-   *   (`entries` o `memberships`)
+   * @typedef {{datasets: Record<string, any[]>, cases: Compliance.Case[], [key: string]: any}} Compliance.Cases The file; a package may carry other keys at the top (contacts: `looseRoles`), which are for whoever makes its stores
+   * @typedef {(setup: {items: any[], conditions: string}) => any | Promise<any>} Compliance.MakeStore A new store with those objects and the name of the table of conditions
+   *   the package defines (contacts: `entries` or `memberships`; events: `events` or `calendars`)
    */
 
   /**

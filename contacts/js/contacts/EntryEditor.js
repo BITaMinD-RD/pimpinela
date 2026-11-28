@@ -1,11 +1,11 @@
 // @ts-check
 
-import { Sources } from './Sources.js';
+import { Sources } from 'pimpinela-core/Sources.js';
 import { OrganizationsEntry } from './OrganizationsEntry.js';
 import { Membership } from './Membership.js';
 import { MasterEditor } from './MasterEditor.js';
-import { StoreQuery } from './StoreQuery.js';
-import { StoreWrite } from './StoreWrite.js';
+import { StoreQuery } from 'pimpinela-core/StoreQuery.js';
+import { StoreWrite } from 'pimpinela-core/StoreWrite.js';
 /** @import { References } from './References.js' */
 
 /**

@@ -2,7 +2,7 @@
 
 import { ENTRY_CONDITIONS } from './Conditions.js';
 import { OrganizationsEntry } from './OrganizationsEntry.js';
-import { ViewStore } from './ViewStore.js';
+import { ViewStore } from 'pimpinela-core/ViewStore.js';
 import { WireStore } from './WireStore.js';
 
 /**

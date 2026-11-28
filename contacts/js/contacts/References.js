@@ -2,7 +2,7 @@
 
 import { OrganizationsEntry } from './OrganizationsEntry.js';
 import { DeletionPolicy } from './DeletionPolicy.js';
-import { StoreQuery } from './StoreQuery.js';
+import { StoreQuery } from 'pimpinela-core/StoreQuery.js';
 /** @import { MasterEditor } from './MasterEditor.js' */
 
 /**

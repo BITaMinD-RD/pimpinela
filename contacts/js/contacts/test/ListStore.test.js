@@ -269,7 +269,7 @@ test('Filter.hasText: every word, in any order, without case or accents', () => 
 
 test('MasterStore and ViewStore: any repository that reads and writes whole masters can be asked, and a part of a store is a store', async () => {
   const { MasterStore } = await import('../MasterStore.js');
-  const { ViewStore } = await import('../ViewStore.js');
+  const { ViewStore } = await import('pimpinela-core/ViewStore.js');
   let entries = structuredClone(ENTRIES);
   const repo = { getMaster: async () => structuredClone(entries), updateMaster: async (kind, change) => { entries = (await change(structuredClone(entries))) ?? entries; } };
   const all = MasterStore.of(repo, 'entries');
@@ -287,7 +287,7 @@ test('MasterStore and ViewStore: any repository that reads and writes whole mast
 });
 
 test('ViewStore.get: it reads once, so another write in between cannot give the state of a list that the answer does not have', async () => {
-  const { ViewStore } = await import('../ViewStore.js');
+  const { ViewStore } = await import('pimpinela-core/ViewStore.js');
   const memory = ListStore.memory(ENTRIES);
   let armed = false;
   let reads = 0;

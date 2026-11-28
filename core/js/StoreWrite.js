@@ -1,6 +1,6 @@
 // @ts-check
 
-import { StoreError } from 'pimpinela-core/StoreError.js';
+import { StoreError } from './StoreError.js';
 
 /**
  * What is written to a store (`ListStore` or another adapter) with its verbs, for whoever works with the whole list and not with a field: it reads the list, lets

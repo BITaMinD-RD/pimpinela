@@ -1,10 +1,10 @@
 // @ts-check
 
-import { StoreError } from 'pimpinela-core/StoreError.js';
-import { Filter } from 'pimpinela-core/Filter.js';
+import { StoreError } from './StoreError.js';
+import { Filter } from './Filter.js';
 
 /**
- * A part of a store as if it were a whole store: what meets a filter (the sites among the entries), with the same verbs. Whoever asks
+ * A part of a store as if it were a whole store: what meets a filter (the sites among the entries of contacts), with the same verbs. Whoever asks
  * about the sites does not see the rest nor can touch it: what does not meet it does not exist for them (`notFound`), and what they create has to meet it.
  *
  * It works with any adapter, because it only uses its verbs. The state is that of the whole store (`getState`), so it also changes with what does not belong to the part; and in
