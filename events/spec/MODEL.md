@@ -134,6 +134,7 @@ The `events.` names, all optional:
 | `events.role` | String | an opaque tag (`gathering`, `core`, `shower`, `trip`, `group`...). The store does not interpret it; `query` can filter by it |
 | `events.route` | `Location[]` | the places it goes through, in order: two or more (a leg, a trip); a route of one is refused (`invalidProperties`). Each is a JSCalendar `Location`; by reference when it can be (2.7) |
 | `events.sources` | `Source[]` | 2.8 |
+| `events.gap` | Duration | only inside a `Relation` of `relatedTo` (2.6): the offset of a temporal relation, `PT0S` when missing, negative for a lead |
 | `events.pinned` | Boolean | manual pin for the deletion policy (4), set and removed by a person only; same as `contacts.pinned` |
 
 An unknown `events.` name is refused (`invalidProperties`), so that a typo does not become silent data. Names of other owners are kept.
@@ -177,6 +178,21 @@ An event group of the calendar application (a match with its gathering and its s
   the group event to cover its members, the writer maintains it.
 
 Order inside a group is by time (and the `first`/`next` relations if the writer uses them), not stored apart.
+
+**Before and after between members.** A plain `.ics` has times but not "the gathering goes before the match, the shower after it, the trip ends where the match starts". Pimpinela stores
+that relation too, in `relatedTo`, with the temporal relation types of RFC 9253 as keys of `relation`, in lower case: `finishtostart`, `finishtofinish`, `starttofinish`, `starttostart`.
+As in RFC 9253 the relation is written on the **dependent** event and points to the one it depends on: `finishtostart` says "I start when that one finishes". The offset (RFC 9253's `GAP`, a
+duration, negative for a lead) is the extension `events.gap` on the `Relation`, `PT0S` when missing:
+
+```json
+"relatedTo": {"gameday@example.org": {"@type": "Relation", "relation": {"parent": true}},
+              "match@example.org":   {"@type": "Relation", "relation": {"finishtostart": true}, "events.gap": "PT0S"}}
+```
+
+This is the shower, which starts when the match finishes. The gathering that finishes when the match starts is written on the match, `finishtostart` pointing to the gathering (with `events.gap: "-PT15M"` if
+it must finish a quarter of an hour before); a trip out that ends at the start of the gathering, on the gathering, pointing to the trip. These sit beside the `parent` relation to the group.
+The store **keeps** them and **does not place by them**: the times are the application's rules (for example, skipping the shower when the day is tight). Whether the store may one day work out `utcStart` and
+`utcEnd` of a floating event from the complete one it is tied to waits (9.15). A relation key the store does not know is kept untouched, as JSCalendar asks.
 
 ### 2.7 References to contacts
 
@@ -349,3 +365,4 @@ Section 9 says what was decided and what waits.
 12. **Cross-collection cases** (a calendar with its events). Waits for `core`: the case format will get `items` as a map by type, and those cases are written then (`compliance/README.md`).
 13. **Alerts, attachments, `localizations`.** Stored as JSCalendar says; no cases yet. An alert cannot reference a contact for now.
 14. **`Calendar` role or kind.** Decided: no property of the package; the application uses its own dotted extension (for example `calendar.role`).
+15. **Placing floating events from their relations.** Later: whether the store may compute `utcStart`/`utcEnd` of a floating event from the complete one it is tied to by a temporal relation (2.6). For now the store keeps the relation and the application places.

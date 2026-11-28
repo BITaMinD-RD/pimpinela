@@ -27,7 +27,7 @@ Columns: **JSCalendar** (the model Pimpinela stores), **iCalendar** (`VEVENT`, w
 | (extension) | (`X-` property) | `subEvent`/route | `route`: places in order | `events.route` |
 | `participants` (`Participant`: `kind`, `roles`, `participationStatus`, `sendTo`, `email`, `links`) | `ORGANIZER`, `ATTENDEE`, `PARTSTAT`, `ROLE`, `CUTYPE`, `PARTICIPANT` (RFC 9073) | `organizer`, `attendee`, `performer`, `contributor` | none on events (`Participation` of a team is the application's) | `participants`, by reference to a Person or a Team |
 | `replyTo`, `sentBy`, `method`, `sequence`, `prodId` | `METHOD`, `SEQUENCE`, `PRODID`, `ORGANIZER;SENT-BY` | | `SEQUENCE` written as minutes since 1970 on export | as is, none interpreted |
-| `relatedTo` | `RELATED-TO` (`RELTYPE=PARENT|CHILD|SIBLING`) | `superEvent`, `subEvent` | `EventGroup`: members in time order, a group is itself an event | `relatedTo`, member to group with `parent` |
+| `relatedTo` | `RELATED-TO` (`RELTYPE=PARENT|CHILD|SIBLING`; RFC 9253 adds `FINISHTOSTART`, `FINISHTOFINISH`, `STARTTOFINISH`, `STARTTOSTART` with `GAP`) | `superEvent`, `subEvent` | `EventGroup`: members in time order, a group is itself an event | `relatedTo`, member to group with `parent` |
 | (extension) | (`X-` property) | | `role`: `gathering`, `core`, `shower`, `trip` | `events.role` |
 | `status` (`confirmed`, `tentative`, `cancelled`) | `STATUS` | `eventStatus` (`EventScheduled`, `EventCancelled`, `EventPostponed`, `EventRescheduled`, `EventMovedOnline`) | `Match.status` (not on `ScheduleEvent`); `Ics` writes `status` | `status`; the finer states stay in the application |
 | `privacy` (`public`, `private`, `secret`) | `CLASS` | | none | as is |
@@ -82,6 +82,7 @@ Columns: **JSCalendar** (the model Pimpinela stores), **iCalendar** (`VEVENT`, w
 | `events.route` | an ordered list of two or more places an event goes through (a stay is only in `locations`) | MODEL 2.4 |
 | occurrence ids, `<id>#<recurrenceId>` | `get` of one time needs an id; JMAP does not fix one (`baseEventId` and `recurrenceId` are carried too) | MODEL 2.5 |
 | `events.sources` and the `source` condition | recognition across systems | MODEL 2.8 |
+| `finishtostart` and the other RFC 9253 relation keys, with `events.gap` on the `Relation` | as far as this draft knows JSCalendar's registry has `first`, `next`, `child`, `parent` and not these, so they are keys of `relation` in lower case and the gap is a dotted extension; check the registry before relying on it | MODEL 2.6 |
 | the `parent`, `role`, `place`, `participant` conditions | groups, role, references to contacts | MODEL 3.2 |
 | `clientId` (optional) | as contacts | MODEL 3.3 |
 | the deletion policy | as contacts | MODEL 4 |
@@ -99,6 +100,7 @@ Columns: **JSCalendar** (the model Pimpinela stores), **iCalendar** (`VEVENT`, w
   gathering to the shower; a trip from leaving home to coming back), as `CalendarExport` of the calendar application does today. A group with a member nobody placed lists that member as left out. The same for an export to a strict JSCalendar file for an application that is not Pimpinela. Pimpinela's own format (the store, a backup, the wire, the move
   between Pimpinela stores) carries them all (MODEL 2.3, 9.4).
 - A `start` with no `duration` is written as an instant: no `DTEND` in iCalendar, `PT0S` in strict JSCalendar (MODEL 2.3).
+- The temporal relations of MODEL 2.6 may go out as `RELATED-TO;RELTYPE=FINISHTOSTART;GAP=PT0S:<uid>` (RFC 9253; `GAP` from `events.gap`). Most calendar applications ignore them and are not broken by them; the times written are the absolute ones the application placed. On import they come back as `relatedTo` keys and `events.gap`.
 - `events.role`, `events.route` go to `X-PIM-ROLE` and `X-PIM-ROUTE` (JSON in a text value) so that a round trip through a calendar that keeps `X-` properties loses nothing.
 - A reference to a contact is resolved when writing: `LOCATION` and `GEO` from the Site's name and coordinates; `ATTENDEE;CN=...;CUTYPE=...` from the Person or Team.
 - `VALARM` becomes `alerts`; the application's `alarm` (minutes) is a relative `OffsetTrigger` before start.
