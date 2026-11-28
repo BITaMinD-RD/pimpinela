@@ -100,6 +100,7 @@ Columns: **JSCalendar** (the model Pimpinela stores), **iCalendar** (`VEVENT`, w
   gathering to the shower; a trip from leaving home to coming back), as `CalendarExport` of the calendar application does today. A group with a member nobody placed lists that member as left out. The same for an export to a strict JSCalendar file for an application that is not Pimpinela. Pimpinela's own format (the store, a backup, the wire, the move
   between Pimpinela stores) carries them all (MODEL 2.3, 9.4).
 - A `start` with no `duration` is written as an instant: no `DTEND` in iCalendar, `PT0S` in strict JSCalendar (MODEL 2.3).
+- The direction of RFC 9253 as used in MODEL 2.6 (the relation on the dependent event, pointing to the one it depends on; `FINISHTOSTART` is "I start when that one finishes") is my reading and must be checked against the RFC text before the `ics` plugin is written.
 - The temporal relations of MODEL 2.6 may go out as `RELATED-TO;RELTYPE=FINISHTOSTART;GAP=PT0S:<uid>` (RFC 9253; `GAP` from `events.gap`). Most calendar applications ignore them and are not broken by them; the times written are the absolute ones the application placed. On import they come back as `relatedTo` keys and `events.gap`.
 - `events.role`, `events.route` go to `X-PIM-ROLE` and `X-PIM-ROUTE` (JSON in a text value) so that a round trip through a calendar that keeps `X-` properties loses nothing.
 - A reference to a contact is resolved when writing: `LOCATION` and `GEO` from the Site's name and coordinates; `ATTENDEE;CN=...;CUTYPE=...` from the Person or Team.

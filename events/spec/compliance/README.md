@@ -32,7 +32,7 @@ the 7th, 14th, 21st and 28th are Mondays.
 | `xmas` | all day: `showWithoutTime`, `timeZone: null`, `P2D` |
 | `swim` | weekly, five times (Nov 30, Dec 7, 14, 21, 28), the 14th excluded, the 21st moved to 19:00 |
 | `gameday`, `gather`, `match`, `shower` | a group with `relatedTo` (`parent` to `gameday@example.org`); `shower` is **floating** (a duration, no start) |
-| `shower` also | `relatedTo` has a `finishtostart` relation to `match@example.org` with `events.gap: "PT0S"` beside its `parent` to the group (MODEL 2.6) |
+| `shower`, `gather` also | `relatedTo` has, beside the `parent` to the group, `finishtostart` to `match@example.org` with `events.gap: "PT0S"` on `shower` (it starts when the match finishes) and `starttofinish` to the match on `gather` (it finishes when the match starts); nothing on `match` (MODEL 2.6) |
 | `trip` | anchored on its end: `events.end`, `duration`, no `start`, and an `events.route` of two places, one by reference |
 
 ## What the store makes up, and what the cases do not ask for
