@@ -3,9 +3,10 @@
   "private": true,
   "workspaces": [
     "core/js",
-    "contacts"
+    "contacts",
+    "events/js"
   ],
   "scripts": {
-    "test": "npm test --workspace core/js && npm test --workspace contacts"
+    "test": "npm test --workspace core/js && npm test --workspace contacts && npm test --workspace events/js"
   }
 }
