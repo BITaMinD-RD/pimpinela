@@ -135,7 +135,7 @@ The `events.` names, all optional:
 | `events.role` | String | an opaque tag (`gathering`, `core`, `shower`, `trip`, `group`...). The store does not interpret it; `query` can filter by it |
 | `events.route` | `Location[]` | the places it goes through, in order: two or more (a leg, a trip); a route of one is refused (`invalidProperties`). Each is a JSCalendar `Location`; by reference when it can be (2.7) |
 | `events.sources` | `Source[]` | 2.8 |
-| `events.gap` | Duration | only inside a `Relation` of `relatedTo` (2.6): the offset of a temporal relation, `PT0S` when missing, negative for a lead |
+| `events.gap` | Duration | only inside a `Relation` of `relatedTo` (2.6): the offset of a temporal relation, `PT0S` when missing, measured from the one that goes before to the one that goes after, positive for a lag and negative for a lead |
 | `events.pinned` | Boolean | manual pin for the deletion policy (4), set and removed by a person only; same as `contacts.pinned` |
 
 An unknown `events.` name is refused (`invalidProperties`), so that a typo does not become silent data. Names of other owners are kept.
@@ -182,17 +182,20 @@ Order inside a group is by time (and the `first`/`next` relations if the writer 
 
 **Before and after between members.** A plain `.ics` has times but not "the gathering goes before the match, the shower after it, the trip ends where the match starts". Pimpinela stores
 that relation too, in `relatedTo`, with the temporal relation types of RFC 9253 as keys of `relation`, in lower case: `finishtostart`, `finishtofinish`, `starttofinish`, `starttostart`.
-As in RFC 9253 the relation is written on the **dependent** event and points to the one it depends on: `finishtostart` says "I start when that one finishes", `starttofinish` says "I finish when that
-one starts". The dependent is always the event that is placed relative to the other, the one with no time of its own that the application places, never the match; nothing is written on the match. The offset (RFC 9253's `GAP`, a
-duration, negative for a lead) is the extension `events.gap` on the `Relation`, `PT0S` when missing:
+RFC 9253 reads each key from the event that carries it to the one it points to: `finishtostart` is "when I finish, that one starts", `starttofinish` is "my start is tied to
+that one's finish". Pimpinela writes the relation on the **placed** event, the one with no time of its own that the application places relative to the other, never on the match: nothing is
+written on the match. That is where RFC 9253 puts it (on the predecessor) for the members that go before; for the ones that go after, RFC 9253 would put it on the event they follow, and the
+`ics` plugin moves it there when writing (ROSETTA 5). The offset (RFC 9253's `GAP`, a duration) is the extension `events.gap` on the `Relation`, `PT0S` when missing, and is always measured as
+RFC 9253 measures it, from the one that goes before to the one that goes after: positive for a lag (a wait between them), negative for a lead (they overlap):
 
 ```json
 "relatedTo": {"gameday@example.org": {"@type": "Relation", "relation": {"parent": true}},
-              "match@example.org":   {"@type": "Relation", "relation": {"finishtostart": true}, "events.gap": "PT0S"}}
+              "match@example.org":   {"@type": "Relation", "relation": {"starttofinish": true}, "events.gap": "PT0S"}}
 ```
 
-This is the shower, which starts when the match finishes. The gathering carries `starttofinish` pointing to the match (it finishes when the match starts; `events.gap: "-PT15M"` if it must finish a quarter of
-an hour before); the trip out carries `starttofinish` pointing to the gathering (it ends when the gathering starts); the trip back carries `finishtostart` pointing to the shower, or to the match if there is no shower. These sit beside the `parent` relation to the group.
+This is the shower, whose start is tied to the finish of the match. The gathering carries `finishtostart` pointing to the match (when it finishes the match starts; `events.gap: "PT15M"` if it must
+finish a quarter of an hour before); the trip out carries `finishtostart` pointing to the gathering (it ends when the gathering starts); the trip back carries `starttofinish` pointing to the shower,
+or to the match if there is no shower. The same relations serve any chain of dependent tasks, as in a Gantt chart, which is what RFC 9253 was written for. These sit beside the `parent` relation to the group.
 The store **keeps** them and **does not place by them**: the times are the application's rules (for example, skipping the shower when the day is tight). Whether the store may one day work out `utcStart` and
 `utcEnd` of a floating event from the complete one it is tied to waits (9.15). A relation key the store does not know is kept untouched, as JSCalendar asks.
 
