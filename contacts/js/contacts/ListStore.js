@@ -1,6 +1,6 @@
 // @ts-check
 
-import { StoreError } from './StoreError.js';
+import { StoreError } from 'pimpinela-core/StoreError.js';
 import { Patch } from './Patch.js';
 import { Filter } from './Filter.js';
 import { Journal } from './Journal.js';

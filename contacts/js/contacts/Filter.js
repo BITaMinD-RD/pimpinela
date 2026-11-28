@@ -1,6 +1,6 @@
 // @ts-check
 
-import { StoreError } from './StoreError.js';
+import { StoreError } from 'pimpinela-core/StoreError.js';
 
 /**
  * The filter of a search, as in JMAP (RFC 8620, 5.5): one condition (`{ role: 'site', text: 'pinar' }`: everything it says has to be met) or

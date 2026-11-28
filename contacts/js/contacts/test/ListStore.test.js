@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ListStore } from '../ListStore.js';
-import { StoreError } from '../StoreError.js';
+import { StoreError } from 'pimpinela-core/StoreError.js';
 import { Patch } from '../Patch.js';
 import { Filter } from '../Filter.js';
 import { ENTRY_CONDITIONS, MEMBERSHIP_CONDITIONS, ENTRY_SORTS, MEMBERSHIP_SORTS } from '../Conditions.js';

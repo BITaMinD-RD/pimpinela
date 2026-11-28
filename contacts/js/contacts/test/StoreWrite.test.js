@@ -5,7 +5,7 @@ import { MasterStore } from '../MasterStore.js';
 import { MasterEditor } from '../MasterEditor.js';
 import { MembershipEditor } from '../MembershipEditor.js';
 import { StoreWrite } from '../StoreWrite.js';
-import { StoreError } from '../StoreError.js';
+import { StoreError } from 'pimpinela-core/StoreError.js';
 
 test('StoreWrite.diff: what is new, the fields that change (null the ones removed) and what is gone, by id', () => {
   const before = [{ id: 'a', name: 'A', notes: 'n' }, { id: 'b', name: 'B' }, { id: 'c', tags: [1] }];

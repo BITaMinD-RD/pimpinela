@@ -1,6 +1,6 @@
 // @ts-check
 
-import { StoreError } from './StoreError.js';
+import { StoreError } from 'pimpinela-core/StoreError.js';
 
 /**
  * A store on the other side of the network, with the four JMAP verbs (`ListStore`): each verb builds a request of a single call, with the wire format of

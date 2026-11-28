@@ -27,6 +27,9 @@
     "!js/contacts/package.json",
     "!js/contacts-ui/package.json"
   ],
+  "dependencies": {
+    "pimpinela-core": "^0.1.0"
+  },
   "peerDependencies": {
     "ical.js": "^2.2.1"
   },

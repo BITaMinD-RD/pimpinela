@@ -6,7 +6,7 @@ import { Deletion } from './Deletion.js';
 import { References } from './References.js';
 import { StoreQuery } from './StoreQuery.js';
 import { StoreWrite } from './StoreWrite.js';
-import { StoreError } from './StoreError.js';
+import { StoreError } from 'pimpinela-core/StoreError.js';
 
 /**
  * Writes to a master validating what comes in: correct what is yours, create an entry that comes from no

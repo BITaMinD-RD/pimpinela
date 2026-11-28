@@ -8,7 +8,7 @@ import { OrganizationsEntry } from '../OrganizationsEntry.js';
 import { References } from '../References.js';
 import { Sources } from '../Sources.js';
 import { StoreWrite } from '../StoreWrite.js';
-import { StoreError } from '../StoreError.js';
+import { StoreError } from 'pimpinela-core/StoreError.js';
 import { Wire } from '../Wire.js';
 import { WireStore } from '../WireStore.js';
 import { JSContact } from '../JSContact.js';

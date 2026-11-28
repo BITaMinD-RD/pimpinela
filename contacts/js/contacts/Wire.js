@@ -1,6 +1,6 @@
 // @ts-check
 
-import { StoreError } from './StoreError.js';
+import { StoreError } from 'pimpinela-core/StoreError.js';
 
 /**
  * The server side of Rosetta's wire (`WIRE.md`) over a dictionary of named stores: what `rosetta/wire.py` does in Python. It is a pure

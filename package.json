@@ -1,8 +1,11 @@
 {
   "name": "pimpinela",
   "private": true,
-  "workspaces": ["contacts"],
+  "workspaces": [
+    "core/js",
+    "contacts"
+  ],
   "scripts": {
-    "test": "npm test --workspace contacts"
+    "test": "npm test --workspace core/js && npm test --workspace contacts"
   }
 }

@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadCases } from './cases.js';
 import { ListStore } from '../ListStore.js';
-import { StoreError } from '../StoreError.js';
+import { StoreError } from 'pimpinela-core/StoreError.js';
 import { StoreWrite } from '../StoreWrite.js';
 import { Wire } from '../Wire.js';
 import { WireStore } from '../WireStore.js';

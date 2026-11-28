@@ -1,6 +1,6 @@
 // @ts-check
 
-import { StoreError } from './StoreError.js';
+import { StoreError } from 'pimpinela-core/StoreError.js';
 
 /**
  * A change to an object, field by field, like JMAP's `PatchObject` (RFC 8620, 5.3): each key is a path inside the object (`name`,
