@@ -144,7 +144,8 @@ test('round trip: events with a zone, in UTC, zoneless and all day, with their f
       'events.sources': [{ provider: 'ics', ref: 'u6@x' }], 'ics.x-vendor': 'kept' }
   ];
   const { text } = write(events);
-  assert.deepEqual(EventIcs.read(text).events, events);
+  const { created, updated, ...stored } = MATCH;
+  assert.deepEqual(EventIcs.read(text).events, [{ ...stored, 'ics.created': '20261001T080000Z', 'ics.last-modified': '20261120T093000Z' }, ...events.slice(1)], 'the store sets created and updated, not the file');
 });
 
 test('round trip: a vendor property is kept in an ics extension and written back, and the properties the plugin owns are never written from one', () => {
@@ -378,4 +379,25 @@ test('file: two groups, a group inside a group (only the inner one is written as
   const events = veventOf(result.text);
   assert.deepEqual(events.map(event => line(event, 'UID').value), ['solo', 'A', 'B', 'C', 'd1'], 'C is collapsed, and stays a member of D, which has a member that is a parent and is not collapsed');
   assert.deepEqual(events[3].properties.filter(property => property.name === 'RELATED-TO').map(render), ['RELATED-TO;RELTYPE=PARENT:D']);
+});
+
+// ------------------------------------------------------------------------------------------------------------------------------- folding, escaping and validity
+
+test('a long title and description with accents, commas, semicolons, backslashes, emoji and line breaks are folded in the file at 75 octets and come back whole', () => {
+  const description = `Línea uno, con coma; y punto y coma\\ y barra\n${'Ñandú ✓ 日本語 🙂 '.repeat(20)}\n\nlast`;
+  const title = `${'Título muy largo, '.repeat(8)}fin`;
+  const { text } = write([{ uid: 'long@x', title, description, start: '2026-12-13T16:15:00', timeZone: null }]);
+  assert.ok(text.split('\r\n').every(row => new TextEncoder().encode(row).length <= 75));
+  assert.ok(text.split('\r\n').some(row => row.startsWith(' ')), 'it was folded');
+  const [event] = EventIcs.read(text).events;
+  assert.deepEqual([event.title, event.description], [title, description]);
+  assert.deepEqual(EventIcs.read(text.replace(/\r\n/g, '\n').replace(/\n /g, '\n\t')).events[0].description, description, 'LF breaks and a tab as the fold read the same');
+});
+
+test('everything a round trip gives passes the validation of CalendarEvent once the store has set the calendar, and nothing it gives has a property the store refuses', () => {
+  const everything = [SWIM, ...GAME_DAY, DEPOT, MATCH];
+  const { events } = EventIcs.read(write(everything).text);
+  assert.equal(events.length, everything.length);
+  for (const event of events) assert.deepEqual(valid(event), [], event.uid);
+  assert.ok(events.every(event => event.id === undefined && event.calendarIds === undefined), 'the caller assigns the calendar');
 });

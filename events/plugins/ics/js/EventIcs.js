@@ -81,6 +81,9 @@ export class EventIcs {
     EventIcs.#utc('updated', 'LAST-MODIFIED')
   ];
 
+  /** What a store sets itself and refuses from a client (`CalendarEvent.READ_ONLY`): written when the event has them, never read into the event; the text of the file stays in `ics.created` and `ics.last-modified` */
+  static #STORE_SETS = ['created', 'updated'];
+
   /** The properties the plugin reads or writes itself, which are not kept in an `ics.` extension: the table above and the ones with a code of their own */
   static #OWN = new Set([
     ...EventIcs.SIMPLE.map(simple => simple.name), 'UID', 'DTSTAMP', 'DTSTART', 'DTEND', 'DURATION', 'CATEGORIES', 'EXDATE', 'RDATE', 'RELATED-TO', 'LOCATION', 'GEO', 'CONFERENCE', 'ORGANIZER', 'ATTENDEE', 'URL', 'ATTACH', 'X-PIM-ROLE', 'X-PIM-ROUTE'
@@ -344,7 +347,7 @@ export class EventIcs {
     if (uid) event.uid = uid;
     const times = EventIcs.#readTimes(component, resolve);
     if (!times) return null;
-    for (const simple of EventIcs.SIMPLE) {
+    for (const simple of EventIcs.SIMPLE.filter(item => !EventIcs.#STORE_SETS.includes(item.key))) {
       const line = Ics.first(component, simple.name);
       const value = line ? simple.in(line.value) : undefined;
       if (value !== undefined && value !== '') event[simple.key] = value;
@@ -366,7 +369,8 @@ export class EventIcs {
     if (Array.isArray(routeValue)) event['events.route'] = routeValue;
     if (uid) event['events.sources'] = [{ provider: 'ics', ref: uid }];
     const consumed = event.start === undefined ? new Set() : EventIcs.#readRecurrence(component, event, changes, resolve);
-    const kept = component.properties.filter(property => !EventIcs.#OWN.has(property.name) && !consumed.has(property));
+    const stored = EventIcs.SIMPLE.filter(simple => EventIcs.#STORE_SETS.includes(simple.key)).map(simple => simple.name);
+    const kept = component.properties.filter(property => (!EventIcs.#OWN.has(property.name) || stored.includes(property.name)) && !consumed.has(property));
     for (const name of new Set(kept.map(property => property.name))) {
       const values = kept.filter(property => property.name === name).map(property => property.value);
       event[`ics.${name.toLowerCase()}`] = values.length === 1 ? values[0] : values;
