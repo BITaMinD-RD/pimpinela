@@ -11,6 +11,7 @@ import { Relations } from './Relations.js';
 import { Locations } from './Locations.js';
 import { Participants } from './Participants.js';
 import { Links } from './Links.js';
+import { Groups } from './Groups.js';
 import { Recurrence } from 'pimpinela-events/Recurrence.js';
 import { Patch } from 'pimpinela-core/Patch.js';
 
@@ -26,11 +27,14 @@ import { Patch } from 'pimpinela-core/Patch.js';
  * @property {string} [prodId] The `PRODID` of the file
  * @property {(id: string) => {name?: string, email?: string, kind?: string, geo?: {lat: number, lon: number}} | null | undefined} [resolve] What an entry of contacts says now, for the references of
  *   the locations and the participants (`LOCATION`, `GEO`, `ATTENDEE`); `kind` is a JSCalendar `Participant` kind. Without it the copy in the event is written
+ * @property {boolean} [groupsAsOne] Write each group (the events that are `relatedTo` a `parent` uid, with that event if it is in the list) as one `VEVENT` from the earliest start to the latest end of its
+ *   members, if all of them have a start; one that has a member with none is written as its members are, one by one, and that member is left out (`ROSETTA.md` 5)
  * @property {string} [now] The `DTSTAMP` of the events that have no `updated` or `created`, a UTCDateTime; the clock by default
  *
  * @typedef {object} EventIcs.Written
  * @property {string} text The `.ics` file, with CRLF breaks
  * @property {string[]} leftOut The ids of the events that are not in it because they have no `start`
+ * @property {string[]} collapsed The uids of the groups that were written as one `VEVENT`
  * @property {string[]} invalid The ids of the events that are not in it because something they say cannot be read (a time, a zone or a duration that is not one)
  *
  * @typedef {object} EventIcs.Read
@@ -95,16 +99,17 @@ export class EventIcs {
    * @param {EventIcs.Options} [options]
    * @returns {EventIcs.Written}
    */
-  static file(events, { calendar, resolve, prodId = EventIcs.PRODID, now = LocalDateTime.formatUtc(Math.floor(Date.now() / 1000) * 1000) } = {}) {
+  static file(events, { calendar, resolve, groupsAsOne = false, prodId = EventIcs.PRODID, now = LocalDateTime.formatUtc(Math.floor(Date.now() / 1000) * 1000) } = {}) {
     /** @type {string[]} */
     const leftOut = [];
     /** @type {string[]} */
     const invalid = [];
+    const grouped = groupsAsOne ? Groups.collapse(events) : { events, collapsed: [] };
     /** @type {Ics.Component[]} */
     const components = [];
     /** @type {Map<Record<string, any>, Ics.Component>} The component of each event that is in the file */
     const written = new Map();
-    for (const event of events) {
+    for (const event of grouped.events) {
       const id = String(event.id ?? event.uid);
       if (event.start === undefined) leftOut.push(id);
       else {
@@ -121,7 +126,7 @@ export class EventIcs {
     const related = Relations.write([...written.keys()].map(event => ({ uid: String(event.uid ?? event.id), relatedTo: event.relatedTo })));
     for (const [event, component] of written) component.properties.push(...(related.get(String(event.uid ?? event.id)) ?? []));
     const header = [Ics.property('VERSION', '2.0'), Ics.property('PRODID', Ics.escape(prodId)), Ics.property('CALSCALE', 'GREGORIAN'), ...EventIcs.#calendarLines(calendar)];
-    return { text: Ics.text(Ics.component('VCALENDAR', header, components)), leftOut, invalid };
+    return { text: Ics.text(Ics.component('VCALENDAR', header, components)), leftOut, invalid, collapsed: grouped.collapsed };
   }
 
   /** @param {Record<string, any> | undefined} calendar @returns {Ics.Property[]} */

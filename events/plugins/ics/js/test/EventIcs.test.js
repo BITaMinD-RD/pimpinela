@@ -330,3 +330,52 @@ test('round trip: a location with only coordinates, and a participant that can b
   assert.deepEqual(EventIcs.read(text).events[0].locations, event.locations);
   assert.deepEqual(EventIcs.read(text).events[0].participants, { who: event.participants.who }, 'one with nothing to write is not written, and the id of the other comes back');
 });
+
+// ------------------------------------------------------------------------------------------------------------------------------- groups as one event
+
+test('file: with groupsAsOne the match day is one VEVENT from the leaving of home to the coming back, with the group event giving the rest and the members not written', () => {
+  const day = GAME_DAY.map(event => (event.uid === 'gameday@x' ? { ...event, title: 'Match day: Barça – Madrid', description: 'The whole day', start: '2026-12-13T00:00:00', duration: 'P1D' } : event));
+  const { text, leftOut, collapsed } = write(day, { groupsAsOne: true });
+  const events = veventOf(text);
+  assert.deepEqual([leftOut, collapsed, events.length], [[], ['gameday@x'], 1]);
+  assert.deepEqual(['UID', 'DTSTART', 'DTEND', 'SUMMARY', 'DESCRIPTION', 'X-PIM-ROLE'].map(name => render(line(events[0], name))), [
+    'UID:gameday@x', 'DTSTART;TZID=Europe/Madrid:20261213T120000', 'DTEND;TZID=Europe/Madrid:20261213T160500', 'SUMMARY:Match day: Barça – Madrid', 'DESCRIPTION:The whole day', 'X-PIM-ROLE:group']);
+  assert.equal(line(events[0], 'RELATED-TO'), undefined);
+  assert.equal(write(day).collapsed.length, 0, 'without the option they are all written');
+  assert.equal(veventOf(write(day).text).length, 6);
+});
+
+test('file: a group with no event of its own gets the uid, the role group and the title of its core member; the envelope is in the zone of the first, and all day if all its members are', () => {
+  const members = GAME_DAY.filter(event => event.uid !== 'gameday@x');
+  const [one] = veventOf(write(members, { groupsAsOne: true }).text);
+  assert.deepEqual(['UID', 'SUMMARY', 'X-PIM-ROLE'].map(name => render(line(one, name))), ['UID:gameday@x', 'SUMMARY:match@x', 'X-PIM-ROLE:group']);
+  const mixed = [
+    { uid: 'a', title: 'A', start: '2026-12-13T10:00:00', timeZone: 'Etc/UTC', duration: 'PT1H', relatedTo: { g: group } },
+    { uid: 'b', title: 'B', start: '2026-12-13T12:00:00', timeZone: 'Europe/Madrid', duration: 'PT2H', relatedTo: { g: group } }];
+  assert.deepEqual(['DTSTART', 'DTEND'].map(name => render(line(veventOf(write(mixed, { groupsAsOne: true }).text)[0], name))), ['DTSTART:20261213T100000Z', 'DTEND:20261213T130000Z']);
+  const days = [
+    { uid: 'a', start: '2026-12-13T00:00:00', showWithoutTime: true, duration: 'P2D', relatedTo: { g: group } },
+    { uid: 'b', start: '2026-12-16T00:00:00', showWithoutTime: true, duration: 'P1D', relatedTo: { g: group } }];
+  assert.deepEqual(['DTSTART', 'DTEND'].map(name => render(line(veventOf(write(days, { groupsAsOne: true }).text)[0], name))), ['DTSTART;VALUE=DATE:20261213', 'DTEND;VALUE=DATE:20261217']);
+});
+
+test('file: a group with a member that has no start is not written as one: the member is left out and the others go as events of their own; and the group event may be left with no time', () => {
+  const unplaced = GAME_DAY.map(event => (event.uid === 'shower@x' ? Object.fromEntries(Object.entries(event).filter(([name]) => name !== 'start')) : event));
+  const { text, leftOut, collapsed } = write(unplaced, { groupsAsOne: true });
+  assert.deepEqual([leftOut, collapsed], [['shower@x'], []]);
+  assert.deepEqual(veventOf(text).map(event => line(event, 'UID').value), ['gameday@x', 'out@x', 'gathering@x', 'match@x', 'back@x']);
+  const withoutTime = GAME_DAY.map(event => (event.uid === 'gameday@x' ? { uid: 'gameday@x', title: 'Day', 'events.role': 'group' } : event));
+  assert.deepEqual(write(withoutTime, { groupsAsOne: true }).collapsed, ['gameday@x']);
+  assert.equal(render(line(veventOf(write(withoutTime, { groupsAsOne: true }).text)[0], 'SUMMARY')), 'SUMMARY:Day');
+});
+
+test('file: two groups, a group inside a group (only the inner one is written as one) and an event in no group; the envelope takes the place of the first event of its group', () => {
+  const g = (uid, start, parent) => ({ uid, title: uid, start, timeZone: null, duration: 'PT1H', ...(parent && { relatedTo: { [parent]: group } }) });
+  const list = [g('solo', '2026-12-01T08:00:00'), g('a1', '2026-12-02T08:00:00', 'A'), g('b1', '2026-12-03T08:00:00', 'B'), g('a2', '2026-12-02T10:00:00', 'A'), g('b2', '2026-12-03T10:00:00', 'B'),
+    g('c1', '2026-12-04T08:00:00', 'C'), { ...g('C', '2026-12-04T00:00:00', 'D'), relatedTo: { D: group } }, g('d1', '2026-12-04T09:00:00', 'D')];
+  const result = write(list, { groupsAsOne: true });
+  assert.deepEqual(result.collapsed.sort(), ['A', 'B', 'C']);
+  const events = veventOf(result.text);
+  assert.deepEqual(events.map(event => line(event, 'UID').value), ['solo', 'A', 'B', 'C', 'd1'], 'C is collapsed, and stays a member of D, which has a member that is a parent and is not collapsed');
+  assert.deepEqual(events[3].properties.filter(property => property.name === 'RELATED-TO').map(render), ['RELATED-TO;RELTYPE=PARENT:D']);
+});
