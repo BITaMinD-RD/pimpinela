@@ -162,10 +162,10 @@ test('query: uid finds the id and the uid; the members of a group, the sources a
 
 test('set: a created event gets an id, its uid, its type and the dates of the write; a given uid is kept', async () => {
   const { events } = world({ now: () => '2026-12-01T08:00:00Z' });
-  const r = await events.set({ create: { a: { title: 'A', start: '2026-12-30T09:00:00' }, b: { title: 'B', duration: 'PT1H', uid: 'mine@example.org', 'events.role': 'shower' } } });
+  const r = await events.set({ create: { a: { title: 'A', start: '2026-12-30T09:00:00', calendarIds: { 'cal-sport': true } }, b: { title: 'B', duration: 'PT1H', calendarIds: { 'cal-sport': true }, uid: 'mine@example.org', 'events.role': 'shower' } } });
   assert.deepEqual(Object.keys(r.notCreated), []);
   const [a, b] = (await events.get({ ids: [r.created.a.id, r.created.b.id] })).list;
-  assert.deepEqual(a, { '@type': 'Event', id: r.created.a.id, uid: r.created.a.id, title: 'A', start: '2026-12-30T09:00:00', created: '2026-12-01T08:00:00Z', updated: '2026-12-01T08:00:00Z', utcStart: '2026-12-30T09:00:00Z', utcEnd: '2026-12-30T09:00:00Z' });
+  assert.deepEqual(a, { '@type': 'Event', id: r.created.a.id, uid: r.created.a.id, title: 'A', start: '2026-12-30T09:00:00', calendarIds: { 'cal-sport': true }, created: '2026-12-01T08:00:00Z', updated: '2026-12-01T08:00:00Z', utcStart: '2026-12-30T09:00:00Z', utcEnd: '2026-12-30T09:00:00Z' });
   assert.equal(b.uid, 'mine@example.org');
   assert.equal('utcStart' in b, false);
 });
@@ -173,7 +173,7 @@ test('set: a created event gets an id, its uid, its type and the dates of the wr
 test('set: every change updates the updated date and keeps the created one; the dates cannot be set from outside', async () => {
   let clock = '2026-12-01T08:00:00Z';
   const { events } = world({ now: () => clock });
-  const { created } = await events.set({ create: { a: { title: 'A', start: '2026-12-30T09:00:00' } } });
+  const { created } = await events.set({ create: { a: { title: 'A', start: '2026-12-30T09:00:00', calendarIds: { 'cal-sport': true } } } });
   clock = '2026-12-02T08:00:00Z';
   const r = await events.set({ update: { [created.a.id]: { title: 'B' }, dentist: { updated: '2026-01-01T00:00:00Z' } } });
   assert.deepEqual(r.notUpdated, { dentist: { type: 'invalidProperties', properties: ['updated'] } });
@@ -183,7 +183,7 @@ test('set: every change updates the updated date and keeps the created one; the 
 
 test('set: an occurrence id cannot be created, changed or destroyed; a # in an id is refused', async () => {
   const { events } = world();
-  const r = await events.set({ create: { a: { id: 'x#2026-12-01T00:00:00', title: 'A', start: '2026-12-30T09:00:00' }, b: { id: 'ok', title: 'B', start: '2026-12-30T09:00:00' } },
+  const r = await events.set({ create: { a: { id: 'x#2026-12-01T00:00:00', title: 'A', start: '2026-12-30T09:00:00', calendarIds: { 'cal-sport': true } }, b: { id: 'ok', title: 'B', start: '2026-12-30T09:00:00', calendarIds: { 'cal-sport': true } } },
     update: { 'swim#2026-12-07T18:00:00': { title: 'Other' } }, destroy: ['swim#2026-12-14T18:00:00'] });
   assert.deepEqual(r.notCreated, { a: { type: 'invalidProperties', properties: ['id'] } });
   assert.deepEqual(r.created, { b: { id: 'ok' } });
@@ -200,6 +200,15 @@ test('set: calendarIds has to name calendars that exist, when there are calendar
   assert.deepEqual(r.notUpdated, { dentist: { type: 'invalidProperties', properties: ['calendarIds'] } });
   assert.deepEqual(Object.keys(r.updated), ['match']);
   assert.deepEqual((await events.get({ ids: ['match'], properties: ['calendarIds'] })).list[0].calendarIds, { 'cal-sport': true, 'cal-personal': true });
+});
+
+test('set: calendarIds is required, and a patch that would leave it empty is refused whole', async () => {
+  const { events } = world();
+  const r = await events.set({ create: { a: { title: 'A', start: '2026-12-30T09:00:00' }, b: { title: 'B', start: '2026-12-30T09:00:00', calendarIds: {} } },
+    update: { match: { 'calendarIds/cal-sport': null, title: 'Gone' }, dentist: { calendarIds: null } } });
+  assert.deepEqual(r.notCreated, { a: { type: 'invalidProperties', properties: ['calendarIds'] }, b: { type: 'invalidProperties', properties: ['calendarIds'] } });
+  assert.deepEqual(r.notUpdated, { match: { type: 'invalidProperties', properties: ['calendarIds'] }, dentist: { type: 'invalidProperties', properties: ['calendarIds'] } });
+  assert.deepEqual((await events.get({ ids: ['match'], properties: ['title', 'calendarIds'] })).list[0], { id: 'match', title: 'Match', calendarIds: { 'cal-sport': true } });
 });
 
 test('set: patches reach inside the object, and a patch that makes it invalid is refused whole', async () => {

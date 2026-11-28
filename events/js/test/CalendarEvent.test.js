@@ -4,19 +4,20 @@ import { CalendarEvent } from '../CalendarEvent.js';
 import { ContactReference } from '../ContactReference.js';
 
 const ok = { id: 'e', '@type': 'Event', title: 'Checkup', start: '2026-12-30T09:00:00', timeZone: 'Europe/Madrid', duration: 'PT30M', calendarIds: { 'cal-personal': true } };
+const cal = { calendarIds: { c: true } };
 const check = (changes, before, options) => CalendarEvent.check({ ...ok, ...changes }, before, options);
 
 test('check: a whole event passes, and so do the other combinations of time that MODEL 2.3 allows', () => {
   assert.deepEqual(CalendarEvent.check(ok), []);
   assert.deepEqual(check({ duration: undefined }), [], 'a start alone');
-  assert.deepEqual(CalendarEvent.check({ id: 'f', duration: 'PT30M' }), [], 'floating');
-  assert.deepEqual(CalendarEvent.check({ id: 'f', 'events.end': '2026-12-20T22:00:00', duration: 'PT3H' }), [], 'anchored on its end, with a length');
-  assert.deepEqual(CalendarEvent.check({ id: 'f', 'events.end': '2026-12-20T22:00:00' }), [], 'anchored on its end');
-  assert.deepEqual(CalendarEvent.check({ id: 'f', start: '2026-12-30T09:00:00', timeZone: null, showWithoutTime: true, duration: 'P2D' }), []);
+  assert.deepEqual(CalendarEvent.check({ id: 'f', ...cal, duration: 'PT30M' }), [], 'floating');
+  assert.deepEqual(CalendarEvent.check({ id: 'f', ...cal, 'events.end': '2026-12-20T22:00:00', duration: 'PT3H' }), [], 'anchored on its end, with a length');
+  assert.deepEqual(CalendarEvent.check({ id: 'f', ...cal, 'events.end': '2026-12-20T22:00:00' }), [], 'anchored on its end');
+  assert.deepEqual(CalendarEvent.check({ id: 'f', ...cal, start: '2026-12-30T09:00:00', timeZone: null, showWithoutTime: true, duration: 'P2D' }), []);
 });
 
 test('check: the combinations of time that are refused name the properties, in the order of the spec', () => {
-  assert.deepEqual(CalendarEvent.check({ id: 'f', title: 'x' }), ['start', 'duration', 'events.end']);
+  assert.deepEqual(CalendarEvent.check({ id: 'f', ...cal, title: 'x' }), ['start', 'duration', 'events.end']);
   assert.deepEqual(check({ 'events.end': '2026-12-30T10:00:00' }), ['events.end']);
   assert.deepEqual(check({ 'events.end': '2026-12-30T10:00:00', duration: undefined }), ['events.end']);
   assert.deepEqual(check({ start: 'tomorrow' }), ['start']);
@@ -29,9 +30,9 @@ test('check: the combinations of time that are refused name the properties, in t
 
 test('check: a recurrence needs a start; and a rule the store does not understand is refused', () => {
   const rule = { '@type': 'RecurrenceRule', frequency: 'daily' };
-  assert.deepEqual(CalendarEvent.check({ id: 'f', duration: 'PT1H', recurrenceRules: [rule] }), ['recurrenceRules']);
-  assert.deepEqual(CalendarEvent.check({ id: 'f', duration: 'PT1H', recurrenceOverrides: { '2026-12-30T09:00:00': {} } }), ['recurrenceOverrides']);
-  assert.deepEqual(CalendarEvent.check({ id: 'f', duration: 'PT1H', recurrenceRules: [] }), []);
+  assert.deepEqual(CalendarEvent.check({ id: 'f', ...cal, duration: 'PT1H', recurrenceRules: [rule] }), ['recurrenceRules']);
+  assert.deepEqual(CalendarEvent.check({ id: 'f', ...cal, duration: 'PT1H', recurrenceOverrides: { '2026-12-30T09:00:00': {} } }), ['recurrenceOverrides']);
+  assert.deepEqual(CalendarEvent.check({ id: 'f', ...cal, duration: 'PT1H', recurrenceRules: [] }), []);
   assert.deepEqual(check({ recurrenceRules: [rule], recurrenceOverrides: { '2026-12-31T09:00:00': { excluded: true } } }), []);
   assert.deepEqual(check({ recurrenceRules: [{ frequency: 'hourly' }] }), ['recurrenceRules']);
   assert.deepEqual(check({ recurrenceRules: [rule], excludedRecurrenceRules: [{ frequency: 'daily', bySetPosition: [1] }] }), ['excludedRecurrenceRules']);
@@ -73,7 +74,8 @@ test('check: calendarIds is a map of true with at least one calendar, which has 
   assert.deepEqual(check({ calendarIds: {} }), ['calendarIds']);
   assert.deepEqual(check({ calendarIds: { a: false } }), ['calendarIds']);
   assert.deepEqual(check({ calendarIds: ['a'] }), ['calendarIds']);
-  assert.deepEqual(check({ calendarIds: undefined }), [], 'an event may be in no calendar');
+  assert.deepEqual(check({ calendarIds: undefined }), ['calendarIds'], 'an event is always in a calendar');
+  assert.deepEqual(CalendarEvent.check({ id: 'f', title: 'x', start: '2026-12-30T09:00:00' }), ['calendarIds']);
   assert.deepEqual(check({}, undefined, { calendars: new Set(['cal-personal', 'cal-sport']) }), []);
   assert.deepEqual(check({ calendarIds: { 'cal-personal': true, ghost: true } }, undefined, { calendars: new Set(['cal-personal']) }), ['calendarIds']);
   assert.deepEqual(check({ calendarIds: { ghost: true } }), [], 'without the calendars to look at, it is not checked');

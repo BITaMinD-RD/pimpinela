@@ -114,6 +114,7 @@ export class CalendarEvent {
     if (!has('start')) {
       for (const name of CalendarEvent.RECURRENCE) if (Object.keys(event[name] ?? {}).length) wrong.add(name);
     }
+    if (!has('calendarIds')) wrong.add('calendarIds');
     if (calendars && CalendarEvent.#object(event.calendarIds) && Object.keys(event.calendarIds).some(id => !calendars.has(id))) wrong.add('calendarIds');
     return [...wrong];
   }
