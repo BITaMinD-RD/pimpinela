@@ -2,9 +2,9 @@
 
 `handle(request, stores, capabilities, guard)` is a pure function over JSON already read: it knows nothing about HTTP or any framework. Each call of the request
 `["<type>/<verb>", {args}, "<call id>"]` is answered in order with `["<type>/<verb>", {result}, id]`, or with `["error", {"type": ...}, id]`;
-a failure of one call does not stop the following ones. The `<type>` is the name under which the application passed the store (`entries`, `memberships`...).
+a failure of one call does not stop the following ones. The `<type>` is the name under which the application passed the store (`entries`, `memberships`, `CalendarEvent`...).
 
-Limits on purpose (WIRE.md says them): no references to earlier results (`#ids`), no `accountId` (if it comes it is ignored and does not reach the store),
+Limits on purpose (`core/spec/WIRE.md` says them): no references to earlier results (`#ids`), no `accountId` (if it comes it is ignored and does not reach the store),
 no `createdIds`, no `sessionState` or session object, no push or upload. Failures of the whole request do not belong to a call: they are `RequestError`,
 which the HTTP layer turns into a 400 with `problem_details`.
 The rules of each application (who can touch what) are not from here: they go in `guard`.

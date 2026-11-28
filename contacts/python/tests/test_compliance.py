@@ -1,13 +1,17 @@
 import json
+import os
 import sqlite3
 import unittest
 
-from rosetta import compliance
-from rosetta.conditions import store_setup
-from rosetta.sql_store import SqlStore
-from rosetta.wire import WireStore, handle
-from rosetta.writable_list_store import WritableListStore
+from pimpinela_core import compliance
+from pimpinela_core.sql_store import SqlStore
+from pimpinela_core.wire import WireStore, handle
+from pimpinela_core.writable_list_store import WritableListStore
 
+from rosetta.conditions import store_setup
+
+# The cases of this package; the variable ROSETTA_CASES, if set, points elsewhere
+CASES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "spec", "compliance", "cases.json")
 READ_VERBS = {"get", "query"}
 ALL_VERBS = {"get", "query", "set", "changes"}
 
@@ -82,28 +86,28 @@ def summary(label, results):
 
 class ComplianceTest(unittest.TestCase):
     def test_every_case_passes_on_the_writing_store(self):
-        data = compliance.load()
+        data = compliance.load(CASES)
         results = compliance.run(data, make_store(data), features={"clientId"}, verbs=ALL_VERBS)
         ran, skipped, failed = summary("writing", results)
         self.assertEqual([], failed)
         self.assertEqual((95, 0), (len(ran), len(skipped)))
 
     def test_every_case_passes_on_the_sql_store(self):
-        data = compliance.load()
+        data = compliance.load(CASES)
         results = compliance.run(data, make_sql_store(data), features={"clientId"}, verbs=ALL_VERBS)
         ran, skipped, failed = summary("sql", results)
         self.assertEqual([], failed)
         self.assertEqual((95, 0), (len(ran), len(skipped)))
 
     def test_every_case_passes_through_the_wire(self):
-        data = compliance.load()
+        data = compliance.load(CASES)
         results = compliance.run(data, through_the_wire(data), features={"clientId"}, verbs=ALL_VERBS)
         ran, skipped, failed = summary("wire", results)
         self.assertEqual([], failed)
         self.assertEqual((95, 0), (len(ran), len(skipped)))
 
     def test_a_read_only_store_skips_the_cases_that_write(self):
-        data = compliance.load()
+        data = compliance.load(CASES)
         results = compliance.run(data, wrapped(data, ReadOnly), verbs=READ_VERBS)
         ran, skipped, failed = summary("read only", results)
         self.assertEqual([], failed)
@@ -112,27 +116,13 @@ class ComplianceTest(unittest.TestCase):
         self.assertEqual(len(results), len(ran) + len(skipped))
 
     def test_a_store_that_ignores_client_ids_skips_only_the_client_id_cases(self):
-        data = compliance.load()
+        data = compliance.load(CASES)
         results = compliance.run(data, wrapped(data, IgnoresClientIds), features=set(), verbs=ALL_VERBS)
         ran, skipped, failed = summary("ignores client ids", results)
         self.assertEqual([], failed)
         wanted = [c["name"] for c in data["cases"] if c.get("optional") == "clientId"]
         self.assertGreater(len(wanted), 0)
         self.assertEqual(sorted(wanted), sorted(r["name"] for r in skipped))
-
-    def test_a_case_with_other_verbs_is_skipped_and_counted(self):
-        data = {"cases": [
-            {"name": "reads", "conditions": "entries", "items": [], "steps": [{"verb": "get", "args": {}, "expect": {"contains": {"list": []}}}]},
-            {"name": "writes", "conditions": "entries", "items": [], "steps": [{"verb": "set", "args": {}, "expect": {"contains": {}}}]},
-        ], "datasets": {}, "looseRoles": []}
-        results = compliance.run(data, make_store(data), verbs=READ_VERBS)
-        self.assertEqual(["passed", "skipped"], [r["status"] for r in results])
-
-    def test_a_store_without_the_verb_fails_when_nothing_says_so(self):
-        data = {"cases": [
-            {"name": "writes", "conditions": "entries", "items": [], "steps": [{"verb": "set", "args": {}, "expect": {"contains": {}}}]},
-        ], "datasets": {}, "looseRoles": []}
-        self.assertEqual("failed", compliance.run(data, wrapped(data, ReadOnly))[0]["status"])
 
 
 if __name__ == "__main__":

@@ -1,4 +1,4 @@
-"""The compliance tests of the contract (`cases.json`): it reads the cases as data, passes them to a store and says which one does not answer what it should.
+"""The compliance tests of the contract (`cases.json`, format in `core/spec/compliance/README.md`): it reads the cases as data, passes them to a store and says which one does not answer what it should.
 
 A case is for a store if the optional things it asks for the store can do and if the verbs of its steps are ones the store has (taken from the steps themselves).
 Those that are not for it are not passed silently: they come out as `skipped`, with why.
@@ -11,16 +11,18 @@ import re
 from .errors import StoreError
 
 CASES_ENV = "ROSETTA_CASES"
-DEFAULT_CASES = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "..", "spec", "compliance", "cases.json")
 
 
-def cases_path():
-    """The file of cases: the one in the environment variable or the one in spec/ in this repository."""
-    return os.path.normpath(os.environ.get(CASES_ENV) or DEFAULT_CASES)
+def cases_path(default=None):
+    """The file of cases: the one in the environment variable, which wins, or the `default` that the package gives (its own `spec/compliance/cases.json`)."""
+    path = os.environ.get(CASES_ENV) or default
+    if not path:
+        raise FileNotFoundError(f"no cases.json: give its path or set {CASES_ENV}")
+    return os.path.normpath(path)
 
 
-def load(path=None):
-    path = path or cases_path()
+def load(default=None):
+    path = cases_path(default)
     if not os.path.isfile(path):
         raise FileNotFoundError(f"cases.json not found at {path}: set {CASES_ENV} to its path")
     with open(path, encoding="utf-8") as file:

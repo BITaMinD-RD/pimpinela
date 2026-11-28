@@ -1,6 +1,7 @@
 import unittest
 
-from rosetta.errors import StoreError
+from pimpinela_core.errors import StoreError
+
 from rosetta.ldap.directory import LdapDirectory
 from rosetta.ldap.passwords import PasswordCheck
 from tests.fake_ldap import BASE, FakeReader, RECORDS

@@ -3,8 +3,9 @@
 The reader is the only one that touches LDAP: `search(base, filter, attributes) -> [{"dn", "attributes": {name: value or list}}]`.
 It reads when built and again on each `refresh()`: each read is a snapshot, and the earlier store is not touched (asking for `entries` again gives the new one).
 """
+from pimpinela_core.list_store import ListStore
+
 from ..conditions import store_setup
-from ..list_store import ListStore
 from . import schema as schemas
 from .translate import translate
 

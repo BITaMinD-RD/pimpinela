@@ -18,7 +18,8 @@ classifiers = [
 ]
 requires-python = ">=3.10"
 license = { text = "GPL-3.0-or-later" }
-dependencies = []
+# The shared stores, the wire and the case reader: core/python of this repository (install it first)
+dependencies = ["pimpinela-core>=0.1.0"]
 
 [project.optional-dependencies]
 # Only the real LDAP reader (rosetta/ldap/ldap3_io.py) uses it, and imports it when it connects

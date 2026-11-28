@@ -7,7 +7,7 @@ a database (`SqlStorage`) survives a restart. `since` is the same for both.
 import re
 import secrets
 
-from .conditions import is_number
+from .values import is_number
 from .errors import StoreError
 
 WHAT = ("created", "updated", "destroyed")

@@ -4,8 +4,10 @@ Each condition by its name, with what it checks on the stored json. A new condit
 """
 import math
 
+from pimpinela_core.filter import has_text
+from pimpinela_core.values import is_number
+
 from .entry import account_key, is_active
-from .filter import has_text
 from .membership import is_loose, reach
 
 # The JSContact `kind` (RFC 9553, 2.1.4) of each role
@@ -23,10 +25,6 @@ def list_texts(entry, name):
 
 def address_texts(entry):
     return list((entry.get("address") or {}).values())
-
-
-def is_number(value):
-    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
 
 
 def is_located(entry):

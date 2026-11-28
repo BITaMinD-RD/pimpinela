@@ -3,21 +3,20 @@ import sqlite3
 import tempfile
 import unittest
 
-from rosetta.conditions import store_setup
-from rosetta.errors import StoreError
-from rosetta.sql_store import SqlStore
+from pimpinela_core.errors import StoreError
+from pimpinela_core.sql_store import SqlStore
 
 HOSTILE = "x'; DROP TABLE things; --"
 
 
 def open_store(connection, name="entries"):
-    return SqlStore(connection, name, *store_setup(name))
+    return SqlStore(connection, name)
 
 
 class PersistenceTest(unittest.TestCase):
     def test_things_state_and_changes_survive_a_restart(self):
         with tempfile.TemporaryDirectory() as folder:
-            path = os.path.join(folder, "rosetta.db")
+            path = os.path.join(folder, "pimpinela.db")
             first = sqlite3.connect(path)
             store = open_store(first)
             start = store.state
@@ -57,7 +56,7 @@ class SharedFileTest(unittest.TestCase):
     def setUp(self):
         self._folder = tempfile.TemporaryDirectory()
         self.addCleanup(self._folder.cleanup)
-        self.path = os.path.join(self._folder.name, "rosetta.db")
+        self.path = os.path.join(self._folder.name, "pimpinela.db")
 
     def connect(self):
         connection = sqlite3.connect(self.path)
@@ -105,7 +104,7 @@ class AtomicTest(unittest.TestCase):
                 raise RuntimeError("boom")
             return []
 
-        store = SqlStore(connection, "entries", *store_setup("entries"), check=check)
+        store = SqlStore(connection, "entries", check=check)
         store.set({"create": {"a": {"id": "ana"}}})
         before, state = store.get(), store.state
         with self.assertRaises(RuntimeError):

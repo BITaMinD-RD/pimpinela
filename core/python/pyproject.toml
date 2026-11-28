@@ -1,0 +1,31 @@
+[project]
+name = "pimpinela-core"
+version = "0.1.0"
+description = "Pimpinela core: what every Pimpinela package shares (the four JMAP verbs over a list store, SQLite storage, the wire protocol and the compliance-case reader), standard library only"
+readme = "README.md"
+keywords = ["jmap", "rfc8620", "store", "wire", "compliance", "pimpinela"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Developers",
+  "License :: OSI Approved :: GNU General Public License v3 or later (GPLv3+)",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Topic :: Software Development :: Libraries",
+]
+requires-python = ">=3.10"
+license = { text = "GPL-3.0-or-later" }
+dependencies = []
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["pimpinela_core*"]
+
+[tool.setuptools]
+license-files = ["LICENSE"]

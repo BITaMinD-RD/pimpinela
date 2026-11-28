@@ -1,4 +1,4 @@
-"""A kind of things (the entries, the memberships) that is queried with the JMAP verbs (RFC 8620): `get` and `query`.
+"""A kind of things (the entries and the memberships of contacts, the events and the calendars of events) that is queried with the JMAP verbs (RFC 8620): `get` and `query`.
 
 This is the one for what is read whole, a list in memory (or what `storage` gives, see `storage.py`). It only reads: the one that writes (`set` and `changes`) is `WritableListStore`, which builds on this.
 Which fields can be sorted by (`sorts`) is a datum, like what can be filtered (`conditions`): asking for another is `unsupportedSort` (RFC 8620, 5.5).
@@ -7,7 +7,7 @@ import copy
 import functools
 
 from . import collation, filter as filtering, paging
-from .conditions import is_number
+from .values import is_number
 from .errors import StoreError
 from .storage import MemoryStorage
 

@@ -1,28 +1,21 @@
 import unittest
 
-from rosetta.conditions import store_setup
-from rosetta.errors import StoreError
-from rosetta.list_store import ListStore
-from rosetta.writable_list_store import WritableListStore
+from pimpinela_core.errors import StoreError
+from pimpinela_core.list_store import ListStore
+from pimpinela_core.writable_list_store import WritableListStore
 
 ENTRIES = [
     {"id": "ana", "roles": ["person"], "name": "Ana"},
     {"id": "acme", "roles": ["organization"], "name": "Cabin", "lat": 1, "lon": 2},
     {"id": "bea", "roles": ["person", "user"], "name": "Bea", "userName": "Bea.X ", "active": False},
 ]
-LINKS = [
-    {"id": "m1", "member": "ana", "memberOf": "team", "roleName": "worker"},
-    {"id": "m2", "member": "team", "memberOf": "acme"},
-    {"id": "m3", "member": "acme", "memberOf": "consortium", "roleName": "attends"},
-]
+# The few conditions these tests need: what a package keeps in its lists is not the business of the store
+CONDITIONS = {"uid": lambda item, id: item.get("id") == id, "role": lambda item, role: role in (item.get("roles") or [])}
+SORTS = ("name", "lat")
 
 
 def entries():
-    return WritableListStore(ENTRIES, *store_setup("entries"))
-
-
-def memberships():
-    return WritableListStore(LINKS, *store_setup("memberships", ["attends"]))
+    return WritableListStore(ENTRIES, CONDITIONS, SORTS)
 
 
 class ListStoreTest(unittest.TestCase):
@@ -46,10 +39,6 @@ class ListStoreTest(unittest.TestCase):
             ids = entries().query({"sort": [{"property": "lat", "isAscending": ascending}]})["ids"]
             self.assertEqual("acme", ids[0])
 
-    def test_user_name_and_active(self):
-        self.assertEqual(["bea"], entries().query({"filter": {"userName": "bea.x"}})["ids"])
-        self.assertEqual(["bea"], entries().query({"filter": {"active": False}})["ids"])
-
     def test_not_operator(self):
         ids = entries().query({"filter": {"operator": "NOT", "conditions": [{"role": "person"}]}})["ids"]
         self.assertEqual(["acme"], ids)
@@ -62,13 +51,8 @@ class ListStoreTest(unittest.TestCase):
             self.assertEqual(kind, caught.exception.type)
 
     def test_the_read_store_has_no_write_verbs(self):
-        store = ListStore(ENTRIES, *store_setup("entries"))
+        store = ListStore(ENTRIES, CONDITIONS, SORTS)
         self.assertFalse(hasattr(store, "set") or hasattr(store, "changes"))
-
-    def test_deep_conditions_skip_loose_memberships(self):
-        self.assertEqual(["m1", "m2"], memberships().query({"filter": {"memberDeep": "ana"}})["ids"])
-        self.assertEqual(["m1", "m2"], memberships().query({"filter": {"memberOfDeep": "acme"}})["ids"])
-        self.assertEqual([], memberships().query({"filter": {"memberOfDeep": "consortium"}})["ids"])
 
 
 class SetTest(unittest.TestCase):

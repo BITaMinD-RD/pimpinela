@@ -2,7 +2,7 @@
 
 All stores share it: each one finds and sorts in its own way, and pages the same.
 """
-from .conditions import is_number
+from .values import is_number
 from .errors import StoreError
 
 

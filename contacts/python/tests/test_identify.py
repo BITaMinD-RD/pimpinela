@@ -1,12 +1,13 @@
 import unittest
 
+from pimpinela_core.list_store import ListStore
+
 from rosetta.conditions import store_setup
 from rosetta.identify import INACTIVE, UNKNOWN_USER, WRONG_PASSWORD, groups_of, identify, user_named
 from rosetta.ldap.directory import LdapDirectory
 from rosetta.ldap.lookup import LdapLookup
 from rosetta.ldap.open_as import open_as
 from rosetta.ldap.passwords import PasswordCheck
-from rosetta.list_store import ListStore
 from rosetta.ldap.translate import normal_dn
 from tests.fake_ldap import EXTRA, FakeReader, RECORDS
 

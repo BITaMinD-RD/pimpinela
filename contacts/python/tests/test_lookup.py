@@ -1,6 +1,7 @@
 import unittest
 
-from rosetta.errors import StoreError
+from pimpinela_core.errors import StoreError
+
 from rosetta.ldap import escape
 from rosetta.ldap.directory import LdapDirectory
 from rosetta.ldap.lookup import LdapLookup, MAX_DEPTH

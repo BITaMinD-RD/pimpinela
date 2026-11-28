@@ -1,17 +1,15 @@
 import json
 import unittest
 
-from rosetta import wire
-from rosetta.errors import StoreError
-from rosetta.conditions import store_setup
-from rosetta.writable_list_store import WritableListStore
+from pimpinela_core import wire
+from pimpinela_core.errors import StoreError
+from pimpinela_core.writable_list_store import WritableListStore
 
-CAP = "urn:example:test:rosetta"
+CAP = "urn:example:test:pimpinela"
 
 
 def entries():
-    found, sorts = store_setup("entries", [])
-    return WritableListStore([{"id": "u1", "roles": ["user"], "userName": "ana"}], found, sorts)
+    return WritableListStore([{"id": "u1", "roles": ["user"], "userName": "ana"}])
 
 
 class ReadOnly:
