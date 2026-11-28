@@ -3,8 +3,8 @@
 import { ListStore } from './ListStore.js';
 import { OrganizationsEntry } from './OrganizationsEntry.js';
 import { ENTRY_CONDITIONS, MEMBERSHIP_CONDITIONS, ENTRY_SORTS, MEMBERSHIP_SORTS } from './Conditions.js';
-/** @import { Filter } from './Filter.js' */
-/** @import { Journal } from './Journal.js' */
+/** @import { Filter } from 'pimpinela-core/Filter.js' */
+/** @import { Journal } from 'pimpinela-core/Journal.js' */
 
 /** @typedef {ListStore} MasterStore.Store */
 

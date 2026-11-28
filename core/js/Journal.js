@@ -1,6 +1,6 @@
 // @ts-check
 
-import { StoreError } from 'pimpinela-core/StoreError.js';
+import { StoreError } from './StoreError.js';
 
 /**
  * What has happened in a list since it is watched, in order: which id was created, changed or removed. From there comes what `changes` answers (what has changed since

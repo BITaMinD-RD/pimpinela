@@ -1,7 +1,7 @@
 // @ts-check
 
 import { StoreError } from 'pimpinela-core/StoreError.js';
-import { Filter } from './Filter.js';
+import { Filter } from 'pimpinela-core/Filter.js';
 
 /**
  * A part of a store as if it were a whole store: what meets a filter (the sites among the entries), with the same verbs. Whoever asks

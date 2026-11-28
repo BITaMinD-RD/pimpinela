@@ -1,7 +1,7 @@
 // @ts-check
 
 /**
- * What changes in the entries and memberships, by id: whoever stores them says how they were and how they are left (`record`), and whoever shows them listens
+ * What changes in the collections of a store (the entries and the memberships, the events and the calendars...), by id: whoever stores them says how they were and how they are left (`record`), and whoever shows them listens
  * only to its own (`change`), instead of reading and painting everything again. The same whoever writes over the same data (`of`).
  *
  *   feed.addEventListener('change', event => { const { collection, added, changed, removed } = event.detail; ... });
@@ -37,7 +37,7 @@ export class ChangeFeed extends EventTarget {
   /**
    * Notifies what has changed in a collection, if anything has changed.
    *
-   * @param {string} collection `entries` o `memberships`
+   * @param {string} collection The name of the collection (`entries`, `memberships`, `events`...)
    * @param {{id: string}[] | null | undefined} before
    * @param {{id: string}[] | null | undefined} after
    * @returns {ChangeFeed.Change | null} What was said; nothing if it was the same

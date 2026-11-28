@@ -1,6 +1,6 @@
 // @ts-check
 
-import { Filter } from './Filter.js';
+import { Filter } from 'pimpinela-core/Filter.js';
 import { Membership } from './Membership.js';
 import { OrganizationsEntry } from './OrganizationsEntry.js';
 

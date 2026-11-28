@@ -2,10 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ListStore } from '../ListStore.js';
 import { StoreError } from 'pimpinela-core/StoreError.js';
-import { Patch } from '../Patch.js';
-import { Filter } from '../Filter.js';
+import { Patch } from 'pimpinela-core/Patch.js';
+import { Filter } from 'pimpinela-core/Filter.js';
 import { ENTRY_CONDITIONS, MEMBERSHIP_CONDITIONS, ENTRY_SORTS, MEMBERSHIP_SORTS } from '../Conditions.js';
-import { Journal } from '../Journal.js';
+import { Journal } from 'pimpinela-core/Journal.js';
 
 const ENTRIES = [
   { id: 'acme', roles: ['organization'], name: 'Cabin Ltd', telephone: [{ value: '600 111 222', type: 'oficina' }], sources: [{ provider: 'odoo', ref: '373' }] },

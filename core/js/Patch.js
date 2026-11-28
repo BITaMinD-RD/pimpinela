@@ -1,12 +1,12 @@
 // @ts-check
 
-import { StoreError } from 'pimpinela-core/StoreError.js';
+import { StoreError } from './StoreError.js';
 
 /**
  * A change to an object, field by field, like JMAP's `PatchObject` (RFC 8620, 5.3): each key is a path inside the object (`name`,
  * `address/postalCode`, `telephone/0/value`; a JSON pointer without the leading slash) and its value, what stays there. `null` removes the field.
  *
- * That way two that change different fields of the same entry do not overwrite each other, and an adapter that only knows how to write the whole entry writes it with the result.
+ * That way two that change different fields of the same object do not overwrite each other, and an adapter that only knows how to write the whole object writes it with the result.
  *
  * Rules, those of JMAP: the path above has to exist; in a list only an element that is already there is changed (to add or remove, the whole list
  * is set); and no key can be the beginning of another. If one fails none is applied.

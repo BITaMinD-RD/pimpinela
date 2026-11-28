@@ -1,13 +1,13 @@
 // @ts-check
 
-import { StoreError } from 'pimpinela-core/StoreError.js';
+import { StoreError } from './StoreError.js';
 
 /**
  * The filter of a search, as in JMAP (RFC 8620, 5.5): one condition (`{ role: 'site', text: 'pinar' }`: everything it says has to be met) or
  * several joined with an operator (`{ operator: 'OR', conditions: [...] }`, with `AND`, `OR` and `NOT`: none). Without a filter, or with an empty condition,
  * everything matches.
  *
- * Which conditions exist is not known here: whoever searches gives them, in a table by name (`Conditions.js`). One that is not in the table is not ignored: it is an
+ * Which conditions exist is not known here: whoever searches gives them, in a table by name (the package that owns the type has it: contacts, `Conditions.js`). One that is not in the table is not ignored: it is an
  * `unsupportedFilter`, so that whoever asks knows this store cannot answer that.
  *
  * @typedef {Record<string, any>} Filter.Condition
@@ -15,7 +15,7 @@ import { StoreError } from 'pimpinela-core/StoreError.js';
  * @typedef {Filter.Condition | Filter.Operator} Filter.Any
  *
  * A condition is one of two forms. The usual one is a function that looks at an object and what is asked (`(item, value) => boolean`). The other is for one that
- * needs to see the whole list (the groups above a group, which depend on all the memberships): `{ prepare: (list, value) => (item) => boolean }`,
+ * needs to see the whole list (the groups above a group, which depend on all the memberships of contacts): `{ prepare: (list, value) => (item) => boolean }`,
  * which looks at the list once per search and returns the function that is then passed to each object. Whoever searches gives the list to `matcher`.
  *
  * @typedef {(item: any, value: any) => boolean} Filter.Test
@@ -67,7 +67,7 @@ export class Filter {
   }
 
   /**
-   * As JMAP for Contacts asks (RFC 9610, 3.3.1): ignoring case, and all the words of what is searched have to be there, in any order.
+   * As JMAP for Contacts asks (RFC 9610, 3.3.1), and every package that searches text uses it: ignoring case, and all the words of what is searched have to be there, in any order.
    *
    * @param {unknown[]} texts Where it is searched; what is not a text or a number does not count
    * @param {unknown} query

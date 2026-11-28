@@ -1,9 +1,9 @@
 // @ts-check
 
 import { StoreError } from 'pimpinela-core/StoreError.js';
-import { Patch } from './Patch.js';
-import { Filter } from './Filter.js';
-import { Journal } from './Journal.js';
+import { Patch } from 'pimpinela-core/Patch.js';
+import { Filter } from 'pimpinela-core/Filter.js';
+import { Journal } from 'pimpinela-core/Journal.js';
 
 /**
  * A kind of things (the entries, the memberships) that is queried, with the four JMAP verbs (RFC 8620) and their same arguments, responses and errors:
