@@ -2,9 +2,9 @@ import unittest
 
 from pimpinela_core.errors import StoreError
 
-from rosetta.ldap import escape
-from rosetta.ldap.directory import LdapDirectory
-from rosetta.ldap.lookup import LdapLookup, MAX_DEPTH
+from pimpinela_contacts.ldap import escape
+from pimpinela_contacts.ldap.directory import LdapDirectory
+from pimpinela_contacts.ldap.lookup import LdapLookup, MAX_DEPTH
 from tests.fake_ldap import EXTRA, FakeReader, RECORDS
 
 DANI = "uid=dani,ou=people,dc=example,dc=test"

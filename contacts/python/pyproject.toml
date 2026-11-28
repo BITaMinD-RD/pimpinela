@@ -1,7 +1,7 @@
 [project]
-name = "contacts-rosetta"
+name = "pimpinela-contacts"
 version = "0.1.0"
-description = "Rosetta: a contract for contacts, organizations and directories (JSContact, JMAP-style stores, wire protocol, sign-in, LDAP adapter), standard library only"
+description = "Pimpinela contacts, which fulfils the Rosetta contract for contacts, organizations and directories (JSContact, JMAP-style stores, wire protocol, sign-in, LDAP adapter), standard library only"
 readme = "README.md"
 keywords = ["contacts", "organizations", "directory", "jscontact", "jmap", "ldap", "sqlite", "rosetta"]
 classifiers = [
@@ -22,7 +22,7 @@ license = { text = "GPL-3.0-or-later" }
 dependencies = ["pimpinela-core>=0.1.0"]
 
 [project.optional-dependencies]
-# Only the real LDAP reader (rosetta/ldap/ldap3_io.py) uses it, and imports it when it connects
+# Only the real LDAP reader (pimpinela_contacts/ldap/ldap3_io.py) uses it, and imports it when it connects
 ldap = ["ldap3>=2.9"]
 
 [build-system]
@@ -30,7 +30,7 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
-include = ["rosetta*"]
+include = ["pimpinela_contacts*"]
 
 [tool.setuptools]
 license-files = ["LICENSE"]

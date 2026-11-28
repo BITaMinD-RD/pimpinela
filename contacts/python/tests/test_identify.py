@@ -2,13 +2,13 @@ import unittest
 
 from pimpinela_core.list_store import ListStore
 
-from rosetta.conditions import store_setup
-from rosetta.identify import INACTIVE, UNKNOWN_USER, WRONG_PASSWORD, groups_of, identify, user_named
-from rosetta.ldap.directory import LdapDirectory
-from rosetta.ldap.lookup import LdapLookup
-from rosetta.ldap.open_as import open_as
-from rosetta.ldap.passwords import PasswordCheck
-from rosetta.ldap.translate import normal_dn
+from pimpinela_contacts.conditions import store_setup
+from pimpinela_contacts.identify import INACTIVE, UNKNOWN_USER, WRONG_PASSWORD, groups_of, identify, user_named
+from pimpinela_contacts.ldap.directory import LdapDirectory
+from pimpinela_contacts.ldap.lookup import LdapLookup
+from pimpinela_contacts.ldap.open_as import open_as
+from pimpinela_contacts.ldap.passwords import PasswordCheck
+from pimpinela_contacts.ldap.translate import normal_dn
 from tests.fake_ldap import EXTRA, FakeReader, RECORDS
 
 SECRET = "s3cret-pw-invented"

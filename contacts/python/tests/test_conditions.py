@@ -2,7 +2,7 @@ import unittest
 
 from pimpinela_core.writable_list_store import WritableListStore
 
-from rosetta.conditions import store_setup
+from pimpinela_contacts.conditions import store_setup
 
 ENTRIES = [
     {"id": "ana", "roles": ["person"], "name": "Ana"},

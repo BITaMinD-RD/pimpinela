@@ -1,8 +1,8 @@
-# rosetta (Python)
+# pimpinela-contacts (Python)
 
 Python implementation of Rosetta, a contract for contacts, organizations and directories: the conditions of entries and memberships over the list and SQLite stores and the wire
 protocol of [`core`](../../core/python/) (`pimpinela_core`: `ListStore`, `WritableListStore`, `SqlStore`, `handle`, `WireStore`, the case reader), sign-in without a password of its own (`identify`) and an LDAP adapter. Standard library only (a real LDAP
-directory needs `ldap3`, and only for the real reader: `pip install contacts-rosetta[ldap]`). It needs `pimpinela-core` (`core/python`): install that first. Test with `python3 -m unittest`
+directory needs `ldap3`, and only for the real reader: `pip install pimpinela-contacts[ldap]`). It needs `pimpinela-core` (`core/python`): install that first. Test with `python3 -m unittest`
 from this folder; the tests find `pimpinela_core` without installing it, because `tests/__init__.py` (the only place) adds `../../core/python` to `sys.path`.
 The model and the contract live in the [`spec/`](../spec/) folder of the repository (`spec/MODEL.md`); the general overview and the other
 modules are in the [root README](../README.md).
@@ -14,7 +14,7 @@ modules are in the [root README](../README.md).
   logs or states. They only cross the password port, on their way to whoever checks or changes them.
 - No providers that require a key.
 
-## LDAP adapter (`rosetta/ldap/`)
+## LDAP adapter (`pimpinela_contacts/ldap/`)
 
 An LDAP directory seen through the contract, read-only: two stores,
 `entries` and `memberships`, which answer `get` and `query` with the same
@@ -40,7 +40,7 @@ It reads when built and on every `refresh()`; in between it asks nothing.
 
 ### Without reading it all: `LdapLookup`
 
-An application that only identifies users does not need the whole snapshot. `rosetta/ldap/lookup.py`
+An application that only identifies users does not need the whole snapshot. `pimpinela_contacts/ldap/lookup.py`
 (`LdapLookup(reader, schema=None)`) provides `entries` and `memberships` with the shape of
 `ListStore` (`get` and `query`, the same answers and the same `StoreError`s), but
 each question is an LDAP search through the same reader:
@@ -65,7 +65,7 @@ in the snapshot (`translate.py`).
 
 ### Signing in: `identify` and `open_as`
 
-`rosetta/identify.py` is independent of LDAP. `identify(directory, user_name, password)`
+`pimpinela_contacts/identify.py` is independent of LDAP. `identify(directory, user_name, password)`
 works on anything with `entries`, `memberships` and `passwords.check(user_id, password)`:
 it looks for the entry with role `user` and that `userName` (if there is more than one, it fails), checks that it is
 active, verifies the password and gets its groups by climbing the hierarchy
@@ -75,7 +75,7 @@ nothing is logged here. An empty password or name never reaches the directory. T
 each group may do is not decided here; it is up to each application.
 
 Without a service account, `open_as(connect, dn_template, user_name, password, schema=None)`
-(`rosetta/ldap/open_as.py`) builds the DN from the template
+(`pimpinela_contacts/ldap/open_as.py`) builds the DN from the template
 (`uid={username},ou=people,dc=example,dc=test`, with the name escaped), and with
 `connect(dn, password) -> reader or None` (supplied by the caller; `None` means the bind was rejected) it
 connects as the user themselves. An empty password never reaches `connect`. If it succeeds,
@@ -83,7 +83,7 @@ it returns a directory for `identify` with an `LdapLookup` over that connection 
 `passwords.check` that is true only for the id that resolves to the DN that was just
 verified (it keeps that DN, never the password); otherwise it returns `None`.
 
-`rosetta/ldap/ldap3_io.py` is the real reader, bind and `connect` (`make_connect`) on top of `ldap3`
+`pimpinela_contacts/ldap/ldap3_io.py` is the real reader, bind and `connect` (`make_connect`) on top of `ldap3`
 (imported on use, not needed for the rest). **It is not tested here**: there is
 no `ldap3` and no server (neither `make_connect` nor `close`); it is minimal on purpose and must be
 tested against a real directory. The rest of the adapter is tested with a fake reader that
@@ -93,7 +93,7 @@ really understands the filters (`tests/fake_ldap.py`).
 
 `get`, `query`, `set` and `changes` in Python (standard library only) over an in-memory list
 (or a database), with the conditions and sortable fields of entries and memberships as
-data (`rosetta/conditions.py`):
+data (`pimpinela_contacts/conditions.py`):
 
 - `ListStore` (`pimpinela_core/list_store.py`) reads: `get` and `query`. It is the one the LDAP adapter uses,
   which is read-only and has neither `set` nor `changes`.

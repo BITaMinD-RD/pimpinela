@@ -3,7 +3,7 @@
 What it does not understand (substrings with `*`) fails: that way an unescaped value shows."""
 import re
 
-from rosetta.ldap.translate import normal_dn, values
+from pimpinela_contacts.ldap.translate import normal_dn, values
 
 BASE = "dc=example,dc=test"
 PERSON, GROUP = "inetOrgPerson", "groupOfNames"

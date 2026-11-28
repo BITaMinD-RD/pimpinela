@@ -2,7 +2,7 @@
 
 This document describes how Rosetta is built as of the current code: what it is, the data model, the store contract, the
 editors that work without a UI, and who is responsible for what. It is written from the code in `js/contacts/`, `js/contacts-ui/` and
-`python/rosetta/` and from `core` (`core/js`, `core/python/pimpinela_core/`: the stores, the wire and the case reader), and cites the file for each claim. It is the single source for the model: [`ROSETTA.md`](ROSETTA.md) is the
+`python/pimpinela_contacts/` and from `core` (`core/js`, `core/python/pimpinela_core/`: the stores, the wire and the case reader), and cites the file for each claim. It is the single source for the model: [`ROSETTA.md`](ROSETTA.md) is the
 design note that led to it (comparison with JMAP and JSContact, decisions), [`WIRE.md`](WIRE.md) says what is specific to contacts on the HTTP wire (the envelope is [`core`'s](../../core/spec/WIRE.md)) and
 [`compliance/README.md`](compliance/README.md) what is specific to contacts in the compliance cases (the format and the reader are [`core`'s](../../core/spec/compliance/README.md)). Where they differ, the code wins.
 
@@ -35,7 +35,7 @@ What it is not:
   application sets").
 - **It does not own passwords.** A password is never in an entry, a patch, a log or a state. It crosses only through a password
   port (`passwords.check(user_id, password)`) towards whoever verifies it: the LDAP bind or the application's login. See
-  `python/rosetta/identify.py` and `python/rosetta/ldap/passwords.py`.
+  `python/pimpinela_contacts/identify.py` and `python/pimpinela_contacts/ldap/passwords.py`.
 - **It does not decide what a group may do.** Who is in which group is Rosetta's; what each group may do is the application's.
 - **It is not a UI.** The editors have no screen.
 
@@ -586,7 +586,7 @@ the authentication, the capability name and the kind names belong to the applica
 
 ### 7.2 Python
 
-`python/rosetta/`, standard library only (real LDAP needs `ldap3`, only for the real reader).
+`python/pimpinela_contacts/`, standard library only (real LDAP needs `ldap3`, only for the real reader).
 
 - **Stores**: `list_store.py` and `writable_list_store.py` (the same verbs as `ListStore`), `sql_store.py` over `sql_storage.py`
   (SQLite: a fixed schema with `things`, `journal`, `kinds`, `meta`; a `set` is one `BEGIN IMMEDIATE` transaction; the journal
@@ -597,7 +597,7 @@ the authentication, the capability name and the kind names belong to the applica
   `memberDeep`. Failure gives a `reason` (`unknownUser`, `inactive`, `wrongPassword`); nothing is logged here. An empty name or
   password does not reach the directory. `user_named` and `groups_of` are public for administrators who must read without
   logging in.
-- **LDAP** (`rosetta/ldap/`): a read-only view of a directory as `entries` and `memberships`. Two small ports touch the directory: the
+- **LDAP** (`pimpinela_contacts/ldap/`): a read-only view of a directory as `entries` and `memberships`. Two small ports touch the directory: the
   reader (`search(base, filter, attributes)`) and the bind. How the directory is read is a table (`schema.py`). `LdapLookup`
   answers each question with one LDAP search instead of reading everything. `open_as(connect, dn_template, user_name, password)`
   connects as the user itself; an empty password never reaches `connect` (LDAP would take it as anonymous).

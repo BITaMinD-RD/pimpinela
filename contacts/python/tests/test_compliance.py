@@ -8,7 +8,7 @@ from pimpinela_core.sql_store import SqlStore
 from pimpinela_core.wire import WireStore, handle
 from pimpinela_core.writable_list_store import WritableListStore
 
-from rosetta.conditions import store_setup
+from pimpinela_contacts.conditions import store_setup
 
 # The cases of this package; the variable ROSETTA_CASES, if set, points elsewhere
 CASES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "spec", "compliance", "cases.json")
