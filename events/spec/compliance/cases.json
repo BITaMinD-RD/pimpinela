@@ -115,7 +115,7 @@
       "steps": [
         {"verb":"get","args":{"ids":["shower"],"properties":["relatedTo"]},"expect":{"contains":{"list":[{"id":"shower","relatedTo":{"gameday@example.org":{"@type":"Relation","relation":{"parent":true}},"match@example.org":{"@type":"Relation","relation":{"finishtostart":true},"events.gap":"PT0S"}}}]}}},
         {"verb":"get","args":{"ids":["gather","match"],"properties":["relatedTo"]},"expect":{"contains":{"list":[{"id":"gather","relatedTo":{"gameday@example.org":{"@type":"Relation","relation":{"parent":true}},"match@example.org":{"@type":"Relation","relation":{"starttofinish":true},"events.gap":"PT0S"}}},{"id":"match","relatedTo":{"gameday@example.org":{"@type":"Relation","relation":{"parent":true}}}}]}}},
-        {"verb":"set","args":{"create":{"n1":{"@type":"Event","title":"Drive","duration":"PT1H","relatedTo":{"match@example.org":{"@type":"Relation","relation":{"finishtofinish":true,"somethingelse":true},"events.gap":"-PT15M"},"other@example.org":{"@type":"Relation","relation":{"unheardof":true}}}}}},"expect":{"contains":{"notCreated":{}}},"capture":{"id1":"created.n1.id"}},
+        {"verb":"set","args":{"create":{"n1":{"@type":"Event","title":"Drive","duration":"PT1H","calendarIds":{"cal-sport":true},"relatedTo":{"match@example.org":{"@type":"Relation","relation":{"finishtofinish":true,"somethingelse":true},"events.gap":"-PT15M"},"other@example.org":{"@type":"Relation","relation":{"unheardof":true}}}}}},"expect":{"contains":{"notCreated":{}}},"capture":{"id1":"created.n1.id"}},
         {"verb":"get","args":{"ids":[{"$ref":"id1"}],"properties":["relatedTo"]},"expect":{"contains":{"list":[{"id":{"$ref":"id1"},"relatedTo":{"match@example.org":{"@type":"Relation","relation":{"finishtofinish":true,"somethingelse":true},"events.gap":"-PT15M"},"other@example.org":{"@type":"Relation","relation":{"unheardof":true}}}}]}}},
         {"verb":"query","args":{"filter":{"parent":"gameday@example.org"}},"expect":{"contains":{"ids":["gather","match","shower"]}}}
       ]
@@ -187,14 +187,14 @@
       "items": "events",
       "steps": [
         {"verb":"set","args":{"create":{
-          "a":{"@type":"Event","title":"x","start":"tomorrow"},
-          "b":{"@type":"Event","title":"x","start":"2026-12-30T09:00:00","colour":"red"},
-          "c":{"@type":"Event","title":"x","start":"2026-12-30T09:00:00","events.end":"2026-12-30T10:00:00","duration":"PT1H"},
-          "d":{"@type":"Event","title":"x","duration":"PT1H","recurrenceRules":[{"@type":"RecurrenceRule","frequency":"daily"}]},
-          "e":{"@type":"Event","title":"x","start":"2026-12-30T09:00:00","utcStart":"2026-12-30T08:00:00Z"},
-          "f":{"@type":"Event","title":"x"},
-          "g":{"@type":"Event","title":"x","start":"2026-12-30T09:00:00","events.colour":"red"},
-          "i":{"@type":"Event","title":"x","start":"2026-12-30T09:00:00","events.route":[{"@type":"Location","name":"Airport"}]},
+          "a":{"@type":"Event","title":"x","start":"tomorrow","calendarIds":{"cal-personal":true}},
+          "b":{"@type":"Event","title":"x","start":"2026-12-30T09:00:00","colour":"red","calendarIds":{"cal-personal":true}},
+          "c":{"@type":"Event","title":"x","start":"2026-12-30T09:00:00","events.end":"2026-12-30T10:00:00","duration":"PT1H","calendarIds":{"cal-personal":true}},
+          "d":{"@type":"Event","title":"x","duration":"PT1H","recurrenceRules":[{"@type":"RecurrenceRule","frequency":"daily"}],"calendarIds":{"cal-personal":true}},
+          "e":{"@type":"Event","title":"x","start":"2026-12-30T09:00:00","utcStart":"2026-12-30T08:00:00Z","calendarIds":{"cal-personal":true}},
+          "f":{"@type":"Event","title":"x","calendarIds":{"cal-personal":true}},
+          "g":{"@type":"Event","title":"x","start":"2026-12-30T09:00:00","events.colour":"red","calendarIds":{"cal-personal":true}},
+          "i":{"@type":"Event","title":"x","start":"2026-12-30T09:00:00","events.route":[{"@type":"Location","name":"Airport"}],"calendarIds":{"cal-personal":true}},
           "h":{"@type":"Event","title":"ok","start":"2026-12-30T09:00:00","timeZone":"Europe/Madrid","duration":"PT1H","calendarIds":{"cal-personal":true}}
         }},"expect":{"contains":{"notCreated":{
           "a":{"type":"invalidProperties","properties":["start"]},
@@ -225,7 +225,7 @@
       "conditions": "events",
       "items": "events",
       "steps": [
-        {"verb":"set","args":{"create":{"n1":{"@type":"Event","title":"Pinned","start":"2026-12-30T09:00:00","timeZone":"Europe/Madrid","calendar.pinned":true,"calendar.kind":{"deep":[1,2]},"events.role":"core"}}},"expect":{"contains":{"notCreated":{}}},"capture":{"id1":"created.n1.id"}},
+        {"verb":"set","args":{"create":{"n1":{"@type":"Event","title":"Pinned","start":"2026-12-30T09:00:00","timeZone":"Europe/Madrid","calendarIds":{"cal-personal":true},"calendar.pinned":true,"calendar.kind":{"deep":[1,2]},"events.role":"core"}}},"expect":{"contains":{"notCreated":{}}},"capture":{"id1":"created.n1.id"}},
         {"verb":"get","args":{"ids":[{"$ref":"id1"}],"properties":["calendar.pinned","calendar.kind","events.role"]},"expect":{"contains":{"list":[{"id":{"$ref":"id1"},"calendar.pinned":true,"calendar.kind":{"deep":[1,2]},"events.role":"core"}]}}},
         {"verb":"query","args":{"filter":{"role":"core"}},"expect":{"contains":{"ids":["match",{"$ref":"id1"}]}}}
       ]
