@@ -16,12 +16,12 @@ Columns: **JSCalendar** (the model Pimpinela stores), **iCalendar** (`VEVENT`, w
 | `title` | `SUMMARY` | `name` | `name` | `title` |
 | `description`, `descriptionContentType` | `DESCRIPTION` | `description` | `extra.description` of `Ics` | as is |
 | `start` (LocalDateTime) + `timeZone` | `DTSTART` (+ `TZID`, or `Z`) | `startDate` | `start` (an instant, `Date`) | `start` + `timeZone` |
-| `duration` | `DURATION` or `DTEND - DTSTART` | `duration`, `endDate` | `duration` in ms; `end` is given or worked out | `duration` |
+| `duration` (missing: `PT0S`) | `DURATION` or `DTEND - DTSTART` (missing: no length) | `duration`, `endDate` | `duration` in ms; `end` is given or worked out; start alone means "length unknown" | `duration`; **a missing one means "length unknown", not zero** (deviation from RFC 8984, MODEL 2.3); an export writes it as `PT0S` / no `DTEND` |
 | (none) | `DTEND` | `endDate` | `end` | `duration`; or `events.end` when there is no `start` |
 | (none: `start` is required) | (`DTSTART` is required with no `METHOD`) | `startDate` optional | start-less events: floating, anchored on end | `events.end`; a missing `start` (MODEL 2.3) |
 | `showWithoutTime` | `DTSTART;VALUE=DATE` | `startDate` as a date only | `isAllDay` (worked out: whole days between local midnights) | `showWithoutTime`, stored, never inferred |
 | `timeZone: null` (zoneless) | `DTSTART` with no `TZID` and no `Z` ("floating") | a date-time with no offset | local time, no zone anywhere | `timeZone: null` |
-| `timeZones` (custom zones) | `VTIMEZONE` | | read from the file, dropped | as is (9.10) |
+| `timeZones` (custom zones) | `VTIMEZONE` | | read from the file, dropped | as is, in the event's `timeZones` (MODEL 2.3) |
 | `locations` (`Location`: `name`, `coordinates`, `links`, `relativeTo`, `timeZone`) | `LOCATION`, `GEO`, `STRUCTURED-LOCATION` (RFC 9073), `VLOCATION` | `location` (`Place`, `PostalAddress`, `VirtualLocation`), `geo` | `placeId` (an id, never a copy); `route` of one for `geo`; `location` in words only in `extra` | `locations`, by reference to a Site (MODEL 2.7) |
 | `virtualLocations` | `CONFERENCE` (RFC 7986) | `VirtualLocation`, `eventAttendanceMode` | none | as is |
 | (extension) | (`X-` property) | `subEvent`/route | `route`: places in order | `events.route` |
@@ -76,10 +76,11 @@ Columns: **JSCalendar** (the model Pimpinela stores), **iCalendar** (`VEVENT`, w
 
 | addition | why JSCalendar and JMAP have nothing for it | where |
 |---|---|---|
-| `events.end`, a start-less event | `start` is required | MODEL 2.3 |
+| `events.end`, a start-less event | `start` is required; carried by Pimpinela's own format, left out of exports to other formats | MODEL 2.3 |
+| a missing `duration` is "length unknown" | JSCalendar reads it as `PT0S` | MODEL 2.3 |
 | `events.role` | opaque classification the application owns | MODEL 2.4 |
-| `events.route` | an ordered list of places an event goes through | MODEL 2.4 |
-| occurrence ids, `<id>#<recurrenceId>` | `get` of one time needs an id; JMAP does not fix one | MODEL 2.5 |
+| `events.route` | an ordered list of two or more places an event goes through (a stay is only in `locations`) | MODEL 2.4 |
+| occurrence ids, `<id>#<recurrenceId>` | `get` of one time needs an id; JMAP does not fix one (`baseEventId` and `recurrenceId` are carried too) | MODEL 2.5 |
 | `events.sources` and the `source` condition | recognition across systems | MODEL 2.8 |
 | the `parent`, `role`, `place`, `participant` conditions | groups, role, references to contacts | MODEL 3.2 |
 | `clientId` (optional) | as contacts | MODEL 3.3 |
@@ -92,8 +93,12 @@ Columns: **JSCalendar** (the model Pimpinela stores), **iCalendar** (`VEVENT`, w
   and puts the time in `exdate`; that two-object form is a migration to do once, not part of the model. A `STATUS:CANCELLED` change is `{"excluded": true}`.
 - `EXDATE` goes to `recurrenceOverrides` as excluded; `RDATE` as a key with `{}`; `RRULE` becomes a `RecurrenceRule` object (the text of `RRULE` only when it cannot be parsed, kept in `events.ics.rrule`).
 - `DTEND` becomes `duration`; `DTSTART;VALUE=DATE` becomes `showWithoutTime` and the `DTEND` of an all-day event (exclusive in iCalendar) the number of days.
-- Events with no `start`, or with `events.end`, are written to `.ics` as a `VEVENT` with `DTSTART` computed when there is a `duration` and an end (a trip), and **left out**
-  otherwise, with the reason returned to the caller (the floating ones; open 9.4).
+- Events with no `start` (floating, or anchored on `events.end`) are not valid iCalendar. They are **left out** of the `.ics` only while they still have no time nobody has worked out, and the export returns the list of the ids it left out; a
+  start is never invented. The store does not place floating members; the application does, before exporting (the shower right after the match, the trip ending at the start), and gives the exporter complete events.
+- A group (`relatedTo` `parent` with its members) whose members are all placed may be written as **one `VEVENT`** from the earliest start to the latest end of its members (the day of a match, from the
+  gathering to the shower; a trip from leaving home to coming back), as `CalendarExport` of the calendar application does today. A group with a member nobody placed lists that member as left out. The same for an export to a strict JSCalendar file for an application that is not Pimpinela. Pimpinela's own format (the store, a backup, the wire, the move
+  between Pimpinela stores) carries them all (MODEL 2.3, 9.4).
+- A `start` with no `duration` is written as an instant: no `DTEND` in iCalendar, `PT0S` in strict JSCalendar (MODEL 2.3).
 - `events.role`, `events.route` go to `X-PIM-ROLE` and `X-PIM-ROUTE` (JSON in a text value) so that a round trip through a calendar that keeps `X-` properties loses nothing.
 - A reference to a contact is resolved when writing: `LOCATION` and `GEO` from the Site's name and coordinates; `ATTENDEE;CN=...;CUTYPE=...` from the Person or Team.
 - `VALARM` becomes `alerts`; the application's `alarm` (minutes) is a relative `OffsetTrigger` before start.
@@ -103,13 +108,13 @@ Columns: **JSCalendar** (the model Pimpinela stores), **iCalendar** (`VEVENT`, w
 1. **No time zone.** `ScheduleEvent` keeps instants (`Date`) and recurrences "in local time, no zone". JSCalendar and iCalendar say `timeZone` per event; the move has to pick
    one (the calendar's, or `null` zoneless) for every old event.
 2. **All day is inferred** from the instants (`isAllDay`); JSCalendar says it with `showWithoutTime`. The migration sets it when `isAllDay` is true.
-3. **Start-less events** (floating, anchored on the end) are not valid JSCalendar or iCalendar. They need `events.end` and a missing `start`.
-4. **Start alone is not zero length** in main: it means "the duration is not known". JSCalendar reads it as `PT0S`. See MODEL 9.3.
+3. **Start-less events** (floating, anchored on the end) are not valid JSCalendar or iCalendar. They need `events.end` and a missing `start`; Pimpinela carries them, exports to other formats leave them out.
+4. **Start alone is not zero length** in main: it means "the duration is not known". JSCalendar reads it as `PT0S`. Pimpinela keeps main's meaning (MODEL 2.3, 9.3) and writes `PT0S` only on export.
 5. **`end` is stored; JSCalendar stores `duration`.** Main's days across a clock change are exact (`CalendarEvent.at`); JSCalendar's `P1D` is nominal. Equal result for the same event.
 6. **The recurrence is text plus a list of times** (`rrule`, `exdate`); JSCalendar has structured rules and overrides. A change to one time is **two objects** in main (`uid#time`).
 7. **`id` and `uid` are one.** JMAP and JSCalendar separate them (the id belongs to the store, the uid to the world).
 8. **`EventGroup` is a computed envelope with no identity.** `relatedTo` needs a uid to point to; a group with no event of its own has a uid that points to nothing (allowed). The envelope stays the application's.
-9. **`route` is inline (`lat`, `lon`, optional `id`);** here it is a list of `Location`s, by reference when it can be.
+9. **`route` is inline (`lat`, `lon`, optional `id`);** here it is a list of `Location`s, by reference when it can be. Main derives a `route` of one from `placeId`; here that is a `locations` entry (MODEL 2.4).
 10. **`name` is `title`; `role` and `route` are extensions.** No fit problem, a rename.
 11. **"Floating"** means "no start" in the application and "no zone" in JSCalendar (`timeZone: null`). Two words in this spec, MODEL, top.
 12. **`Match` is a `ScheduleEvent`** with competitors, scores and phases; none of that is an event's. The application projects a match onto an event and keeps the rest.

@@ -88,6 +88,17 @@
       ]
     },
     {
+      "name": "expandRecurrences needs both after and before: without them the query is refused",
+      "conditions": "events",
+      "optional": "recurrence",
+      "items": "events",
+      "steps": [
+        {"verb":"query","args":{"expandRecurrences":true},"expect":{"error":"invalidArguments"}},
+        {"verb":"query","args":{"filter":{"after":"2026-12-06T23:00:00Z"},"expandRecurrences":true},"expect":{"error":"invalidArguments"}},
+        {"verb":"query","args":{"filter":{"before":"2026-12-22T23:00:00Z"},"expandRecurrences":true},"expect":{"error":"invalidArguments"}}
+      ]
+    },
+    {
       "name": "query: a zoneless all-day event is read in the timeZone of the query",
       "conditions": "events",
       "optional": "recurrence",
@@ -159,7 +170,7 @@
       ]
     },
     {
-      "name": "set with a bad property is refused for that object only: bad value, a start and an end together, an unknown property, a read-only one, a recurrence with no start, no time at all, an unknown events. name",
+      "name": "set with a bad property is refused for that object only: bad value, a start and an end together, an unknown property, a read-only one, a recurrence with no start, no time at all, an unknown events. name, a route of one place",
       "conditions": "events",
       "items": "events",
       "steps": [
@@ -171,6 +182,7 @@
           "e":{"@type":"Event","title":"x","start":"2026-12-30T09:00:00","utcStart":"2026-12-30T08:00:00Z"},
           "f":{"@type":"Event","title":"x"},
           "g":{"@type":"Event","title":"x","start":"2026-12-30T09:00:00","events.colour":"red"},
+          "i":{"@type":"Event","title":"x","start":"2026-12-30T09:00:00","events.route":[{"@type":"Location","name":"Airport"}]},
           "h":{"@type":"Event","title":"ok","start":"2026-12-30T09:00:00","timeZone":"Europe/Madrid","duration":"PT1H","calendarIds":{"cal-personal":true}}
         }},"expect":{"contains":{"notCreated":{
           "a":{"type":"invalidProperties","properties":["start"]},
@@ -179,7 +191,8 @@
           "d":{"type":"invalidProperties","properties":["recurrenceRules"]},
           "e":{"type":"invalidProperties","properties":["utcStart"]},
           "f":{"type":"invalidProperties","properties":["start","duration","events.end"]},
-          "g":{"type":"invalidProperties","properties":["events.colour"]}
+          "g":{"type":"invalidProperties","properties":["events.colour"]},
+          "i":{"type":"invalidProperties","properties":["events.route"]}
         }}},"capture":{"idh":"created.h.id"}},
         {"verb":"query","args":{"filter":{"title":"x"}},"expect":{"contains":{"ids":[]}}},
         {"verb":"get","args":{"ids":[{"$ref":"idh"}],"properties":["title"]},"expect":{"contains":{"list":[{"id":{"$ref":"idh"},"title":"ok"}]}}}

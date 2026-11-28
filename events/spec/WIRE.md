@@ -7,7 +7,7 @@ through here". What each verb means is [`MODEL.md`](MODEL.md), section 3.
 
 ## What the application sets (as in contacts)
 
-The address, the authentication, the capability name in `using` (provisional: `urn:example:pim:events`; the application declares the one it accepts) and the type names. By default the
+The address, the authentication, the capability name in `using` (provisional: `urn:pimpinela:events`, to be fixed with `core` for both packages; the application declares the one it accepts) and the type names. By default the
 types are the JMAP Calendars ones, `Calendar` and `CalendarEvent`, so a call is named `CalendarEvent/query`; an application may serve them under other names.
 
 ## Types and calls
@@ -32,7 +32,7 @@ types are the JMAP Calendars ones, `Calendar` and `CalendarEvent`, so a call is 
 
 - `after` and `before` are UTCDateTime (`...Z`). Zoneless and all-day events are read in `timeZone`, default `UTC`.
 - With `expandRecurrences: true` the ids of recurring events are **occurrence ids**, `<id>#<recurrenceId>`; `total` counts what is in `ids`. `sort` by `start` orders occurrences by their own time.
-- `limit` counts ids returned, occurrences included. A query that would expand more than the store's limit answers `["error", {"type": "invalidArguments"}]` (the limit is open, MODEL 9.11).
+- `limit` counts ids returned, occurrences included. `expandRecurrences: true` without both `after` and `before` answers `["error", {"type": "invalidArguments"}]`. A query that would expand more than `maxExpandedOccurrences` (default 1000 per query) answers `["error", {"type": "tooManyOccurrences"}]` (MODEL 9.11).
 
 ### `CalendarEvent/get`
 
@@ -62,7 +62,7 @@ top-level names (`events.route`, not a path).
   key with a dot in its name is one segment) and `destroy`, with the answers and errors of core: `created`, `updated`, `destroyed`, `notCreated`, `notUpdated`, `notDestroyed`.
 - `invalidProperties` names the properties: `{"type": "invalidProperties", "properties": ["events.end"]}`. For a path of a patch, the property is the top-level name that holds it.
 - Specific types of a failed object: `invalidProperties` (a bad value, a bad combination of times (MODEL 2.3), a read-only property, an unknown property, a `recurrenceRules` with no `start`, an
-  unknown calendar in `calendarIds`), `notFound`, `willDestroy`, `forbidden`. An occurrence id in `update` or `destroy` is `notFound`.
+  unknown calendar in `calendarIds`, a `#` in a given `id`, an `events.route` of one place), `notFound`, `willDestroy`, `forbidden`. An occurrence id in `update` or `destroy` is `notFound`.
 
 ### `Calendar/set`
 
@@ -77,8 +77,7 @@ As core: `created`, `updated`, `destroyed` are ids of **events** and calendars, 
 `using` may name both capabilities and one request may mix `CalendarEvent/...` and `entries/...` calls: they run in order, with no transaction between them and **no result
 references**, so the client resolves a contact reference (MODEL 2.7) with a second call: `["entries/get", {"ids": ["depot"]}]`.
 
-## Limits specific to events (open)
+## Limits specific to events
 
-- how many occurrences one `query` may expand (MODEL 9.11);
-- a rule with no `count` and no `until` needs `after` and `before` both present, else `invalidArguments`;
-- the longest `before - after` a store answers with expansion (a store may say `invalidArguments`).
+- `maxExpandedOccurrences`: how many occurrences one `query` may expand, default 1000; more is `tooManyOccurrences` (MODEL 9.11);
+- `expandRecurrences: true` needs `after` and `before` both present, else `invalidArguments`; a rule with no `count` and no `until` is expanded only inside that stretch.

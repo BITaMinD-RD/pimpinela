@@ -38,7 +38,7 @@ Plugins fulfil the contract later: **ics** (iCalendar, RFC 5545; from `lib/ics` 
 
 | file | what it says |
 |---|---|
-| [`MODEL.md`](MODEL.md) | the model and the contract; the open questions are its last section |
+| [`MODEL.md`](MODEL.md) | the model and the contract; what was decided and what waits is its last section |
 | [`ROSETTA.md`](ROSETTA.md) | JSCalendar, iCalendar, schema.org `Event` and the calendar application today, field by field, and what Pimpinela stores |
 | [`WIRE.md`](WIRE.md) | only what is specific to events; the rest is `core`'s |
 | [`compliance/`](compliance/) | `cases.json` and how to read it |

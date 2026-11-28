@@ -15,7 +15,7 @@ the steps, `expect` (`response`, `contains`, `error`), `capture`, `$ref` and `$d
 - There is no `looseRoles`: events has no memberships.
 - `conditions`: `events` or `calendars`, the name of the table of filter conditions and sorts the store under test must know (MODEL 3.2). Cases for the type `CalendarEvent` use `events`,
   those for `Calendar` use `calendars`. The verbs in `steps` are run against that type.
-- `items`: the objects the store starts with, in that order: a list, or the name of a set in `datasets`. **One collection per case**: a case cannot start both a calendar and its events (open, MODEL 9.12).
+- `items`: the objects the store starts with, in that order: a list, or the name of a set in `datasets`. **One collection per case**: a case cannot start both a calendar and its events (waits for `core`: the case format will get `items` as a map by type; MODEL 9.12).
   The events of the dataset name calendars that are not in the store when a case starts with `items: "events"`; the store under test must not refuse them there (the cases load items as they are, not through `set`).
 - `optional`: as in contacts, the name of something a store may not be able to do and that the case needs. Besides `clientId`, this file adds **`recurrence`**: the store has a recurrence
   engine and a zone database, so it can answer `after`/`before` over a recurring event, `expandRecurrences`, and occurrence ids. Without it, a store answers those with `unsupportedFilter`
@@ -54,4 +54,8 @@ the 7th, 14th, 21st and 28th are Mondays.
 ## Cases that are not written yet
 
 Those that need a calendar and its events together (destroy a calendar that has events: `calendarHasEvent`; `onDestroyRemoveEvents`), the deletion policy of groups, `Calendar/set`, and the
-references to contacts resolved against a contacts store. The first needs a second dataset in the case format (MODEL 9.12).
+references to contacts resolved against a contacts store. The first waits for `core`, whose case format will get `items` as a map by type (MODEL 9.12).
+
+Also not written: the export of the `ics` plugin. A floating event and one anchored on its end (`shower`, `trip`) are left out of an `.ics` and a strict JSCalendar file and the
+export returns the list of their ids; Pimpinela's own format keeps them (MODEL 2.3). What is left out is only what nobody has placed: a group whose members are all placed (`gameday` with `gather` and `match`) exports as one event covering them, from the earliest start to the latest end,
+and a floating member nobody placed (`shower`) is listed as left out. The export is not a verb of the contract, so no case here runs it; a case belongs in the `ics` plugin's own tests.
