@@ -3,8 +3,8 @@
 This document describes how Rosetta is built as of the current code: what it is, the data model, the store contract, the
 editors that work without a UI, and who is responsible for what. It is written from the code in `js/contacts/`, `js/contacts-ui/` and
 `python/rosetta/`, and cites the file for each claim. It is the single source for the model: [`ROSETTA.md`](ROSETTA.md) is the
-design note that led to it (comparison with JMAP and JSContact, decisions), [`WIRE.md`](WIRE.md) is the HTTP envelope and
-[`compliance/README.md`](compliance/README.md) explains how the compliance cases are read. Where they differ, the code wins.
+design note that led to it (comparison with JMAP and JSContact, decisions), [`WIRE.md`](WIRE.md) says what is specific to contacts on the HTTP wire (the envelope is [`core`'s](../../core/spec/WIRE.md)) and
+[`compliance/README.md`](compliance/README.md) what is specific to contacts in the compliance cases (the format and the reader are [`core`'s](../../core/spec/compliance/README.md)). Where they differ, the code wins.
 
 If you prefer to see it work first, start with [`EXAMPLE.md`](EXAMPLE.md): one case followed step by step, with the real JSON, tested against the code.
 
@@ -16,10 +16,10 @@ Rosetta is three small things plus adapters:
 
 1. **A contract**: the four JMAP verbs (`get`, `query`, `set`, `changes`, RFC 8620) with their arguments, answers and errors,
    applied to two collections (entries and memberships). Implemented by `ListStore.js` (JavaScript) and `list_store.py` (Python).
-2. **An exchange model**: how those verbs travel over HTTP (`Wire.js`, `rosetta/wire.py`, described in `WIRE.md`) and how an entry
+2. **An exchange model**: how those verbs travel over HTTP (`Wire.js`, `pimpinela_core/wire.py`, both in `core`, described in `core/spec/WIRE.md`) and how an entry
    becomes a JSContact card and back (`JSContact.js`).
 3. **Compliance cases**: `spec/compliance/cases.json`, 95 cases as data (question, expected answer). Any store in any language
-   complies with the contract if a reader of that file passes it all. The JavaScript reader is `js/contacts/compliance/Compliance.js`.
+   complies with the contract if a reader of that file passes it all. The JavaScript reader is `core/js/compliance/Compliance.js` and the Python one `core/python/pimpinela_core/compliance.py`.
 
 Around the contract there are adapters of three kinds: those that **store** (in-memory list, files, SQLite), those that
 **translate** another system (LDAP today; CardDAV, Graph and Odoo are only designed), and those that **bring** data from
@@ -31,8 +31,8 @@ kept in one model, each remembering where it came from (`Sources`), so that a sy
 What it is not:
 
 - **It does not serve outward.** There is no daemon and no public API. `Wire.handle` is a pure function over already-parsed JSON;
-  the HTTP server, the route, the authentication and the capability name belong to the application (`WIRE.md`, "What the
-  application provides").
+  the HTTP server, the route, the authentication and the capability name belong to the application (`core/spec/WIRE.md`, "What the
+  application sets").
 - **It does not own passwords.** A password is never in an entry, a patch, a log or a state. It crosses only through a password
   port (`passwords.check(user_id, password)`) towards whoever verifies it: the LDAP bind or the application's login. See
   `python/rosetta/identify.py` and `python/rosetta/ldap/passwords.py`.
@@ -286,7 +286,7 @@ This changed recently: **the state is a fingerprint of what is stored**, not a c
   known about the older states and `changes` says `cannotCalculateChanges`. A `Journal` created with `told: {feed, collection}`
   listens to a `ChangeFeed` and learns by itself what changes, whoever writes. It lives in memory.
 - The Python side has not followed: `rosetta/journal.py` still builds the state as `token:length-of-log` (a counter, `state(log)`),
-  and the examples in `WIRE.md` use that shape (`2e46d73b:0`). A state is an opaque string for the client, so the wire is
+  and the examples in `core/spec/WIRE.md` use that shape (`2e46d73b:0`). A state is an opaque string for the client, so the wire is
   unaffected, but the two stores do not give equal states for equal data. See section 9.
 
 ### 3.3 The write with `ifInState`
@@ -581,7 +581,7 @@ There is no Python version.
 The four verbs travel as JMAP over HTTP, in JSON: one `POST` endpoint, a request `{using, methodCalls}` whose calls run in order
 (`name` is `<kind>/<verb>`, for example `entries/query`), and an answer `{methodResponses}` with one entry per call. The address,
 the authentication, the capability name and the kind names belong to the application. The full protocol (envelope, errors,
-`guard`, limits) is [`WIRE.md`](WIRE.md). The servers are `Wire.js` and `rosetta/wire.py`; the clients are `WireStore` in both, and the
+`guard`, limits) is [`core/spec/WIRE.md`](../../core/spec/WIRE.md). The servers are `Wire.js` and `pimpinela_core/wire.py`; the clients are `WireStore` in both, and the
 95 compliance cases also pass through the wire.
 
 ### 7.2 Python
@@ -601,8 +601,7 @@ the authentication, the capability name and the kind names belong to the applica
   reader (`search(base, filter, attributes)`) and the bind. How the directory is read is a table (`schema.py`). `LdapLookup`
   answers each question with one LDAP search instead of reading everything. `open_as(connect, dn_template, user_name, password)`
   connects as the user itself; an empty password never reaches `connect` (LDAP would take it as anonymous).
-- **Wire**: the Python client (`WireStore`) and server (`wire.handle`) are described in [`WIRE.md`](WIRE.md), sections "Python client side"
-  and "Python server side".
+- **Wire**: the Python client (`WireStore`) and server (`wire.handle`) are described in [`core/spec/WIRE.md`](../../core/spec/WIRE.md), section "The client and the server, in each language".
 - **Escaping**: every outside value that enters a filter goes through `escape.filter_value` (RFC 4515) and every name that enters a DN
   through `escape.dn_value` (RFC 4514), so a name like `x)(uid=*` is only a name.
 
@@ -676,14 +675,14 @@ nobody assumes it does.
    data. Rosetta should ask for a consistent view and not decide how it is cached.
 4. **Batching JMAP calls in `WireStore`.** Each verb sends a one-call request. JMAP allows many calls in one request, and the
    server (`Wire.handle`) already runs them in order. `WireStore` does not group them, so a plan that needs three reads makes three
-   round trips. Result references (`#ids`) stay out on purpose (`WIRE.md`).
+   round trips. Result references (`#ids`) stay out on purpose (`core/spec/WIRE.md`).
 5. **The vendor domain of the capability is undecided.** The name of Rosetta's own capability in `using` is provisional
    (a vendor URN with no decided domain), and the application declares the one it accepts. The vendor prefix of `JSContact`
    (`example.com:sources`...) has no domain either: it is given at construction and none is set. It is needed the day a card leaves the
    house. There is no remote yet: the repository is local only, and its address, public name and maintainer are to be decided.
 6. **Python state is a counter.** `rosetta/journal.py` computes the state as `token:length-of-log`, while the JavaScript
    `ListStore` now computes a fingerprint of what is stored. The compliance cases do not depend on the state's shape, so both pass,
-   but two stores over the same data do not give equal states, and the examples in `WIRE.md` show the old shape.
+   but two stores over the same data do not give equal states, and the examples in `core/spec/WIRE.md` show the old shape.
 7. **`queryChanges` and capabilities.** `canCalculateChanges` is always `false`; a `changes` from a state the store has not seen is
    `cannotCalculateChanges`. Limits and capabilities are not declared per account.
 8. **Address books, now or later?** There are none and no per-book rights (JMAP Sharing, RFC 9670, hangs sharing on them), so

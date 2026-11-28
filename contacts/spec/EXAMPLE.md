@@ -448,7 +448,7 @@ Note that the delete is several writes (the rows, then each entry), each safe by
 ## 7. The same, over the wire
 
 The four verbs travel as JMAP over HTTP, in JSON: one `POST` endpoint, a request of calls and a response with one answer per call
-([`WIRE.md`](WIRE.md)). A client is a `WireStore` (`new WireStore({ send: WireStore.http('/directory'), kind: 'entries', capability })`)
+([`WIRE.md`](../../core/spec/WIRE.md)). A client is a `WireStore` (`new WireStore({ send: WireStore.http('/directory'), kind: 'entries', capability })`)
 and the server side is `Wire.handle`, a pure function over the stores. The address (`/directory`) and the capability name
 (`urn:example:rosetta`) belong to the application, not to Rosetta. The call of step 4, "who is Odoo 373":
 
@@ -479,7 +479,7 @@ The answer is a `200` with:
 ```
 
 `WireStore` sends one call per request, with the call id `"0"`; a hand-written request may carry several calls, which run in order
-([`WIRE.md`](WIRE.md#the-request)). The state is `<state-5>` because the list has changed since step 4.
+([`WIRE.md`](../../core/spec/WIRE.md#the-request)). The state is `<state-5>` because the list has changed since step 4.
 
 The failed write of step 5 looks different here. A call that fails comes back as an `error` entry with the same call id, still a `200`;
 `WireStore` throws it as the same `StoreError`:
@@ -548,6 +548,6 @@ single `kind` (`org`), so they travel with the prefix, and its coordinates go in
 ## Where to go next
 
 - The model, the contract and who does what: [`MODEL.md`](MODEL.md). What is not done: its section 9.
-- The envelope, errors and limits of the wire: [`WIRE.md`](WIRE.md).
+- The envelope, errors and limits of the wire are [`core`'s](../../core/spec/WIRE.md); what is specific to contacts: [`WIRE.md`](WIRE.md).
 - Why it is shaped like JMAP and JSContact: [`ROSETTA.md`](ROSETTA.md).
 - The cases any store must pass: [`compliance/`](compliance/).

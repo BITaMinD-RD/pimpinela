@@ -10,7 +10,7 @@ Design note, dated 2026-11-15. It compares the contract we want for `contacts-ro
 It changes no code. It is for deciding before writing. The model as it is built today is described in [`MODEL.md`](MODEL.md);
 this note is the comparison that led to it plus a short record of the decisions, and where they differ, `MODEL.md` and the code win.
 Open points are only in `MODEL.md`, section 9. The HTTP envelope is in
-[`WIRE.md`](WIRE.md).
+[`core/spec/WIRE.md`](../../core/spec/WIRE.md).
 
 ## In one sentence
 

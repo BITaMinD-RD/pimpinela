@@ -20,7 +20,7 @@ The full model (data, contract, editors, deletion policy, who does what) is expl
 
 | folder | what it is | language |
 |---|---|---|
-| [`spec/`](spec/) | the model and the contract ([`MODEL.md`](spec/MODEL.md)), the comparison with the standards ([`ROSETTA.md`](spec/ROSETTA.md)), the wire protocol ([`WIRE.md`](spec/WIRE.md)) and the cases ([`compliance/`](spec/compliance/): `cases.json` and how to read it). It is the source; it depends on no language | none |
+| [`spec/`](spec/) | the model and the contract ([`MODEL.md`](spec/MODEL.md)), the comparison with the standards ([`ROSETTA.md`](spec/ROSETTA.md)), what is specific to contacts on the wire ([`WIRE.md`](spec/WIRE.md); the envelope is [`core`](../core/spec/WIRE.md)'s) and the cases ([`compliance/`](spec/compliance/): `cases.json` and what is specific to reading it; the format is [`core`](../core/spec/compliance/README.md)'s). It is the source; it depends on no language | none |
 | [`python/`](python/) | the `rosetta` package: list and SQLite stores, the wire protocol, sign-in and the LDAP adapter. Standard library only | Python >= 3.10 |
 | [`js/contacts/`](js/contacts/) | the JavaScript core: stores, headless editors, the wire protocol, JSContact and the case reader. No dependencies | ES modules |
 | [`js/contacts-ui/`](js/contacts-ui/) | the screens of the core: master editor view, members, users, details, sources. Imports `../contacts/`, `../forms/`, `../history/` and `../text/`; needs Web Awesome and [webawesome-extras](../../webawesome-extras) (the `wax-*` elements) loaded by the page | ES modules |
