@@ -6,6 +6,9 @@ import { Zone } from 'pimpinela-events/Zone.js';
 import { Ics } from './Ics.js';
 import { IcsTime } from './IcsTime.js';
 import { Alerts } from './Alerts.js';
+import { RRule } from './RRule.js';
+import { Recurrence } from 'pimpinela-events/Recurrence.js';
+import { Patch } from 'pimpinela-core/Patch.js';
 
 /**
  * The bridge between JSCalendar events (`pimpinela-events`) and an iCalendar file: `file` writes a list of events as `.ics` text and `read` reads one into events. The mapping is in
@@ -70,8 +73,11 @@ export class EventIcs {
 
   /** The properties the plugin reads or writes itself, which are not kept in an `ics.` extension: the table above and the ones with a code of their own */
   static #OWN = new Set([
-    ...EventIcs.SIMPLE.map(simple => simple.name), 'UID', 'DTSTAMP', 'DTSTART', 'DTEND', 'DURATION', 'CATEGORIES', 'X-PIM-ROLE', 'X-PIM-ROUTE'
+    ...EventIcs.SIMPLE.map(simple => simple.name), 'UID', 'DTSTAMP', 'DTSTART', 'DTEND', 'DURATION', 'CATEGORIES', 'EXDATE', 'RDATE', 'X-PIM-ROLE', 'X-PIM-ROUTE'
   ]);
+
+  /** What an occurrence that is changed leaves out of the master it comes from: what is the master's alone, and what the change of a file is not a change of */
+  static #MASTER_ONLY = ['@type', 'uid', 'events.sources', 'recurrenceRules', 'excludedRecurrenceRules', 'recurrenceOverrides', 'relatedTo', 'created', 'updated', 'sequence'];
 
   /** @param {string} id @returns {string} The `UID` of an event */
   static #uid = id => id;
@@ -95,7 +101,7 @@ export class EventIcs {
       if (event.start === undefined) leftOut.push(id);
       else {
         try {
-          components.push(EventIcs.#vevent(event, now));
+          components.push(EventIcs.#vevent(event, now), ...EventIcs.#changes(event, now));
         } catch {
           invalid.push(id);
         }
@@ -120,14 +126,23 @@ export class EventIcs {
   /**
    * @param {Record<string, any>} event With a `start`
    * @param {string} now
+   * @param {number} [recurrenceId] If it is one occurrence of a repeated event that is changed: the wall time it replaces
    * @returns {Ics.Component}
    * @throws {Error} If a time, a zone or a duration of it cannot be read
    */
-  static #vevent(event, now) {
+  static #vevent(event, now, recurrenceId) {
     const uid = EventIcs.#uid(String(event.uid ?? event.id));
+    const master = recurrenceId === undefined;
+    const allDay = event.showWithoutTime === true;
+    const zone = allDay || typeof event.timeZone !== 'string' ? null : event.timeZone;
     /** @type {Ics.Property[]} */
     const lines = [Ics.property('UID', Ics.escape(uid)), Ics.property('DTSTAMP', /** @type {string} */ (IcsTime.formatUtc(event.updated ?? event.created ?? now) ?? IcsTime.formatUtc(now)))];
+    if (!master) {
+      const at = IcsTime.format(recurrenceId, zone, allDay);
+      lines.push(Ics.property('RECURRENCE-ID', at.value, at.params));
+    }
     lines.push(...EventIcs.#times(event));
+    if (master) lines.push(...EventIcs.#recurrence(event, zone, allDay));
     for (const simple of EventIcs.SIMPLE) {
       const value = simple.out(event[simple.key]);
       if (value !== null) lines.push(Ics.property(simple.name, value));
@@ -136,8 +151,69 @@ export class EventIcs {
     if (keywords.length) lines.push(Ics.property('CATEGORIES', keywords.map(Ics.escape).join(',')));
     if (typeof event['events.role'] === 'string' && event['events.role'] !== '') lines.push(Ics.property('X-PIM-ROLE', Ics.escape(event['events.role'])));
     if (Array.isArray(event['events.route'])) lines.push(Ics.property('X-PIM-ROUTE', Ics.escape(JSON.stringify(event['events.route']))));
-    lines.push(...EventIcs.#vendor(event));
+    if (master) lines.push(...EventIcs.#vendor(event));
     return Ics.component('VEVENT', lines, Alerts.write(event.alerts, String(event.title ?? '')));
+  }
+
+  /**
+   * @param {Record<string, any>} event A repeated event
+   * @param {string | null} zone
+   * @param {boolean} allDay
+   * @returns {Ics.Property[]} `RRULE` and `EXRULE`, then `EXDATE` for the times its overrides take out and `RDATE` for the ones they add that the rules do not give
+   */
+  static #recurrence(event, zone, allDay) {
+    /** @type {Ics.Property[]} */
+    const lines = [];
+    for (const [key, name] of /** @type {const} */ ([['recurrenceRules', 'RRULE'], ['excludedRecurrenceRules', 'EXRULE']])) {
+      for (const rule of event[key] ?? []) if (Recurrence.check(rule) === null) lines.push(Ics.property(name, RRule.format(rule, { zone, allDay })));
+    }
+    const { excluded, added } = EventIcs.#overrides(event);
+    for (const [name, walls] of /** @type {const} */ ([['EXDATE', excluded], ['RDATE', added]])) {
+      if (!walls.length) continue;
+      const { params } = IcsTime.format(walls[0], zone, allDay);
+      lines.push(Ics.property(name, walls.map(wall => IcsTime.format(wall, zone, allDay).value).join(','), params));
+    }
+    return lines;
+  }
+
+  /**
+   * @param {Record<string, any>} event
+   * @returns {{excluded: number[], added: number[]}} The wall times, in order, that its overrides take out, and those they bring that the rules do not give
+   */
+  static #overrides(event) {
+    const [excluded, added] = [/** @type {number[]} */ ([]), /** @type {number[]} */ ([])];
+    const rules = { ...event, recurrenceOverrides: {} };
+    for (const [key, patch] of Object.entries(event.recurrenceOverrides ?? {})) {
+      const wall = LocalDateTime.parse(key);
+      if (wall === null) continue;
+      if (patch?.excluded === true) excluded.push(wall);
+      else {
+        let given = false;
+        try {
+          given = Recurrence.ids(rules, { from: wall, to: wall }).includes(key);
+        } catch { /* a rule this package cannot expand: the time is added, which is true either way */ }
+        if (!given) added.push(wall);
+      }
+    }
+    return { excluded: excluded.sort((a, b) => a - b), added: added.sort((a, b) => a - b) };
+  }
+
+  /**
+   * @param {Record<string, any>} event A repeated event
+   * @param {string} now
+   * @returns {Ics.Component[]} A `VEVENT` with a `RECURRENCE-ID` for each override that changes something (not a time that is only taken out), the event as that time with the patch made
+   */
+  static #changes(event, now) {
+    /** @type {Ics.Component[]} */
+    const changes = [];
+    for (const [key, patch] of Object.entries(event.recurrenceOverrides ?? {}).sort(([a], [b]) => (a < b ? -1 : 1))) {
+      const wall = LocalDateTime.parse(key);
+      const { excluded, ...changed } = /** @type {Record<string, any>} */ (patch ?? {});
+      if (wall === null || excluded === true || !Object.keys(changed).length) continue;
+      const base = Object.fromEntries(Object.entries(event).filter(([name]) => !EventIcs.#MASTER_ONLY.includes(name) && !name.startsWith('ics.')));
+      changes.push(EventIcs.#vevent({ uid: event.uid ?? event.id, ...Patch.apply({ ...base, start: key }, changed) }, now, wall));
+    }
+    return changes;
   }
 
   /**
@@ -146,7 +222,8 @@ export class EventIcs {
    */
   static #vendor(event) {
     return Object.entries(event)
-      .filter(([key]) => key.startsWith('ics.') && /^[a-z][a-z0-9-]*$/.test(key.slice(4)) && !EventIcs.#OWN.has(key.slice(4).toUpperCase()))
+      .filter(([key]) => key.startsWith('ics.') && /^[a-z][a-z0-9-]*$/.test(key.slice(4)) && !EventIcs.#OWN.has(key.slice(4).toUpperCase())
+        && !(['ics.rrule', 'ics.exrule'].includes(key) && event[key === 'ics.rrule' ? 'recurrenceRules' : 'excludedRecurrenceRules']?.length))
       .flatMap(([key, value]) => [value].flat().filter(item => typeof item === 'string').map(item => Ics.property(key.slice(4), item)));
   }
 
@@ -195,14 +272,20 @@ export class EventIcs {
     }
     const resolve = (/** @type {string} */ tzid) => IcsTime.zoneOf(tzid, locations.get(tzid));
 
+    const vevents = calendars.flatMap(calendar => calendar.components.filter(inner => inner.name === 'VEVENT'));
+    const uidOf = (/** @type {Ics.Component} */ component) => Ics.unescape(Ics.first(component, 'UID')?.value ?? '');
+    const masters = new Set(vevents.filter(component => !Ics.first(component, 'RECURRENCE-ID')).map(uidOf).filter(uid => uid !== ''));
     /** @type {Record<string, any>[]} */
     const events = [];
     /** @type {string[]} */
     const skipped = [];
-    for (const [index, component] of calendars.flatMap(calendar => calendar.components.filter(inner => inner.name === 'VEVENT')).entries()) {
-      const event = EventIcs.#event(component, resolve);
+    for (const [index, component] of vevents.entries()) {
+      // A change to one time goes with the event it changes, if that one is in the file; if it is not, it is an event of its own
+      if (Ics.first(component, 'RECURRENCE-ID') && masters.has(uidOf(component))) continue;
+      const changes = Ics.first(component, 'RECURRENCE-ID') ? [] : vevents.filter(other => Ics.first(other, 'RECURRENCE-ID') && uidOf(other) === uidOf(component) && uidOf(other) !== '');
+      const event = EventIcs.#event(component, resolve, changes);
       if (event) events.push(event);
-      else skipped.push(Ics.first(component, 'UID')?.value || `#${index + 1}`);
+      else skipped.push(uidOf(component) || `#${index + 1}`);
     }
     return { events, calendar: EventIcs.#calendarOf(calendars[0]), skipped };
   }
@@ -224,9 +307,10 @@ export class EventIcs {
   /**
    * @param {Ics.Component} component A `VEVENT`
    * @param {(tzid: string) => string | null} resolve
+   * @param {Ics.Component[]} [changes] The `VEVENT`s with a `RECURRENCE-ID` and the `UID` of this one, which change one of its times
    * @returns {Record<string, any> | null} The event; nothing if it has no `DTSTART` or `DURATION` or its times cannot be read
    */
-  static #event(component, resolve) {
+  static #event(component, resolve, changes = []) {
     const uid = Ics.unescape(Ics.first(component, 'UID')?.value ?? '');
     /** @type {Record<string, any>} */
     const event = { '@type': 'Event' };
@@ -249,11 +333,84 @@ export class EventIcs {
     const routeValue = route ? EventIcs.#jsonOr(Ics.unescape(route.value)) : undefined;
     if (Array.isArray(routeValue)) event['events.route'] = routeValue;
     if (uid) event['events.sources'] = [{ provider: 'ics', ref: uid }];
-    for (const name of new Set(component.properties.map(property => property.name).filter(name => !EventIcs.#OWN.has(name)))) {
-      const values = Ics.all(component, name).map(property => property.value);
+    const consumed = event.start === undefined ? new Set() : EventIcs.#readRecurrence(component, event, changes, resolve);
+    const kept = component.properties.filter(property => !EventIcs.#OWN.has(property.name) && !consumed.has(property));
+    for (const name of new Set(kept.map(property => property.name))) {
+      const values = kept.filter(property => property.name === name).map(property => property.value);
       event[`ics.${name.toLowerCase()}`] = values.length === 1 ? values[0] : values;
     }
     return event;
+  }
+
+  /**
+   * Puts the recurrence of the `VEVENT` into the event: `RRULE` and `EXRULE` that this package understands (the text of the others stays to be kept), `EXDATE` and `RDATE`, and the changes.
+   *
+   * @param {Ics.Component} component
+   * @param {Record<string, any>} event With a `start`; `recurrenceRules`, `excludedRecurrenceRules` and `recurrenceOverrides` are added to it
+   * @param {Ics.Component[]} changes
+   * @param {(tzid: string) => string | null} resolve
+   * @returns {Set<Ics.Property>} The properties that were understood and are in the event now
+   */
+  static #readRecurrence(component, event, changes, resolve) {
+    /** @type {Set<Ics.Property>} */
+    const consumed = new Set();
+    const where = { zone: /** @type {string | null} */ (event.timeZone ?? null), allDay: event.showWithoutTime === true };
+    for (const [name, key] of /** @type {const} */ ([['RRULE', 'recurrenceRules'], ['EXRULE', 'excludedRecurrenceRules']])) {
+      for (const line of Ics.all(component, name)) {
+        const rule = RRule.parse(line.value, where);
+        if (rule) {
+          (event[key] ??= []).push(rule);
+          consumed.add(line);
+        }
+      }
+    }
+    /** @type {Record<string, any>} */
+    const overrides = {};
+    const timeOfDay = (/** @type {string} */ start) => (((/** @type {number} */ (LocalDateTime.parse(start))) % LocalDateTime.DAY) + LocalDateTime.DAY) % LocalDateTime.DAY;
+    /** @param {Ics.Property} line @param {string} value @returns {string | null} The recurrence id, a LocalDateTime in the zone of the event */
+    const keyOf = (line, value) => {
+      const read = IcsTime.parse(value.split('/')[0].trim(), line.params, resolve);
+      if (!read) return null;
+      const wall = read.allDay ? (where.allDay ? read.wall : read.wall + timeOfDay(event.start)) : IcsTime.wallIn(read, where.zone);
+      return LocalDateTime.format(where.allDay ? Math.floor(wall / LocalDateTime.DAY) * LocalDateTime.DAY : wall);
+    };
+    for (const [name, patch] of /** @type {const} */ ([['EXDATE', { excluded: true }], ['RDATE', {}]])) {
+      for (const line of Ics.all(component, name)) {
+        for (const value of Ics.split(line.value)) {
+          const key = keyOf(line, value);
+          if (key !== null) overrides[key] = { ...patch };
+        }
+      }
+    }
+    const base = EventIcs.#occurrence(event);
+    for (const change of changes) {
+      const line = /** @type {Ics.Property} */ (Ics.first(change, 'RECURRENCE-ID'));
+      const key = keyOf(line, line.value);
+      const changed = key === null ? null : EventIcs.#event(change, resolve);
+      if (key === null || !changed) continue;
+      overrides[key] = changed.status === 'cancelled' ? { excluded: true } : EventIcs.#patch({ ...base, start: key }, EventIcs.#occurrence(changed));
+    }
+    if (Object.keys(overrides).length) event.recurrenceOverrides = Object.fromEntries(Object.entries(overrides).sort(([a], [b]) => (a < b ? -1 : 1)));
+    return consumed;
+  }
+
+  /** @param {Record<string, any>} event @returns {Record<string, any>} What of the event can change in one of its times */
+  static #occurrence(event) {
+    return Object.fromEntries(Object.entries(event).filter(([name]) => !EventIcs.#MASTER_ONLY.includes(name) && !name.startsWith('ics.')));
+  }
+
+  /**
+   * @param {Record<string, any>} before
+   * @param {Record<string, any>} after
+   * @returns {Record<string, any>} The patch that makes one the other, a property at a time: its new value, or `null` if it is gone
+   */
+  static #patch(before, after) {
+    /** @type {Record<string, any>} */
+    const patch = {};
+    for (const name of new Set([...Object.keys(before), ...Object.keys(after)])) {
+      if (JSON.stringify(before[name]) !== JSON.stringify(after[name])) patch[name] = after[name] ?? null;
+    }
+    return patch;
   }
 
   /** @param {string} text @returns {any} What a JSON text says, or the text itself if it is not one */

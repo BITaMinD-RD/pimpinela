@@ -155,3 +155,67 @@ test('round trip: a vendor property is kept in an ics extension and written back
   const [vevent] = veventOf(write([{ uid: 'b', start: '2026-12-01T09:00:00', 'ics.dtstart': '20000101T000000', 'ics.uid': 'other', 'ics.x-ok': 'yes', 'ics.not a name': 'no' }]).text);
   assert.deepEqual(vevent.properties.map(property => property.name), ['UID', 'DTSTAMP', 'DTSTART', 'X-OK']);
 });
+
+// ------------------------------------------------------------------------------------------------------------------------------- recurrence
+
+const SWIM = {
+  '@type': 'Event', uid: 'swim@x', title: 'Swimming', start: '2026-12-07T18:00:00', timeZone: 'Europe/Madrid', duration: 'PT1H',
+  recurrenceRules: [{ '@type': 'RecurrenceRule', frequency: 'weekly', byDay: [{ '@type': 'NDay', day: 'mo' }], until: '2027-03-01T18:00:00' }],
+  recurrenceOverrides: {
+    '2026-12-14T18:00:00': { excluded: true }, '2026-12-21T18:00:00': { title: 'Swimming, gala', start: '2026-12-21T19:30:00', duration: 'PT2H' },
+    '2026-12-28T18:00:00': { excluded: true }, '2027-01-02T10:00:00': {}, '2027-01-09T10:00:00': { title: 'Extra' }
+  },
+  'events.sources': [{ provider: 'ics', ref: 'swim@x' }]
+};
+
+test('file: a repeated event is one VEVENT with its RRULE, an EXDATE for the times taken out, an RDATE for the added ones and a VEVENT with RECURRENCE-ID for each changed one', () => {
+  const { text } = write([SWIM]);
+  const [master, ...changes] = veventOf(text);
+  assert.deepEqual(['DTSTART', 'RRULE', 'EXDATE', 'RDATE'].map(name => render(line(master, name))), [
+    'DTSTART;TZID=Europe/Madrid:20261207T180000', 'RRULE:FREQ=WEEKLY;UNTIL=20270301T170000Z;BYDAY=MO', 'EXDATE;TZID=Europe/Madrid:20261214T180000,20261228T180000',
+    'RDATE;TZID=Europe/Madrid:20270102T100000,20270109T100000']);
+  assert.equal(changes.length, 2);
+  assert.deepEqual(changes.map(change => ['UID', 'RECURRENCE-ID', 'DTSTART', 'DTEND', 'SUMMARY'].map(name => render(line(change, name)))), [
+    ['UID:swim@x', 'RECURRENCE-ID;TZID=Europe/Madrid:20261221T180000', 'DTSTART;TZID=Europe/Madrid:20261221T193000', 'DTEND;TZID=Europe/Madrid:20261221T213000', 'SUMMARY:Swimming\\, gala'],
+    ['UID:swim@x', 'RECURRENCE-ID;TZID=Europe/Madrid:20270109T100000', 'DTSTART;TZID=Europe/Madrid:20270109T100000', 'DTEND;TZID=Europe/Madrid:20270109T110000', 'SUMMARY:Extra']]);
+  assert.equal(line(changes[0], 'RRULE'), undefined, 'a change does not repeat');
+});
+
+test('round trip: the repeated event comes back with its rule, what is taken out, what is added and what is changed; a rule the package does not understand is kept as text and written back', () => {
+  const { events } = EventIcs.read(write([SWIM]).text);
+  assert.deepEqual(events, [SWIM]);
+  assert.deepEqual(valid(events[0]), []);
+
+  const odd = EventIcs.read('BEGIN:VCALENDAR\nBEGIN:VEVENT\nUID:odd\nDTSTART:20261201T090000\nRRULE:FREQ=MONTHLY;BYSETPOS=-1;BYDAY=MO,TU,WE,TH,FR\nRRULE:FREQ=DAILY;COUNT=2\nEXDATE:20261202T090000\nEND:VEVENT\nEND:VCALENDAR').events[0];
+  assert.deepEqual(odd.recurrenceRules, [{ '@type': 'RecurrenceRule', frequency: 'daily', count: 2 }]);
+  assert.equal(odd['ics.rrule'], 'FREQ=MONTHLY;BYSETPOS=-1;BYDAY=MO,TU,WE,TH,FR');
+  assert.deepEqual(odd.recurrenceOverrides, { '2026-12-02T09:00:00': { excluded: true } });
+  const alone = { uid: 'only', start: '2026-12-01T09:00:00', timeZone: null, 'ics.rrule': 'FREQ=MONTHLY;BYSETPOS=-1;BYDAY=MO,TU,WE,TH,FR' };
+  assert.deepEqual(EventIcs.read(write([alone]).text).events[0]['ics.rrule'], alone['ics.rrule']);
+  assert.deepEqual(veventOf(write([{ ...alone, recurrenceRules: [{ frequency: 'daily' }] }]).text)[0].properties.filter(property => property.name === 'RRULE').map(property => property.value), ['FREQ=DAILY']);
+});
+
+test('read: a Google-like file with a moved time, a cancelled one, a time in UTC for a zoned master, an all-day series and a change whose master is not there', () => {
+  const file = [
+    'BEGIN:VCALENDAR', 'PRODID:-//Google Inc//Google Calendar 70.9054//EN', 'VERSION:2.0', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:Team', 'X-WR-TIMEZONE:Europe/Madrid',
+    'BEGIN:VEVENT', 'DTSTART;TZID=Europe/Madrid:20261201T100000', 'DTEND;TZID=Europe/Madrid:20261201T110000', 'RRULE:FREQ=DAILY;COUNT=5', 'EXDATE;TZID=Europe/Madrid:20261203T100000',
+    'DTSTAMP:20261128T120000Z', 'UID:daily@google.com', 'SUMMARY:Stand-up', 'LOCATION:Room 1', 'END:VEVENT',
+    'BEGIN:VEVENT', 'DTSTART;TZID=Europe/Madrid:20261202T120000', 'DTEND;TZID=Europe/Madrid:20261202T123000', 'DTSTAMP:20261128T120000Z', 'UID:daily@google.com',
+    'RECURRENCE-ID;TZID=Europe/Madrid:20261202T100000', 'SUMMARY:Stand-up (moved)', 'LOCATION:Room 1', 'END:VEVENT',
+    'BEGIN:VEVENT', 'DTSTART;TZID=Europe/Madrid:20261204T100000', 'DTEND;TZID=Europe/Madrid:20261204T110000', 'DTSTAMP:20261128T120000Z', 'UID:daily@google.com',
+    'RECURRENCE-ID:20261204T090000Z', 'STATUS:CANCELLED', 'SUMMARY:Stand-up', 'LOCATION:Room 1', 'END:VEVENT',
+    'BEGIN:VEVENT', 'DTSTART;VALUE=DATE:20261225', 'DTEND;VALUE=DATE:20261226', 'RRULE:FREQ=YEARLY', 'EXDATE;VALUE=DATE:20271225', 'UID:xmas@google.com', 'SUMMARY:Christmas', 'END:VEVENT',
+    'BEGIN:VEVENT', 'DTSTART:20261210T090000Z', 'DTEND:20261210T100000Z', 'DTSTAMP:20261128T120000Z', 'UID:gone@google.com', 'RECURRENCE-ID:20261210T080000Z', 'SUMMARY:Alone', 'END:VEVENT',
+    'END:VCALENDAR', ''].join('\r\n');
+  const { events } = EventIcs.read(file);
+  assert.deepEqual(events.map(event => event.uid), ['daily@google.com', 'xmas@google.com', 'gone@google.com']);
+  assert.deepEqual(events[0].recurrenceRules, [{ '@type': 'RecurrenceRule', frequency: 'daily', count: 5 }]);
+  assert.deepEqual(events[0].recurrenceOverrides, {
+    '2026-12-02T10:00:00': { title: 'Stand-up (moved)', start: '2026-12-02T12:00:00', duration: 'PT30M' },
+    '2026-12-03T10:00:00': { excluded: true }, '2026-12-04T10:00:00': { excluded: true }
+  });
+  assert.deepEqual([events[1].showWithoutTime, events[1].recurrenceRules[0].frequency, events[1].recurrenceOverrides], [true, 'yearly', { '2027-12-25T00:00:00': { excluded: true } }]);
+  assert.equal(events[2]['ics.recurrence-id'], '20261210T080000Z', 'with no master it is an event, and says what it was');
+  assert.equal(events[2].recurrenceOverrides, undefined);
+  for (const event of events) assert.deepEqual(valid(event), [], event.uid);
+});
