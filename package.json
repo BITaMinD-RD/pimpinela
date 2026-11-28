@@ -4,9 +4,10 @@
   "workspaces": [
     "core/js",
     "contacts",
-    "events/js"
+    "events/js",
+    "events/plugins/ics"
   ],
   "scripts": {
-    "test": "npm test --workspace core/js && npm test --workspace contacts && npm test --workspace events/js"
+    "test": "npm test --workspace core/js && npm test --workspace contacts && npm test --workspace events/js && npm test --workspace events/plugins/ics"
   }
 }
