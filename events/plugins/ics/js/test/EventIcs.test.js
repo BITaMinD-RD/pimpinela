@@ -190,16 +190,27 @@ test('file: a repeated event is one VEVENT with its RRULE, an EXDATE for the tim
   assert.equal(line(changes[0], 'RRULE'), undefined, 'a change does not repeat');
 });
 
+test('round trip: the rules that only RFC 5545 has (a set position, the weeks of the year, hours, a frequency below a day) are rules of the event and not text', () => {
+  const rules = ['FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-1', 'FREQ=YEARLY;BYWEEKNO=20;BYDAY=MO;WKST=SU', 'FREQ=YEARLY;INTERVAL=3;COUNT=10;BYYEARDAY=1,100,200', 'FREQ=HOURLY;INTERVAL=3;BYMINUTE=0,30',
+    'FREQ=DAILY;BYHOUR=9,17;BYMINUTE=0;BYSECOND=30', 'FREQ=MINUTELY;INTERVAL=15;COUNT=6', 'FREQ=SECONDLY;BYMONTH=3'];
+  const text = ['BEGIN:VCALENDAR', ...rules.flatMap((rule, i) => ['BEGIN:VEVENT', `UID:r${i}`, 'DTSTART:20261201T090000', `RRULE:${rule}`, 'END:VEVENT']), 'END:VCALENDAR'].join('\n');
+  const { events } = EventIcs.read(text);
+  assert.equal(events.length, rules.length);
+  for (const event of events) assert.equal(event['ics.rrule'], undefined);
+  assert.deepEqual(events.map(event => event.recurrenceRules.length), rules.map(() => 1));
+  assert.deepEqual(veventOf(write(events).text).map(vevent => vevent.properties.find(property => property.name === 'RRULE').value), rules);
+});
+
 test('round trip: the repeated event comes back with its rule, what is taken out, what is added and what is changed; a rule the package does not understand is kept as text and written back', () => {
   const { events } = EventIcs.read(write([SWIM]).text);
   assert.deepEqual(events, [SWIM]);
   assert.deepEqual(valid(events[0]), []);
 
-  const odd = EventIcs.read('BEGIN:VCALENDAR\nBEGIN:VEVENT\nUID:odd\nDTSTART:20261201T090000\nRRULE:FREQ=MONTHLY;BYSETPOS=-1;BYDAY=MO,TU,WE,TH,FR\nRRULE:FREQ=DAILY;COUNT=2\nEXDATE:20261202T090000\nEND:VEVENT\nEND:VCALENDAR').events[0];
+  const odd = EventIcs.read('BEGIN:VCALENDAR\nBEGIN:VEVENT\nUID:odd\nDTSTART:20261201T090000\nRRULE:FREQ=MONTHLY;RSCALE=HEBREW;BYMONTHDAY=1\nRRULE:FREQ=DAILY;COUNT=2\nEXDATE:20261202T090000\nEND:VEVENT\nEND:VCALENDAR').events[0];
   assert.deepEqual(odd.recurrenceRules, [{ '@type': 'RecurrenceRule', frequency: 'daily', count: 2 }]);
-  assert.equal(odd['ics.rrule'], 'FREQ=MONTHLY;BYSETPOS=-1;BYDAY=MO,TU,WE,TH,FR');
+  assert.equal(odd['ics.rrule'], 'FREQ=MONTHLY;RSCALE=HEBREW;BYMONTHDAY=1');
   assert.deepEqual(odd.recurrenceOverrides, { '2026-12-02T09:00:00': { excluded: true } });
-  const alone = { uid: 'only', start: '2026-12-01T09:00:00', timeZone: null, 'ics.rrule': 'FREQ=MONTHLY;BYSETPOS=-1;BYDAY=MO,TU,WE,TH,FR' };
+  const alone = { uid: 'only', start: '2026-12-01T09:00:00', timeZone: null, 'ics.rrule': 'FREQ=MONTHLY;RSCALE=HEBREW;BYMONTHDAY=1' };
   assert.deepEqual(EventIcs.read(write([alone]).text).events[0]['ics.rrule'], alone['ics.rrule']);
   assert.deepEqual(veventOf(write([{ ...alone, recurrenceRules: [{ frequency: 'daily' }] }]).text)[0].properties.filter(property => property.name === 'RRULE').map(property => property.value), ['FREQ=DAILY']);
 });

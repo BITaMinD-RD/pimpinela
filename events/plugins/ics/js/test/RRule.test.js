@@ -12,7 +12,14 @@ test('format and parse: every part the package understands goes out as iCalendar
     [{ '@type': 'RecurrenceRule', frequency: 'monthly', byDay: [{ '@type': 'NDay', day: 'tu', nthOfPeriod: 2 }, { '@type': 'NDay', day: 'fr', nthOfPeriod: -1 }] }, 'FREQ=MONTHLY;BYDAY=2TU,-1FR'],
     [{ '@type': 'RecurrenceRule', frequency: 'monthly', byMonthDay: [1, -1] }, 'FREQ=MONTHLY;BYMONTHDAY=1,-1'],
     [{ '@type': 'RecurrenceRule', frequency: 'yearly', byMonth: ['12', '2'], byMonthDay: [24] }, 'FREQ=YEARLY;BYMONTH=12,2;BYMONTHDAY=24'],
-    [{ '@type': 'RecurrenceRule', frequency: 'yearly', interval: 1 }, 'FREQ=YEARLY;INTERVAL=1']
+    [{ '@type': 'RecurrenceRule', frequency: 'yearly', interval: 1 }, 'FREQ=YEARLY;INTERVAL=1'],
+    [{ '@type': 'RecurrenceRule', frequency: 'monthly', byDay: [{ '@type': 'NDay', day: 'mo' }, { '@type': 'NDay', day: 'fr' }], bySetPosition: [-2] }, 'FREQ=MONTHLY;BYDAY=MO,FR;BYSETPOS=-2'],
+    [{ '@type': 'RecurrenceRule', frequency: 'yearly', interval: 3, count: 10, byYearDay: [1, 100, -1] }, 'FREQ=YEARLY;INTERVAL=3;COUNT=10;BYYEARDAY=1,100,-1'],
+    [{ '@type': 'RecurrenceRule', frequency: 'yearly', byWeekNo: [20, -1], byDay: [{ '@type': 'NDay', day: 'mo' }], firstDayOfWeek: 'su' }, 'FREQ=YEARLY;BYWEEKNO=20,-1;BYDAY=MO;WKST=SU'],
+    [{ '@type': 'RecurrenceRule', frequency: 'daily', byHour: [9, 17], byMinute: [0, 30], bySecond: [15] }, 'FREQ=DAILY;BYHOUR=9,17;BYMINUTE=0,30;BYSECOND=15'],
+    [{ '@type': 'RecurrenceRule', frequency: 'hourly', interval: 3, until: '2026-12-02T17:00:00' }, 'FREQ=HOURLY;INTERVAL=3;UNTIL=20261202T160000Z'],
+    [{ '@type': 'RecurrenceRule', frequency: 'minutely', interval: 15, count: 6 }, 'FREQ=MINUTELY;INTERVAL=15;COUNT=6'],
+    [{ '@type': 'RecurrenceRule', frequency: 'secondly', byMonth: ['3'], byMonthDay: [1] }, 'FREQ=SECONDLY;BYMONTH=3;BYMONTHDAY=1']
   ];
   for (const [object, text] of cases) {
     assert.equal(RRule.format(object, zoned), text);
@@ -37,8 +44,10 @@ test('parse: lower case, a week start outside a weekly rule and RSCALE=GREGORIAN
   assert.deepEqual(rule('freq=weekly;byday=mo'), { '@type': 'RecurrenceRule', frequency: 'weekly', byDay: [{ '@type': 'NDay', day: 'mo' }] });
   assert.equal(rule('FREQ=DAILY;WKST=MO').firstDayOfWeek, undefined);
   assert.equal(rule('RSCALE=GREGORIAN;FREQ=DAILY').frequency, 'daily');
-  for (const text of ['FREQ=HOURLY', 'FREQ=MONTHLY;BYSETPOS=-1;BYDAY=MO,TU', 'FREQ=YEARLY;BYWEEKNO=20', 'FREQ=DAILY;BYHOUR=9', 'FREQ=DAILY;COUNT=3;UNTIL=20270101', 'FREQ=DAILY;INTERVAL=0',
-    'FREQ=DAILY;RSCALE=HEBREW', 'FREQ=DAILY;SKIP=FORWARD', 'FREQ=WEEKLY;BYDAY=XX', 'COUNT=3', 'FREQ=DAILY;FREQ=DAILY', 'nonsense', 'FREQ=DAILY;UNTIL=soon', 'FREQ=YEARLY;BYDAY=2MO']) {
+  assert.equal(rule('FREQ=YEARLY;BYWEEKNO=20;WKST=SU').firstDayOfWeek, 'su', 'a week start is kept where it says which week is the first');
+  assert.deepEqual(rule('FREQ=MONTHLY;BYSETPOS=-1;BYDAY=MO,TU,WE,TH,FR').bySetPosition, [-1]);
+  for (const text of ['FREQ=MONTHLY;BYSETPOS=0;BYDAY=MO', 'FREQ=YEARLY;BYWEEKNO=54', 'FREQ=DAILY;BYHOUR=24', 'FREQ=DAILY;BYMINUTE=x', 'FREQ=YEARLY;BYYEARDAY=0', 'FREQ=FORTNIGHTLY', 'FREQ=DAILY;BYEASTER=1',
+    'FREQ=DAILY;COUNT=3;UNTIL=20270101', 'FREQ=DAILY;INTERVAL=0', 'FREQ=YEARLY;BYMONTH=6L', 'FREQ=DAILY;RSCALE=HEBREW', 'FREQ=DAILY;SKIP=FORWARD', 'FREQ=WEEKLY;BYDAY=XX', 'COUNT=3', 'FREQ=DAILY;FREQ=DAILY', 'nonsense', 'FREQ=DAILY;UNTIL=soon', 'FREQ=WEEKLY;BYDAY=2MO']) {
     assert.equal(rule(text), null, text);
   }
 });

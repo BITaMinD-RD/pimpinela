@@ -78,7 +78,7 @@ having no time at all. A file that is not iCalendar (no `VCALENDAR`, `BEGIN` and
 | `uid` (else `id`) | `UID` | `events.sources` on reading: `{provider: "ics", ref: UID}`; not written |
 | `title`, `description` | `SUMMARY`, `DESCRIPTION` | `descriptionContentType` is lost |
 | `start`, `timeZone`, `showWithoutTime`, `duration` | `DTSTART`, `DTEND` | see the decisions |
-| `recurrenceRules` | `RRULE` | the subset of `pimpinela-events` (README of events/js); `UNTIL` as iCalendar wants it for the kind of `DTSTART` |
+| `recurrenceRules` | `RRULE` | every part of RFC 5545 3.3.10 for the Gregorian calendar (`FREQ` from `SECONDLY` to `YEARLY`, `BYMONTH`, `BYWEEKNO`, `BYYEARDAY`, `BYMONTHDAY`, `BYDAY`, `BYHOUR`, `BYMINUTE`, `BYSECOND`, `BYSETPOS`, `WKST`), as `pimpinela-events` expands them (README of events/js); `UNTIL` as iCalendar wants it for the kind of `DTSTART` |
 | `excludedRecurrenceRules` | `EXRULE` | obsolete in RFC 5545 but read and written |
 | `recurrenceOverrides` | `EXDATE`, `RDATE`, `VEVENT` with `RECURRENCE-ID` | |
 | `status` | `STATUS` | `confirmed`, `tentative`, `cancelled` |
@@ -106,8 +106,8 @@ Going out: the locations after the first; `locale`, `localizations`, `prodId`, `
 `rel` of an attachment link, its `title` and the ids of locations, participants and links; `events.pinned`, `events.sources` of other providers and the extensions of other owners (`calendar.*`);
 the relations of members written as a group; the zone of an all-day event; fractions of a second; what an `events.gap` of `PT0S` said apart from being absent.
 Coming in: the parameters of properties it does not map (`ics.` keeps the value only), the `VTIMEZONE` blocks, `SEQUENCE` of the changes, `AUDIO` and `PROCEDURE` alarms as such (read as `display`), `ATTACH`
-as binary, `RDATE` as periods (their start is read), `EXRULE` that is not understood, `WKST` outside a weekly rule, `STRUCTURED-LOCATION`, `VLOCATION`, `VTODO`, `VJOURNAL` and `VFREEBUSY`.
-Rules `pimpinela-events` does not understand (`BYSETPOS`, `BYHOUR`, `BYWEEKNO`, `BYYEARDAY`, `HOURLY`...) are not lost: the text of the `RRULE` goes to `ics.rrule` and is written back, but the event does not repeat in the store.
+as binary, `RDATE` as periods (their start is read), `EXRULE` that is not understood, `WKST` where it means nothing (outside a weekly rule and one with `BYWEEKNO`), `STRUCTURED-LOCATION`, `VLOCATION`, `VTODO`, `VJOURNAL` and `VFREEBUSY`.
+Rules `pimpinela-events` does not understand (`RSCALE` other than `GREGORIAN`, `SKIP`, a leap month such as `BYMONTH=6L`, a part RFC 5545 does not have) are not lost: the text of the `RRULE` goes to `ics.rrule` and is written back, but the event does not repeat in the store.
 
 ## Tests
 
