@@ -34,8 +34,8 @@ test('check: a recurrence needs a start; and a rule the store does not understan
   assert.deepEqual(CalendarEvent.check({ id: 'f', ...cal, duration: 'PT1H', recurrenceOverrides: { '2026-12-30T09:00:00': {} } }), ['recurrenceOverrides']);
   assert.deepEqual(CalendarEvent.check({ id: 'f', ...cal, duration: 'PT1H', recurrenceRules: [] }), []);
   assert.deepEqual(check({ recurrenceRules: [rule], recurrenceOverrides: { '2026-12-31T09:00:00': { excluded: true } } }), []);
-  assert.deepEqual(check({ recurrenceRules: [{ frequency: 'hourly' }] }), ['recurrenceRules']);
-  assert.deepEqual(check({ recurrenceRules: [rule], excludedRecurrenceRules: [{ frequency: 'daily', bySetPosition: [1] }] }), ['excludedRecurrenceRules']);
+  assert.deepEqual(check({ recurrenceRules: [{ frequency: 'daily', rscale: 'hebrew' }] }), ['recurrenceRules']);
+  assert.deepEqual(check({ recurrenceRules: [rule], excludedRecurrenceRules: [{ frequency: 'daily', skip: 'forward' }] }), ['excludedRecurrenceRules']);
   assert.deepEqual(check({ recurrenceOverrides: { tomorrow: { excluded: true } } }), ['recurrenceOverrides']);
 });
 

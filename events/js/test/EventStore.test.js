@@ -144,7 +144,7 @@ test('query: more occurrences than maxExpandedOccurrences are refused, and only 
 });
 
 test('query: a rule the store does not understand is unsupportedFilter when it has to be gone through, and not when the event is left alone', async () => {
-  const hourly = { id: 'h', start: '2026-12-01T07:00:00', timeZone: 'UTC', recurrenceRules: [{ frequency: 'hourly' }] };
+  const hourly = { id: 'h', start: '2026-12-01T07:00:00', timeZone: 'UTC', recurrenceRules: [{ frequency: 'daily', rscale: 'hebrew' }] };
   const { events } = world({ events: [hourly] });
   assert.deepEqual(await ids(events), ['h']);
   await assert.rejects(events.query({ filter: stretch('2026-12-01T00:00:00', '2026-12-02T00:00:00'), expandRecurrences: true }), fails('unsupportedFilter'));
@@ -233,7 +233,7 @@ test('set: patches reach inside the object, and a patch that makes it invalid is
     trip: { 'events.route/1/name': 'South Depot' },
     match: { 'relatedTo/other@example.org': { '@type': 'Relation', relation: { first: true } } },
     xmas: { duration: 'two days' },
-    swim: { 'recurrenceRules/0/frequency': 'secondly' },
+    swim: { 'recurrenceRules/0/frequency': 'fortnightly' },
     shower: { 'events.route': [{ name: 'Only one' }] }
   } });
   assert.deepEqual(Object.keys(r.updated), ['dentist', 'trip', 'match']);
