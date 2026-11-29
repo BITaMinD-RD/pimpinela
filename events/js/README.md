@@ -30,9 +30,9 @@ await events.get({ ids: ['<id>#2026-12-07T18:00:00'], properties: ['title', 'sta
 | `CalendarEvent.js` | the validation of an event (the type of each property as a table, the combinations of time, read-only fields, unknown names) and what the store sets (`uid`, `@type`, `created`, `updated`) |
 | `Conditions.js` | what can be asked of events and calendars, and what can be sorted by, as data |
 | `Stretch.js` | `after` and `before` as one condition, the window an expansion needs, and "is a recurring event in this stretch" |
-| `Times.js` | where an event is in time (`utcStart`, `utcEnd`) and the half-open stretch rule |
+| `Times.js` | where an event is in time (`utcStart`, `utcEnd`) and the half-open stretch rule; `Times.span(event, fallbackZone)` reads an event with no zone in that zone, or on the clock of the device with `null` |
 | `Recurrence.js`, `Occurrence.js` | the times of a recurring event (recurrence ids) and occurrence ids (`<id>#<recurrenceId>`) |
-| `LocalDateTime.js`, `Duration.js`, `Zone.js` | wall times and instants as numbers, ISO 8601 durations (nominal days, exact time), IANA zones over `Intl` |
+| `LocalDateTime.js`, `Duration.js`, `Zone.js` | wall times and instants as numbers, ISO 8601 durations (nominal days, exact time), IANA zones over `Intl`; `Zone.wallOf(instant, zone)` and `Zone.instantOf(wall, zone)` also take `null`, the floating zone, which is the clock of the device, and `Zone.device()` names its zone |
 | `ContactReference.js` | the `describedby` link to an entry of contacts (`urn:pim:contacts:<id>`) |
 
 ## What is supported
@@ -64,7 +64,7 @@ Everything else (`hourly`, `minutely`, `secondly`, `byYearDay`, `byWeekNo`, `byS
 `unsupportedFilter` and the reason. Times are generated as wall times in the zone of the event, so the hour does not move when the clock does. A rule with no `count` and no `until` is only gone through inside the
 stretch; if there is none to bound it, or the window needs more than 100000 periods, it is `tooManyOccurrences`.
 
-**Not done here.** Deletion policy of groups (`relatedTo` members), `Calendar` sharing, the `ics` and `caldav` plugins, placing floating events from their relations (MODEL 9.15), any validation of what is inside
+**Not done here.** Recurrence rules with `bySetPosition`, `byHour`, `byMinute`, `bySecond`, `byYearDay`, `byWeekNo` and `hourly` or shorter frequencies (an event with one is refused; the ics plugin keeps the text in `ics.rrule` and the event does not repeat in the store; supporting them, or a way for a caller to learn that a rule was not understood, is not decided), deletion policy of groups (`relatedTo` members), `Calendar` sharing, the `ics` and `caldav` plugins, placing floating events from their relations (MODEL 9.15), any validation of what is inside
 `relatedTo`, `alerts`, `participants` or `locations` beyond being maps of objects. The Python side does not exist yet.
 
 ## Tests

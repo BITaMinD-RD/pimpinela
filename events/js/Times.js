@@ -12,7 +12,8 @@ import { Zone } from './Zone.js';
 export class Times {
   /**
    * @param {any} event JSCalendar's `Event` with what Pimpinela adds
-   * @param {string} [fallbackZone] The zone an event with no `timeZone` (zoneless, or all day) is read in: that of the query, or of its calendar, or `UTC`
+   * @param {string | null} [fallbackZone] The zone an event with no `timeZone` (zoneless, or all day) is read in: that of the query, or of its calendar, or `UTC` (the default); `null` is the clock of
+   *   the device (`Zone.wallOf`), what a person means by a floating time, and `Zone.device()` is its name
    * @returns {Times.Span | null} Nothing for a floating event (a duration alone), and for one whose times cannot be read. With a start and a duration, from the start to the end;
    *   with a start alone, or an end alone, both are that instant. With an end and a duration, the start is worked out backwards
    */
@@ -24,14 +25,14 @@ export class Times {
     if (start === null || end === null) return null;
 
     if (start !== undefined) {
-      const first = Zone.toInstant(zone, start);
+      const first = Zone.instantOf(start, zone);
       // Days are nominal (the same wall time that many days later), the rest is exact
-      return { start: first, end: length ? Zone.toInstant(zone, start + length.days * LocalDateTime.DAY) + length.ms : first };
+      return { start: first, end: length ? Zone.instantOf(start + length.days * LocalDateTime.DAY, zone) + length.ms : first };
     }
     if (end !== undefined) {
-      const last = Zone.toInstant(zone, end);
+      const last = Zone.instantOf(end, zone);
       if (!length) return { start: last, end: last };
-      return { start: Zone.toInstant(zone, Zone.toWall(zone, last - length.ms) - length.days * LocalDateTime.DAY), end: last };
+      return { start: Zone.instantOf(Zone.wallOf(last - length.ms, zone) - length.days * LocalDateTime.DAY, zone), end: last };
     }
     return null;
   }

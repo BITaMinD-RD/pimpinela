@@ -77,4 +77,47 @@ export class Zone {
     // None: the wall time was skipped, and the offset from before the change is used. Two: it is repeated, and the first is the one
     return valid.length ? Math.min(...valid) : wall - offsets[0];
   }
+
+  /**
+   * @returns {string | null} The zone the device is in (`Intl`), as a name of the platform's database; nothing if the platform does not say or says one it does not know. The device clock
+   *   is what `wallOf` and `instantOf` use for a zone of `null`
+   */
+  static device() {
+    const name = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    return Zone.isKnown(name) ? name : null;
+  }
+
+  /**
+   * Like `toWall`, and also for the **floating** zone, `null`, which is the clock of the device: what an event with no `timeZone` means to the person who has it in front of them.
+   *
+   * @param {number} instant
+   * @param {string | null} zone A zone, or `null` for the clock of the device (whatever zone it is in now)
+   * @returns {number} The wall time at that instant
+   * @throws {RangeError} If the zone is not known
+   */
+  static wallOf(instant, zone) {
+    if (zone !== null) return Zone.toWall(zone, instant);
+    const date = new Date(instant);
+    const wall = new Date(0);
+    wall.setUTCFullYear(date.getFullYear(), date.getMonth(), date.getDate());
+    wall.setUTCHours(date.getHours(), date.getMinutes(), date.getSeconds(), date.getMilliseconds());
+    return wall.getTime();
+  }
+
+  /**
+   * Like `toInstant`, and also for the floating zone, `null`, the clock of the device. A wall time its clock skips is moved forward by the platform, and one it repeats is the first.
+   *
+   * @param {number} wall
+   * @param {string | null} zone A zone, or `null` for the clock of the device
+   * @returns {number} The instant at which that clock shows that wall time
+   * @throws {RangeError} If the zone is not known
+   */
+  static instantOf(wall, zone) {
+    if (zone !== null) return Zone.toInstant(zone, wall);
+    const date = new Date(wall);
+    const local = new Date(0);
+    local.setFullYear(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
+    local.setHours(date.getUTCHours(), date.getUTCMinutes(), date.getUTCSeconds(), date.getUTCMilliseconds());
+    return local.getTime();
+  }
 }

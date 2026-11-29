@@ -66,3 +66,35 @@ test('Zone: the hour that does not exist uses the offset from before the change,
   assert.equal(Zone.toInstant('Europe/Madrid', wall('2026-10-25T03:30:00')), instant('2026-10-25T02:30:00Z'));
   assert.equal(Zone.toInstant('Europe/Madrid', wall('2026-03-29T03:30:00')), instant('2026-03-29T01:30:00Z'));
 });
+
+/** Runs `body` with the device in another zone: the platform reads TZ again each time it is set */
+const inDevice = (zone, body) => {
+  const before = process.env.TZ;
+  process.env.TZ = zone;
+  try { body(); } finally { if (before === undefined) delete process.env.TZ; else process.env.TZ = before; }
+};
+
+test('Zone.device, wallOf and instantOf: a zone as before, and null is the clock of the device', () => {
+  inDevice('Europe/Madrid', () => {
+    assert.equal(Zone.device(), 'Europe/Madrid');
+    assert.equal(Zone.wallOf(instant('2026-12-01T09:00:00Z'), 'America/New_York'), wall('2026-12-01T04:00:00'));
+    assert.equal(Zone.instantOf(wall('2026-12-01T04:00:00'), 'America/New_York'), instant('2026-12-01T09:00:00Z'));
+    assert.equal(Zone.wallOf(instant('2026-12-01T09:00:00Z'), null), wall('2026-12-01T10:00:00'));
+    assert.equal(Zone.wallOf(instant('2026-07-01T09:00:00Z'), null), wall('2026-07-01T11:00:00'), 'summer time');
+    assert.equal(Zone.instantOf(wall('2026-07-01T11:00:00'), null), instant('2026-07-01T09:00:00Z'));
+    assert.equal(Zone.wallOf(instant('2026-12-01T09:00:00.250Z'), null), wall('2026-12-01T10:00:00.25'), 'milliseconds are kept');
+  });
+  inDevice('America/New_York', () => {
+    assert.equal(Zone.device(), 'America/New_York');
+    assert.equal(Zone.wallOf(instant('2026-12-01T09:00:00Z'), null), wall('2026-12-01T04:00:00'));
+    assert.equal(Zone.instantOf(wall('2026-12-01T04:00:00'), null), instant('2026-12-01T09:00:00Z'));
+  });
+});
+
+test('Zone.instantOf: on the device clock a skipped wall time moves forward and a repeated one is the first, and a round trip gives the wall time back', () => {
+  inDevice('Europe/Madrid', () => {
+    assert.equal(Zone.instantOf(wall('2026-03-29T02:30:00'), null), instant('2026-03-29T01:30:00Z'), 'skipped: read with the offset from before, as the platform does');
+    assert.equal(Zone.instantOf(wall('2026-10-25T02:30:00'), null), instant('2026-10-25T00:30:00Z'), 'repeated: the first');
+    for (const text of ['2026-01-15T00:00:00', '2026-06-15T23:59:59', '2026-10-26T00:00:00', '0050-05-05T05:05:05']) assert.equal(Zone.wallOf(Zone.instantOf(wall(text), null), null), wall(text), text);
+  });
+});
