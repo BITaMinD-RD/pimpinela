@@ -95,6 +95,7 @@ having no time at all. A file that is not iCalendar (no `VCALENDAR`, `BEGIN` and
 | `alerts` | `VALARM` | `UID` keeps the id; `OffsetTrigger` and `AbsoluteTrigger`, `RELATED=END`, `display` and `email`, `ACKNOWLEDGED` |
 | `relatedTo` | `RELATED-TO` | above |
 | `events.role` | `X-PIM-ROLE` | plain text |
+| `events.type` | `X-PIM-TYPE` | plain text, a schema.org type name |
 | `events.route` | `X-PIM-ROUTE` | JSON text (the places with their references, not resolved) |
 | `events.end`, no `start` | nothing | `leftOut` |
 | `ics.<name>` extensions | the property `<NAME>` | what `read` could not map: `X-` properties, `COMMENT`, `RESOURCES`, `IMAGE`... kept as the text of the file (a list if repeated) and written back; the ones the plugin writes itself are never written from an extension |

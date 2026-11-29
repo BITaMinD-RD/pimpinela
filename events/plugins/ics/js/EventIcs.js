@@ -174,6 +174,7 @@ export class EventIcs {
     const keywords = Object.keys(event.keywords ?? {}).filter(word => event.keywords[word] === true);
     if (keywords.length) lines.push(Ics.property('CATEGORIES', keywords.map(Ics.escape).join(',')));
     if (typeof event['events.role'] === 'string' && event['events.role'] !== '') lines.push(Ics.property('X-PIM-ROLE', Ics.escape(event['events.role'])));
+    if (typeof event['events.type'] === 'string' && event['events.type'] !== '') lines.push(Ics.property('X-PIM-TYPE', Ics.escape(event['events.type'])));
     if (Array.isArray(event['events.route'])) lines.push(Ics.property('X-PIM-ROUTE', Ics.escape(JSON.stringify(event['events.route']))));
     if (master) lines.push(...EventIcs.#vendor(event));
     return Ics.component('VEVENT', lines, Alerts.write(event.alerts, String(event.title ?? '')));
@@ -365,6 +366,8 @@ export class EventIcs {
     if (alerts) event.alerts = alerts;
     const role = Ics.first(component, 'X-PIM-ROLE');
     if (role) event['events.role'] = EventIcs.#jsonOr(Ics.unescape(role.value));
+    const type = Ics.first(component, 'X-PIM-TYPE');
+    if (type) event['events.type'] = Ics.unescape(type.value);
     const route = Ics.first(component, 'X-PIM-ROUTE');
     const routeValue = route ? EventIcs.#jsonOr(Ics.unescape(route.value)) : undefined;
     if (Array.isArray(routeValue)) event['events.route'] = routeValue;

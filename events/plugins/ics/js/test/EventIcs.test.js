@@ -412,3 +412,9 @@ test('everything a round trip gives passes the validation of CalendarEvent once 
   for (const event of events) assert.deepEqual(valid(event), [], event.uid);
   assert.ok(events.every(event => event.id === undefined && event.calendarIds === undefined), 'the caller assigns the calendar');
 });
+
+test('the kind of event goes as X-PIM-TYPE and comes back as events.type', () => {
+  const { text } = write([{ id: 'm1', start: '2026-12-13T16:15:00', title: 'Game', 'events.type': 'SportsEvent' }]);
+  assert.equal(render(line(veventOf(text)[0], 'X-PIM-TYPE')), 'X-PIM-TYPE:SportsEvent');
+  assert.equal(EventIcs.read(text).events[0]['events.type'], 'SportsEvent');
+});

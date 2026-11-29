@@ -43,6 +43,8 @@ export const EVENT_CONDITIONS = {
 
   // From here
   role: (row, role) => row['events.role'] === role,
+  // The kind of event, by the name of its schema.org type (`SportsEvent`, `SocialEvent`...)
+  type: (row, type) => row['events.type'] === type,
   // The members of a group: `relatedTo` has the uid of the group with `relation.parent`
   parent: (row, uid) => Object.hasOwn(row.relatedTo ?? {}, uid) && row.relatedTo[uid]?.relation?.parent === true,
   // `{ provider, ref? }`: what that provider knows and, with `ref`, what has that id there

@@ -120,4 +120,4 @@ Columns: **JSCalendar** (the model Pimpinela stores), **iCalendar** (`VEVENT`, w
 9. **`route` is inline (`lat`, `lon`, optional `id`);** here it is a list of `Location`s, by reference when it can be. Main derives a `route` of one from `placeId`; here that is a `locations` entry (MODEL 2.4).
 10. **`name` is `title`; `role` and `route` are extensions.** No fit problem, a rename.
 11. **"Floating"** means "no start" in the application and "no zone" in JSCalendar (`timeZone: null`). Two words in this spec, MODEL, top.
-12. **`Match` is a `ScheduleEvent`** with competitors, scores and phases; none of that is an event's. The application projects a match onto an event and keeps the rest.
+12. **`Match` is a `ScheduleEvent`** with competitors, scores and phases. A match is an event, as schema.org's `SportsEvent` is an `Event`: it becomes a JSCalendar `Event` with `events.type: "SportsEvent"`, and its competitors, score and phases are extensions named after schema.org where it has a name (MODEL 9.16); `ScheduleEvent` is what goes.

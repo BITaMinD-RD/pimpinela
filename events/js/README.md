@@ -45,7 +45,7 @@ when the store was given the calendars. Errors of a `set` are `invalidProperties
 (a duration alone) has neither and is in no stretch. Days and weeks of a `duration` are nominal and hours exact across a clock change. A time that does not exist (skipped by the clock) uses the
 offset from before the change, and one that happens twice is the first. An event with no zone (`timeZone: null`, all day) is always read in the zone of its calendar (the first by id if it is in several), and in UTC if that calendar has none; `get` and `query` agree on it.
 
-**Queries.** Conditions: `uid` (the uid or the id), `inCalendars`, `after`, `before`, `text`, `title`, `description`, `location`, `role`, `parent`, `source`, `place`, `participant`, with `AND`,
+**Queries.** Conditions: `uid` (the uid or the id), `inCalendars`, `after`, `before`, `text`, `title`, `description`, `location`, `role`, `type`, `parent`, `source`, `place`, `participant`, with `AND`,
 `OR`, `NOT`. Sorts: `start` (floating events last in both directions; an occurrence by its own time), `uid`, `title`, `updated`. An unknown condition is `unsupportedFilter`, an unknown sort
 `unsupportedSort`. `after` and `before` of one condition are one stretch `[after, before)`: a recurring event that is not expanded is in it if one of its times is. `expandRecurrences: true` needs
 both `after` and `before` in the filter itself or in an `AND` of it (else `invalidArguments`). More than `maxExpandedOccurrences` (option, default 1000) occurrences inside the stretch is

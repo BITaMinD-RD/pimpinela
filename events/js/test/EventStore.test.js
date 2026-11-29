@@ -168,6 +168,7 @@ test('query: uid finds the id and the uid; the members of a group, the sources a
   assert.deepEqual(await ids(events, { filter: { uid: 'dentist' } }), ['dentist']);
   assert.deepEqual(await ids(events, { filter: { source: { provider: 'ics' } } }), ['dentist']);
   assert.deepEqual(await ids(events, { filter: { role: 'gathering' } }), ['gather']);
+  assert.deepEqual(await ids(events, { filter: { type: 'SportsEvent' } }), [], 'no event of the world has a kind');
   const swim = { filter: { ...stretch('2026-12-01T00:00:00', '2026-12-30T00:00:00'), uid: 'swim' }, expandRecurrences: true };
   assert.deepEqual(await ids(events, swim), ['swim#2026-12-07T18:00:00', 'swim#2026-12-21T18:00:00', 'swim#2026-12-28T18:00:00']);
   assert.deepEqual(await ids(events, { ...swim, filter: { ...swim.filter, uid: 'swim@example.org' } }), await ids(events, swim));

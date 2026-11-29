@@ -47,7 +47,7 @@ test('check: JSCalendar properties are checked by type; the unknown ones are ref
   assert.deepEqual(check({ '@type': 'Task' }), ['@type']);
   assert.deepEqual(check({ title: 5, description: [], keywords: { a: false }, priority: 12, privacy: 'friends', useDefaultAlerts: 'yes', locations: [] }), ['title', 'description', 'keywords', 'priority', 'privacy', 'useDefaultAlerts', 'locations']);
   assert.deepEqual(check({ description: 'Bring the card', keywords: { a: true }, priority: 3, privacy: 'private', alerts: { a1: { trigger: { offset: '-PT15M' } } }, participants: { p1: { name: 'Vega' } }, status: 'tentative' }), []);
-  assert.deepEqual(check({ 'events.role': 'core', 'events.pinned': true, 'events.sources': [{ provider: 'ics', ref: 'abc' }, { provider: 'survey' }] }), []);
+  assert.deepEqual(check({ 'events.role': 'core', 'events.type': 'SportsEvent', 'events.pinned': true, 'events.sources': [{ provider: 'ics', ref: 'abc' }, { provider: 'survey' }] }), []);
   assert.deepEqual(check({ 'events.sources': [{ ref: 'abc' }] }), ['events.sources']);
 });
 

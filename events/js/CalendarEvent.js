@@ -75,6 +75,7 @@ export class CalendarEvent {
     hideAttendees: CalendarEvent.#bool,
     'events.end': value => LocalDateTime.parse(value) !== null,
     'events.role': CalendarEvent.#text,
+    'events.type': CalendarEvent.#text,
     'events.route': value => Array.isArray(value) && value.length >= 2 && value.every(CalendarEvent.#object),
     'events.sources': value => Array.isArray(value) && value.every(source => CalendarEvent.#object(source) && typeof source.provider === 'string' && source.provider !== '' && (source.ref === undefined || typeof source.ref === 'string')),
     'events.pinned': CalendarEvent.#bool
