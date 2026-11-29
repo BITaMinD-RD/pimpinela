@@ -26,9 +26,10 @@ export class Groups {
 
   /**
    * @param {Record<string, any>[]} events
+   * @param {(uid: string, members: Record<string, any>[]) => boolean} [only] Which groups are written as one; without it, all that can be. A group it says no to goes as its members and its event, one by one
    * @returns {{events: Record<string, any>[], collapsed: string[]}} The list with each group that can be written as one replaced by that one event, where its first event was, and the uids of those groups
    */
-  static collapse(events) {
+  static collapse(events, only) {
     /** @type {Map<string, Record<string, any>[]>} */
     const members = new Map();
     for (const event of events) {
@@ -42,6 +43,7 @@ export class Groups {
     const envelopes = new Map();
     for (const [uid, list] of members) {
       if (list.some(member => members.has(Groups.#uid(member)))) continue;
+      if (only && !only(uid, list)) continue;
       const head = events.find(event => Groups.#uid(event) === uid);
       const envelope = Groups.#envelope(uid, list, head);
       if (!envelope) continue;

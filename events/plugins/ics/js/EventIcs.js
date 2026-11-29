@@ -27,8 +27,9 @@ import { Patch } from 'pimpinela-core/Patch.js';
  * @property {string} [prodId] The `PRODID` of the file
  * @property {(id: string) => {name?: string, email?: string, kind?: string, geo?: {lat: number, lon: number}} | null | undefined} [resolve] What an entry of contacts says now, for the references of
  *   the locations and the participants (`LOCATION`, `GEO`, `ATTENDEE`); `kind` is a JSCalendar `Participant` kind. Without it the copy in the event is written
- * @property {boolean} [groupsAsOne] Write each group (the events that are `relatedTo` a `parent` uid, with that event if it is in the list) as one `VEVENT` from the earliest start to the latest end of its
- *   members, if all of them have a start; one that has a member with none is written as its members are, one by one, and that member is left out (`ROSETTA.md` 5)
+ * @property {boolean | ((uid: string, members: Record<string, any>[]) => boolean)} [groupsAsOne] Write each group (the events that are `relatedTo` a `parent` uid, with that event if it is in the list) as one `VEVENT` from the earliest start to the latest end of its
+ *   members, if all of them have a start; one that has a member with none is written as its members are, one by one, and that member is left out (`ROSETTA.md` 5). A function chooses which groups: it gets the uid of the group and its members, and a group it says no to is written as its members are, one by one, each with its `RELATED-TO` to the group (a weekend of races whose sessions
+ *   each have their own time)
  * @property {string | Date} [now] The `DTSTAMP` of the events that have no `updated` or `created`: a UTCDateTime, or a `Date` (whole seconds are used); the clock by default
  *
  * @typedef {object} EventIcs.Written
@@ -108,7 +109,7 @@ export class EventIcs {
     const leftOut = [];
     /** @type {string[]} */
     const invalid = [];
-    const grouped = groupsAsOne ? Groups.collapse(events) : { events, collapsed: [] };
+    const grouped = groupsAsOne ? Groups.collapse(events, typeof groupsAsOne === 'function' ? groupsAsOne : undefined) : { events, collapsed: [] };
     /** @type {Ics.Component[]} */
     const components = [];
     /** @type {Map<Record<string, any>, Ics.Component>} The component of each event that is in the file */

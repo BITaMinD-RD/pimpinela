@@ -354,6 +354,17 @@ test('file: with groupsAsOne the match day is one VEVENT from the leaving of hom
   assert.equal(veventOf(write(day).text).length, 6);
 });
 
+test('file: groupsAsOne can be a function that chooses the groups: the one it says no to goes as its members, each with its RELATED-TO to the group', () => {
+  const session = (uid, start) => ({ '@type': 'Event', uid, title: uid, start, timeZone: 'Europe/Madrid', duration: 'PT1H', relatedTo: { 'weekend@x': { '@type': 'Relation', relation: { parent: true } } } });
+  const weekend = [session('fp1@x', '2026-12-11T12:30:00'), session('race@x', '2026-12-13T15:00:00')];
+  const { text, collapsed } = write([...weekend, ...GAME_DAY], { groupsAsOne: uid => uid !== 'weekend@x' });
+  assert.deepEqual(collapsed, ['gameday@x'], 'the day is still one event');
+  const events = veventOf(text);
+  assert.equal(events.length, 3, 'the day and the two sessions');
+  assert.deepEqual(events.map(event => [render(line(event, 'UID')), render(line(event, 'RELATED-TO'))]).filter(([, related]) => related).sort(), [['UID:fp1@x', 'RELATED-TO;RELTYPE=PARENT:weekend@x'], ['UID:race@x', 'RELATED-TO;RELTYPE=PARENT:weekend@x']]);
+  assert.deepEqual(write(weekend, { groupsAsOne: true }).collapsed, ['weekend@x'], 'with true the weekend would be one event');
+});
+
 test('file: a group with no event of its own gets the uid and the title of its core member; the envelope is in the zone of the first, and all day if all its members are', () => {
   const members = GAME_DAY.filter(event => event.uid !== 'gameday@x');
   const [one] = veventOf(write(members, { groupsAsOne: true }).text);
