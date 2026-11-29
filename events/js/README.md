@@ -51,20 +51,24 @@ offset from before the change, and one that happens twice is the first. An event
 both `after` and `before` in the filter itself or in an `AND` of it (else `invalidArguments`). More than `maxExpandedOccurrences` (option, default 1000) occurrences inside the stretch is
 `tooManyOccurrences`. `canCalculateChanges` is always false.
 
-**Recurrence** (`Recurrence.js`). Only this subset of the `RecurrenceRule` of RFC 8984 is understood:
+**Recurrence** (`Recurrence.js`). The `RecurrenceRule` of RFC 8984 is understood with the semantics of RFC 5545 (3.3.10, with its table of which `BYxxx` part expands and which limits), for the Gregorian calendar:
 
-- `frequency`: `daily`, `weekly`, `monthly`, `yearly`; `interval`; `count` (the start is the first and counts, and so do the excluded times); `until` (a LocalDateTime, included); not `count` and `until` together;
-- `byDay` (`{day, nthOfPeriod?}`), `byMonthDay` (negative too), `byMonth`: in `daily` they only let days through, in `weekly` `byDay` gives the days of the week, in `monthly` and `yearly` they give the
-  days of the month (both: the days that are in both; none: the day of the start; a day a month does not have is skipped). `nthOfPeriod` only in `monthly`, and in `yearly` with `byMonth`;
-- `firstDayOfWeek` in `weekly`; `rscale` only `gregorian`; `skip` only `omit`;
-- `excludedRecurrenceRules` with the same subset, and `recurrenceOverrides`: `{"excluded": true}` takes a time out, a patch changes that occurrence (`start`, `title`, any path), a key the rules do not give adds a time.
+- `frequency`: `yearly`, `monthly`, `weekly`, `daily`, `hourly`, `minutely`, `secondly`; `interval`; `count` (the start is the first and counts, and so do the excluded times); `until` (a LocalDateTime, included); not `count` and `until` together;
+- `byMonth`, `byWeekNo`, `byYearDay`, `byMonthDay` (the last three also negative, from the end), `byDay` (`{day, nthOfPeriod?}`), `byHour`, `byMinute`, `bySecond` (60 is accepted and never matches: a wall time has no leap second) and
+  `bySetPosition` (also negative): a part finer than the frequency expands the period into more times, one as coarse or coarser lets only some through; what the rule does not say comes from the start
+  (the weekday for `weekly`, the day of the month for `monthly`, month and day for `yearly`, the hour, minute and second for the times). `nthOfPeriod` is the nth weekday of the month in `monthly` and in `yearly` with
+  `byMonth`, of the year in `yearly` without it, and is refused anywhere else and with `byWeekNo`. `bySetPosition` picks from the whole set of each period (also what comes before the start) before `count` and `until` are looked at;
+- `firstDayOfWeek` (`mo` by default): the start of the week for `weekly` and the first week of the year (the first with four days in the year, which may start in the year before) for `byWeekNo`;
+- `rscale` only `gregorian`; `skip` only `omit`: a date that does not exist (the 30th of February) is skipped, never moved;
+- `excludedRecurrenceRules` with the same rules, and `recurrenceOverrides`: `{"excluded": true}` takes a time out, a patch changes that occurrence (`start`, `title`, any path), a key the rules do not give adds a time.
 
-Everything else (`hourly`, `minutely`, `secondly`, `byYearDay`, `byWeekNo`, `bySetPosition`, `byHour`, `byMinute`, `bySecond`, `byMonth` with a leap month, other calendars) is **refused**: `set` answers
-`invalidProperties` on `recurrenceRules` (or `excludedRecurrenceRules`), `Recurrence.check(rule)` says why in words, and an event that already has such a rule (loaded as it was) makes a query that has to go through it fail with
-`unsupportedFilter` and the reason. Times are generated as wall times in the zone of the event, so the hour does not move when the clock does. A rule with no `count` and no `until` is only gone through inside the
-stretch; if there is none to bound it, or the window needs more than 100000 periods, it is `tooManyOccurrences`.
+Times are generated as wall times in the zone of the event, so the hour does not move when the clock does, and the steps of `hourly`, `minutely` and `secondly` are plain arithmetic on the wall: a local time that the zone does not have (the hour that goes forward) is
+given as any other, and the zone places it later. What is **refused**: `rscale` other than `gregorian`, `skip` other than `omit` (so a leap month, `"6L"`, too) and any part that RFC 5545 does not have: `set` answers `invalidProperties` on `recurrenceRules`
+(or `excludedRecurrenceRules`), `Recurrence.check(rule)` says why in words, and an event that already has such a rule (loaded as it was) makes a query that has to go through it fail with `unsupportedFilter` and the reason. A rule with no `count` and no `until` is only
+gone through inside the stretch; if there is none to bound it, or the window needs more than 100000 periods (of the rule's frequency, so a `secondly` rule reaches little more than a day; a period that a limit leaves empty is skipped over with the day or hour it is in,
+and counts as one), it is `tooManyOccurrences`.
 
-**Not done here.** Recurrence rules with `bySetPosition`, `byHour`, `byMinute`, `bySecond`, `byYearDay`, `byWeekNo` and `hourly` or shorter frequencies (an event with one is refused; the ics plugin keeps the text in `ics.rrule` and the event does not repeat in the store; supporting them, or a way for a caller to learn that a rule was not understood, is not decided), deletion policy of groups (`relatedTo` members), `Calendar` sharing, the `ics` and `caldav` plugins, placing floating events from their relations (MODEL 9.15), any validation of what is inside
+**Not done here.** A way for a caller to learn that a rule was not understood (the ics plugin keeps the text of what the store refuses in `ics.rrule` and the event does not repeat in the store; it is not decided), recurrence in other calendars (`rscale`), deletion policy of groups (`relatedTo` members), `Calendar` sharing, the `ics` and `caldav` plugins, placing floating events from their relations (MODEL 9.15), any validation of what is inside
 `relatedTo`, `alerts`, `participants` or `locations` beyond being maps of objects. The Python side does not exist yet.
 
 ## Tests

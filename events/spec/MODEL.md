@@ -151,6 +151,10 @@ PatchObject of that occurrence. `{"excluded": true}` takes that time out (iCalen
 it (iCalendar's `RECURRENCE-ID` components); a key that is not given by the rules adds a time (`RDATE`). Rules need a `start`: an event with
 `recurrenceRules` and no `start` is refused (`invalidProperties`, `["recurrenceRules"]`).
 
+A `RecurrenceRule` means what RFC 5545 3.3.10 says of an `RRULE`, for the Gregorian calendar: every frequency (`secondly` to `yearly`) and every `by...` part, expanding or limiting as the RFC's table says, with `bySetPosition`
+picking from the set of each period and `firstDayOfWeek` giving the start of the week for `weekly` and `byWeekNo`. The times are wall times of the event's zone, so a step below a day is arithmetic on the wall. A date that does not exist (the
+30th of February) is skipped, not moved. A store refuses (`invalidProperties`) the rules that are out of scope: an `rscale` other than `gregorian` (and so a leap month), a `skip` other than `omit`, and what the RFC does not have.
+
 An **occurrence** is addressed by an **occurrence id**: `<id>#<recurrenceId>`, the id of the event, a `#`, and the LocalDateTime of the
 occurrence **before** overrides, in the event's own zone (`swim#2026-12-21T18:00:00`). The store refuses a `#` in any `id` it is given (`invalidProperties`; 9.6). An occurrence
 also carries JMAP Calendars' `baseEventId` (the id of the event) and `recurrenceId`. Stores never create these ids; they are made by
