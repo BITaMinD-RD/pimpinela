@@ -87,9 +87,29 @@ export class References {
    * @returns {References.Spot[]} Where each id of that line is: in the rows it says (`rows`), if it says which
    */
   static #on(json, link) {
-    const spots = References.#spots(json, link.path.split('.'));
+    const spots = References.#spots(json, Array.isArray(link.path) ? link.path : link.path.split('.'));
     const rows = link.rows;
     return rows ? spots.filter(s => s.row && rows(s.row.item)) : spots;
+  }
+
+  /**
+   * @param {References.Spot} spot
+   * @param {References.Link} link
+   * @returns {string | undefined} The id stored there: the value, or, in a line with a `prefix`, what comes after it; nothing if the value is not one of those
+   */
+  static #idAt({ container, key }, link) {
+    const value = container[key];
+    if (link.prefix === undefined) return value;
+    return typeof value === 'string' && value.startsWith(link.prefix) ? value.slice(link.prefix.length) : undefined;
+  }
+
+  /**
+   * @param {string} id
+   * @param {References.Link} link
+   * @returns {string} What is stored for that id in that line
+   */
+  static #stored(id, link) {
+    return link.prefix === undefined ? id : `${link.prefix}${id}`;
   }
 
   /**
@@ -171,7 +191,7 @@ export class References {
     for (const link of this.#external(l => l.target === target && !l.cleans)) {
       for (const { name, json } of await References.#sources(repo, link)) {
         if (skip.has(name)) continue;
-        const hits = References.#on(json, link).filter(s => s.container[s.key] === id).length;
+        const hits = References.#on(json, link).filter(s => References.#idAt(s, link) === id).length;
         if (hits) References.#add(counts, link, hits);
       }
     }
@@ -202,7 +222,7 @@ export class References {
     for (const item of items) {
       for (const link of this.#external(l => l.target === item.kind && l.cleans === 'file')) {
         for (const { name, json } of await References.#sources(repo, link)) {
-          if (References.#on(json, link).some(s => s.container[s.key] === item.id)) files.push({ link, name, of: item });
+          if (References.#on(json, link).some(s => References.#idAt(s, link) === item.id)) files.push({ link, name, of: item });
         }
       }
     }
@@ -224,9 +244,9 @@ export class References {
     for (const link of links) {
       for (const name of await References.#names(repo, link)) {
         await References.#edit(repo, link, name, json => {
-          const spots = References.#on(json, link).filter(s => s.container[s.key] === dropId);
+          const spots = References.#on(json, link).filter(s => References.#idAt(s, link) === dropId);
           if (!spots.length) return false;
-          for (const spot of spots.reverse()) References.#put(spot, keepId, link.unique);
+          for (const spot of spots.reverse()) References.#put(spot, References.#stored(keepId, link), link.unique);
           if (link.summary) summary[link.summary] += spots.length;
           if (!summary.files.includes(name)) summary.files.push(name);
           return true;
@@ -247,7 +267,7 @@ export class References {
     for (const link of this.#external(l => l.target === target && l.cleans)) {
       if (link.cleans === 'file') {
         for (const { name, json } of await References.#sources(repo, link)) {
-          if (!References.#on(json, link).some(s => s.container[s.key] === id)) continue;
+          if (!References.#on(json, link).some(s => References.#idAt(s, link) === id)) continue;
           if (!repo.remove) throw new Error(`No se puede borrar ${name}: el repositorio no borra ficheros`);
           await repo.remove(name);
           if (link.summary) summary[link.summary] = (summary[link.summary] ?? 0) + 1;
@@ -257,7 +277,7 @@ export class References {
       }
       for (const name of await References.#names(repo, link)) {
         await References.#edit(repo, link, name, json => {
-          const spots = References.#on(json, link).filter(s => s.container[s.key] === id);
+          const spots = References.#on(json, link).filter(s => References.#idAt(s, link) === id);
           if (!spots.length) return false;
           for (const spot of spots.reverse()) References.#cut(spot, link.cleans === 'row');
           if (link.summary) summary[link.summary] = (summary[link.summary] ?? 0) + spots.length;
@@ -306,9 +326,9 @@ export class References {
       await References.#edit(repo, [...fixes.keys()][0], name, json => {
         const before = fixed;
         for (const [link, byId] of fixes) {
-          for (const spot of References.#on(json, link).filter(s => byId.has(String(s.container[s.key]))).reverse()) {
-            const translated = byId.get(String(spot.container[spot.key]));
-            if (translated === undefined) References.#cut(spot); else References.#put(spot, translated, link.unique);
+          for (const spot of References.#on(json, link).filter(s => byId.has(String(References.#idAt(s, link)))).reverse()) {
+            const translated = byId.get(String(References.#idAt(spot, link)));
+            if (translated === undefined) References.#cut(spot); else References.#put(spot, References.#stored(translated, link), link.unique);
             fixed++;
           }
         }
@@ -347,7 +367,7 @@ export class References {
     const links = this.links;
     for (const target of new Set(links.map(l => l.target))) known.set(target, await StoreQuery.ids(repo.storeOf(target)));
     // A membership points to an organization or a team: it is checked against both
-    const targets = (/** @type {References.Link} */ link) => links.filter(l => l.path === link.path && l.collection === link.collection && String(l.file) === String(link.file)).map(l => l.target);
+    const targets = (/** @type {References.Link} */ link) => links.filter(l => String(l.path) === String(link.path) && l.collection === link.collection && String(l.file) === String(link.file)).map(l => l.target);
 
     for (const link of links) {
       if (!targets(link).some(t => known.get(t)?.size) || targets(link)[0] !== link.target) continue;
@@ -356,7 +376,8 @@ export class References {
         if (!read.has(key)) read.set(key, fresh);
         const json = read.get(key);
         for (const spot of References.#on(json, link)) {
-          const id = String(spot.container[spot.key]);
+          const found = References.#idAt(spot, link);
+          const id = found === undefined ? '' : String(found);
           if (id && !targets(link).some(t => known.get(t)?.has(id))) hits.push({ link, id, name, json, spot });
         }
       }
@@ -370,7 +391,9 @@ export class References {
  * @property {string} target The kind it points to
  * @property {string} [collection] The master it comes from
  * @property {RegExp} [file] Or the files it comes from, if it is not a master
- * @property {string} path The path to the id: `*.memberOf`
+ * @property {string | string[]} path The path to the id: `*.memberOf`. As a list of steps, when a name has a dot in it (`['matches', '*', 'calendar.homeTeam', 'href']`)
+ * @property {string} [prefix] What comes before the id in what is stored (`urn:pim:contacts:`, the reference of an event to an entry, `events` MODEL 2.7): the id is what comes after it,
+ *   and a value that does not start with it is not an id of this line
  * @property {string} one How it is said if it is one («grupo»)
  * @property {string} many Y si son varios («grupos»)
  * @property {string} [summary] The count of what changes on merging
