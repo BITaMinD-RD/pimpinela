@@ -22,7 +22,7 @@ event model, the recurrence rules, the time zones) and `pimpinela-core` (`Patch`
     const { events, calendar, skipped } = EventIcs.read(text);
 
 **Write.** `events` are JSCalendar events as stored. Options: `calendar` (a `Calendar`: its `name`, `description`, `color` and `timeZone` go in the header), `resolve`, `groupsAsOne`, `prodId`, `now`
-(the `DTSTAMP` of an event that has no `updated` or `created`; the clock by default, so give it for a file that has to be the same twice). The answer is the text and a report:
+(the `DTSTAMP` of an event that has no `updated` or `created`, a UTCDateTime text or a `Date`; the clock by default, so give it for a file that has to be the same twice). The answer is the text and a report:
 
 - `leftOut`: the ids of the events with no `start` (a floating event, one anchored on `events.end`): not valid iCalendar, and **a start is never invented** (MODEL 2.3, 9.4). The application places them
   with its rules before exporting if it wants them in.

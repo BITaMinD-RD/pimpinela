@@ -29,7 +29,7 @@ import { Patch } from 'pimpinela-core/Patch.js';
  *   the locations and the participants (`LOCATION`, `GEO`, `ATTENDEE`); `kind` is a JSCalendar `Participant` kind. Without it the copy in the event is written
  * @property {boolean} [groupsAsOne] Write each group (the events that are `relatedTo` a `parent` uid, with that event if it is in the list) as one `VEVENT` from the earliest start to the latest end of its
  *   members, if all of them have a start; one that has a member with none is written as its members are, one by one, and that member is left out (`ROSETTA.md` 5)
- * @property {string} [now] The `DTSTAMP` of the events that have no `updated` or `created`, a UTCDateTime; the clock by default
+ * @property {string | Date} [now] The `DTSTAMP` of the events that have no `updated` or `created`: a UTCDateTime, or a `Date` (whole seconds are used); the clock by default
  *
  * @typedef {object} EventIcs.Written
  * @property {string} text The `.ics` file, with CRLF breaks
@@ -102,7 +102,8 @@ export class EventIcs {
    * @param {EventIcs.Options} [options]
    * @returns {EventIcs.Written}
    */
-  static file(events, { calendar, resolve, groupsAsOne = false, prodId = EventIcs.PRODID, now = LocalDateTime.formatUtc(Math.floor(Date.now() / 1000) * 1000) } = {}) {
+  static file(events, { calendar, resolve, groupsAsOne = false, prodId = EventIcs.PRODID, now: nowOption = new Date() } = {}) {
+    const now = nowOption instanceof Date ? LocalDateTime.formatUtc(Math.floor(nowOption.getTime() / 1000) * 1000) : nowOption;
     /** @type {string[]} */
     const leftOut = [];
     /** @type {string[]} */

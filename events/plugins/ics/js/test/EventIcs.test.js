@@ -19,6 +19,14 @@ const MATCH = {
   created: '2026-10-01T08:00:00Z', updated: '2026-11-20T09:30:00Z', 'events.sources': [{ provider: 'ics', ref: 'match1@x' }]
 };
 
+test('file: now can be a UTCDateTime text or a Date, which gives the same DTSTAMP with the milliseconds dropped', () => {
+  const event = { uid: 'n@x', title: 'N', start: '2026-12-13T16:15:00', timeZone: 'Europe/Madrid' };
+  const stamp = now => render(line(veventOf(EventIcs.file([event], { now }).text)[0], 'DTSTAMP'));
+  assert.equal(stamp(NOW), 'DTSTAMP:20261128T120000Z');
+  assert.equal(stamp(new Date('2026-11-28T12:00:00.789Z')), 'DTSTAMP:20261128T120000Z');
+  assert.match(stamp(undefined), /^DTSTAMP:\d{8}T\d{6}Z$/);
+});
+
 test('file: an event with a zone is a VEVENT with its times as TZID, its fields as properties and the calendar header; CRLF all through', () => {
   const { text, leftOut, invalid } = write([MATCH], { calendar: { name: 'My games', description: 'All of them', color: '#aa0000', timeZone: 'Europe/Madrid' } });
   assert.deepEqual([leftOut, invalid], [[], []]);
