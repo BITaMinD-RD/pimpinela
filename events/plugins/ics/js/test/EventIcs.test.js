@@ -346,10 +346,13 @@ test('file: with groupsAsOne the match day is one VEVENT from the leaving of hom
   assert.equal(veventOf(write(day).text).length, 6);
 });
 
-test('file: a group with no event of its own gets the uid, the role group and the title of its core member; the envelope is in the zone of the first, and all day if all its members are', () => {
+test('file: a group with no event of its own gets the uid and the title of its core member; the envelope is in the zone of the first, and all day if all its members are', () => {
   const members = GAME_DAY.filter(event => event.uid !== 'gameday@x');
   const [one] = veventOf(write(members, { groupsAsOne: true }).text);
-  assert.deepEqual(['UID', 'SUMMARY', 'X-PIM-ROLE'].map(name => render(line(one, name))), ['UID:gameday@x', 'SUMMARY:match@x', 'X-PIM-ROLE:group']);
+  assert.deepEqual(['UID', 'SUMMARY'].map(name => render(line(one, name))), ['UID:gameday@x', 'SUMMARY:match@x']);
+  assert.equal(line(one, 'X-PIM-ROLE'), undefined, 'a header made up by the writer has no role');
+  const [headed] = veventOf(write(GAME_DAY, { groupsAsOne: true }).text);
+  assert.equal(render(line(headed, 'X-PIM-ROLE')), 'X-PIM-ROLE:group', 'a header that is in the list keeps its role');
   const mixed = [
     { uid: 'a', title: 'A', start: '2026-12-13T10:00:00', timeZone: 'Etc/UTC', duration: 'PT1H', relatedTo: { g: group } },
     { uid: 'b', title: 'B', start: '2026-12-13T12:00:00', timeZone: 'Europe/Madrid', duration: 'PT2H', relatedTo: { g: group } }];

@@ -11,7 +11,7 @@ import { IcsTime } from './IcsTime.js';
  * its members, once they all have a start (the day of a match from the gathering to the shower, a trip from leaving home to coming back). The members are not written then.
  *
  * - The group event itself, if it is in the list, gives the rest of what the one event says (title, description, status, relations); its own time is not used, because the store does not keep it
- *   as the envelope of its members (MODEL 2.6). If it is not in the list the event has the uid of the group, the role `group` and the title of the member with the role `core` (else the first in time).
+ *   as the envelope of its members (MODEL 2.6). If it is not in the list the event has the uid of the group and the title of the member with the role `core` (else the first in time), and **no role**: a header made up here is not a stored event, and `X-PIM-ROLE:group` on it would be noise for a calendar that does not know Pimpinela (a header that is in the list keeps the role it has).
  * - A group with a member that has no start is **not** written as one: nobody can say where it ends. Its members that do have a start go as events of their own and the one that has none is left
  *   out by the writer as any other. ROSETTA 5 says "a group with a member nobody placed lists that member as left out", and that is what happens.
  * - One level: a group with a member that is itself the parent of another group is not collapsed.
@@ -87,7 +87,7 @@ export class Groups {
       }
       if (!Duration.parse(time.duration)) return null;
       const lead = members.find(member => member['events.role'] === 'core') ?? first;
-      const base = Object.fromEntries(Object.entries(head ?? { 'events.role': 'group' }).filter(([name]) => !Groups.TIME.includes(name)));
+      const base = Object.fromEntries(Object.entries(head ?? {}).filter(([name]) => !Groups.TIME.includes(name)));
       return { '@type': 'Event', ...base, uid, ...(base.title === undefined && lead.title !== undefined && { title: lead.title }), ...time };
     } catch {
       return null;

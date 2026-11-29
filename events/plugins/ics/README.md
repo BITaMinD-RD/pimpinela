@@ -53,7 +53,7 @@ having no time at all. A file that is not iCalendar (no `VCALENDAR`, `BEGIN` and
   duration has no `DTEND`, which iCalendar reads as one day, so it comes back with `P1D`.
 - **Groups as one event** (`groupsAsOne: true`, ROSETTA 5). A group is the events that are `relatedTo` a uid with `parent`. When every member has a start, the group is **one `VEVENT`** with the uid of the
   group, from the earliest start to the latest end of its members, in the zone of the one that starts first (all day if all are). If the group event is in the list it gives the title, description,
-  status and relations (its own time is ignored, MODEL 2.6); if not, the event has the role `group` and the title of the member with the role `core`, else of the first. The members are not
+  status and relations (its own time is ignored, MODEL 2.6); if not, the event has the title of the member with the role `core`, else of the first, and **no role** (a header made up by the writer is not a stored event, and `X-PIM-ROLE:group` would be noise in Google or Apple; a header that is in the list keeps its own role). The members are not
   written, so the relations between them do not go out. **A group with a member that has no start is not written as one**: ROSETTA says that member is listed as left out, so the member is in
   `leftOut` and the others go as events of their own. One level: a group with a member that is itself a parent is not collapsed.
 - **Relations** (`Relations.js`, RFC 9253 as MODEL 2.6 decided). Each key reads from the event that carries it to the one it points to.
