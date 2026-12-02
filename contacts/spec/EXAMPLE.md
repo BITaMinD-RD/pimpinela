@@ -450,7 +450,7 @@ Note that the delete is several writes (the rows, then each entry), each safe by
 The four verbs travel as JMAP over HTTP, in JSON: one `POST` endpoint, a request of calls and a response with one answer per call
 ([`WIRE.md`](../../core/spec/WIRE.md)). A client is a `WireStore` (`new WireStore({ send: WireStore.http('/directory'), kind: 'entries', capability })`)
 and the server side is `Wire.handle`, a pure function over the stores. The address (`/directory`) and the capability name
-(`urn:example:rosetta`) belong to the application, not to Rosetta. The call of step 4, "who is Odoo 373":
+(`urn:pimpinela:contacts`, `core/spec/WIRE.md`) are declared by the application. The call of step 4, "who is Odoo 373":
 
 ```http
 POST /directory HTTP/1.1
@@ -460,7 +460,7 @@ Accept: application/json
 <!-- json: answers.wire.query.request -->
 ```json
 {
-  "using": ["urn:example:rosetta"],
+  "using": ["urn:pimpinela:contacts"],
   "methodCalls": [
     ["entries/query", { "filter": { "source": { "provider": "odoo", "ref": "373" } } }, "0"]
   ]
@@ -487,7 +487,7 @@ The failed write of step 5 looks different here. A call that fails comes back as
 <!-- json: answers.wire.stale.request -->
 ```json
 {
-  "using": ["urn:example:rosetta"],
+  "using": ["urn:pimpinela:contacts"],
   "methodCalls": [
     ["entries/set", { "ifInState": "<state-2>", "update": { "ana": { "telephone/0/value": "+1 555 0199" } } }, "0"]
   ]

@@ -11,7 +11,7 @@ import { UsersDirectory } from '../UsersDirectory.js';
 import { PasswordChange } from '../PasswordChange.js';
 import { UsersView } from '../UsersView.js';
 
-const CAPABILITY = 'urn:example:rosetta';
+const CAPABILITY = 'urn:pimpinela:contacts';
 
 /** The editors over the wire: a repository of wire stores, and the server in this process, on two lists. `seen` keeps the requests that crossed */
 const wired = (entries, memberships = []) => {

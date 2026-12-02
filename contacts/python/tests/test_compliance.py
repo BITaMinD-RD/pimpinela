@@ -60,7 +60,7 @@ def wrapped(data, wrapper):
     return lambda items, conditions: wrapper(make(items, conditions))
 
 
-CAPABILITY = "urn:example:test:rosetta"
+CAPABILITY = "urn:pimpinela:contacts"
 
 
 def through_the_wire(data):

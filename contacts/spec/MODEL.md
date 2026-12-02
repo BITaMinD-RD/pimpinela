@@ -676,8 +676,8 @@ nobody assumes it does.
 4. **Batching JMAP calls in `WireStore`.** Each verb sends a one-call request. JMAP allows many calls in one request, and the
    server (`Wire.handle`) already runs them in order. `WireStore` does not group them, so a plan that needs three reads makes three
    round trips. Result references (`#ids`) stay out on purpose (`core/spec/WIRE.md`).
-5. **The vendor domain of the capability is undecided.** The name of Rosetta's own capability in `using` is provisional
-   (a vendor URN with no decided domain), and the application declares the one it accepts. The vendor prefix of `JSContact`
+5. **The vendor domain is undecided.** The capability in `using` is decided: `urn:pimpinela:contacts` (`core/spec/WIRE.md`), and the
+   application declares the ones it accepts. The vendor prefix of `JSContact`
    (`example.com:sources`...) has no domain either: it is given at construction and none is set. It is needed the day a card leaves the
    house. There is no remote yet: the repository is local only, and its address, public name and maintainer are to be decided.
 6. **Python state is a counter.** `core/python/pimpinela_core/journal.py` computes the state as `token:length-of-log`, while the JavaScript

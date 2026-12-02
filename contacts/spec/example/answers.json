@@ -365,7 +365,7 @@
     "query": {
       "request": {
         "using": [
-          "urn:example:rosetta"
+          "urn:pimpinela:contacts"
         ],
         "methodCalls": [
           [
@@ -402,7 +402,7 @@
     "stale": {
       "request": {
         "using": [
-          "urn:example:rosetta"
+          "urn:pimpinela:contacts"
         ],
         "methodCalls": [
           [

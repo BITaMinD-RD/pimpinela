@@ -11,7 +11,7 @@ The state strings in the examples of [`EXAMPLE.md`](EXAMPLE.md) and of the model
 ## What the application sets (as the envelope says)
 
 - **The address** (for example `POST /admin/directory`) and how the caller is authenticated.
-- **The capability name** (`using`): the application declares it and accepts it; contacts does not fix it. In the examples, `urn:example:rosetta`.
+- **The capability name** (`using`): `urn:pimpinela:contacts` (`core/spec/WIRE.md`); the application declares it and accepts it.
 - **The types**: by default `entries` and `memberships`, the names under which each store goes; an application may serve them under others, and each kind of entry (`users`, `persons`, `teams`...) may be
   served as a part of the entries (`ViewStore`, `WireRepository`).
 - **The rules** of who may touch what (`guard`): do not touch oneself, fixed groups... belong to the application; contacts does not know about them.
@@ -20,7 +20,7 @@ A call is named `entries/query`, `memberships/set`...:
 
 ```json
 {
-  "using": ["urn:example:rosetta"],
+  "using": ["urn:pimpinela:contacts"],
   "methodCalls": [
     ["entries/query", {"filter": {"userName": "ana"}}, "c1"],
     ["entries/get", {"ids": ["u1"], "properties": ["userName"]}, "c2"]

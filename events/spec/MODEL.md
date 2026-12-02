@@ -366,7 +366,8 @@ Section 9 says what was decided and what waits.
 5. **`locations` and `events.route`.** Decided: a stay (one place) is only in `locations`; `events.route` is for two or more places, and a route of one is refused (`invalidProperties`) (2.4).
 6. **Occurrence ids.** Decided: `<id>#<recurrenceId>` stays; the store refuses a `#` in any `id` it is given (`invalidProperties`). Occurrences also carry `baseEventId` and `recurrenceId` (2.5).
 7. **CalDAV ETag and per-object versions.** Waits for `core`: decided once for contacts and events together, with contacts' question about the granularity of the state.
-8. **Vendor domain of dotted names on export, and the capability names.** Wait for `core`: decided for both packages at once. Provisional capability: `urn:pimpinela:events`.
+8. **Vendor domain of dotted names on export, and the capability names.** The capability names are decided: `urn:pimpinela:events` here and `urn:pimpinela:contacts` in contacts (`core/spec/WIRE.md`).
+   The vendor domain of the dotted names on export waits for `core`, for both packages at once.
 9. **Sharing and rights** (`shareWith`, `myRights`). Not now; later, for contacts and events at the same time, per calendar.
 10. **Time zones.** Decided: a `Calendar` has a `timeZone` (IANA, set by the application); events without zone are read in their calendar's zone (`UTC` if it has none), never in the zone of a query, which only reads the bounds of that query; the zone database is the platform's (JavaScript `Intl`,
     Python `zoneinfo`); a custom `VTIMEZONE` of an imported `.ics` is kept in the event's JSCalendar `timeZones` property (2.3).

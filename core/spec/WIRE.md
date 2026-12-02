@@ -16,7 +16,8 @@ of what is stored. A state belongs to a type (one state for all the `things`, an
 
 - **The address** (for example `POST /admin/directory`) and how the caller is authenticated.
 - **The capability name** (`using`): a string that the application declares once and accepts; core does not fix it. In the examples, `urn:example:pimpinela`.
-  Each package suggests the name of its own capability (events: `urn:pimpinela:events`); which names are final waits for the first application that uses two packages at once.
+  Each package has its own capability, one per kind of data as in JMAP (`urn:ietf:params:jmap:contacts`, `...:calendars`): `urn:pimpinela:contacts` and `urn:pimpinela:events`.
+  An application that serves both declares both, and a request names the ones it uses.
 - **The types** (`things`, or `entries` and `memberships` in contacts, `Calendar` and `CalendarEvent` in events): the name under which each store goes.
 - **The rules** of who may touch what (`guard`): see "Vetoing a call".
 

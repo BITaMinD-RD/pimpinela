@@ -20,7 +20,7 @@ import { JSContact } from '../JSContact.js';
 const DIR = new URL('../../../spec/example/', import.meta.url);
 const read = (/** @type {string} */ name) => readFileSync(new URL(name, DIR), 'utf8');
 const DATA = JSON.parse(read('data.json'));
-const CAPABILITY = 'urn:example:rosetta';
+const CAPABILITY = 'urn:pimpinela:contacts';
 const VENDOR = 'acme.example';
 
 /** States are opaque strings: in the document they show as `<state-1>`, `<state-2>`... in order of appearance, and the same string is the same marker */

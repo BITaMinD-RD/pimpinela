@@ -12,7 +12,7 @@ import { Compliance } from 'pimpinela-core/compliance/Compliance.js';
 /** @type {Compliance.Cases} */
 const DATA = loadCases();
 for (const role of DATA.looseRoles) Membership.addLooseRole(role);
-const CAPABILITY = 'urn:example:rosetta';
+const CAPABILITY = 'urn:pimpinela:contacts';
 const CONDITIONS = { entries: ENTRY_CONDITIONS, memberships: MEMBERSHIP_CONDITIONS };
 const SORTS = { entries: ENTRY_SORTS, memberships: MEMBERSHIP_SORTS };
 

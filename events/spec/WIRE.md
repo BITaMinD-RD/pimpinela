@@ -7,7 +7,7 @@ through here". What each verb means is [`MODEL.md`](MODEL.md), section 3.
 
 ## What the application sets (as in contacts)
 
-The address, the authentication, the capability name in `using` (provisional: `urn:pimpinela:events`, to be fixed with `core` for both packages; the application declares the one it accepts) and the type names. By default the
+The address, the authentication, the capability name in `using` (`urn:pimpinela:events`, `core/spec/WIRE.md`; the application declares the ones it accepts) and the type names. By default the
 types are the JMAP Calendars ones, `Calendar` and `CalendarEvent`, so a call is named `CalendarEvent/query`; an application may serve them under other names.
 
 ## Types and calls
