@@ -1,0 +1,32 @@
+[project]
+name = "pimpinela-events"
+version = "0.1.0"
+description = "Pimpinela events, which fulfils the contract for calendars and JSCalendar events (RFC 8984) with every RecurrenceRule of RFC 5545, JMAP-style stores and the wire protocol of pimpinela-core, standard library only (zoneinfo for the zones)"
+readme = "README.md"
+keywords = ["calendar", "events", "jscalendar", "rfc8984", "recurrence", "rrule", "rfc5545", "jmap", "pimpinela"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Developers",
+  "License :: OSI Approved :: GNU General Public License v3 or later (GPLv3+)",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Topic :: Software Development :: Libraries",
+]
+requires-python = ">=3.10"
+license = { text = "GPL-3.0-or-later" }
+# The shared stores, the wire and the case reader: core/python of this repository (install it first)
+dependencies = ["pimpinela-core>=0.1.0"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["pimpinela_events*"]
+
+[tool.setuptools]
+license-files = ["LICENSE"]
