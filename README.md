@@ -21,3 +21,8 @@ Repository: https://github.com/BITaMinD-RD/pimpinela. What each release brings i
     cd core/python && python3 -m unittest       # Python (core)
     cd contacts/python && python3 -m unittest   # Python (contacts; finds core/python through contacts/python/tests/__init__.py)
     cd events/python && python3 -m pytest       # Python (events; needs pytest, and finds core/python through events/python/tests/__init__.py)
+
+## License
+
+LGPL-3.0-or-later: any application may use Pimpinela, closed ones too, and what is changed in Pimpinela itself stays free. The text is in
+[`LICENSE`](LICENSE), and the GPL it builds on in [`COPYING`](COPYING).

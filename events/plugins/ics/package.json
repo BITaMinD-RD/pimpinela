@@ -1,11 +1,11 @@
 {
   "name": "pimpinela-events-ics",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": false,
   "type": "module",
   "description": "The iCalendar (.ics) plugin of Pimpinela events: writes JSCalendar events as a .ics file and reads one back, with no dependencies besides pimpinela-events and pimpinela-core; no DOM, no network",
   "keywords": ["calendar", "events", "icalendar", "ics", "rfc5545", "rfc9253", "jscalendar", "pimpinela", "rosetta"],
-  "license": "GPL-3.0-or-later",
+  "license": "LGPL-3.0-or-later",
   "repository": { "type": "git", "url": "git+https://github.com/BITaMinD-RD/pimpinela.git", "directory": "events/plugins/ics" },
   "homepage": "https://github.com/BITaMinD-RD/pimpinela/tree/main/events/plugins/ics#readme",
   "bugs": { "url": "https://github.com/BITaMinD-RD/pimpinela/issues" },
@@ -13,12 +13,13 @@
     "./*": "./js/*"
   },
   "files": [
+    "COPYING",
     "js",
     "!**/test"
   ],
   "dependencies": {
-    "pimpinela-core": "^0.1.0",
-    "pimpinela-events": "^0.1.0"
+    "pimpinela-core": "^0.2.0",
+    "pimpinela-events": "^0.2.0"
   },
   "scripts": {
     "test": "node --test js/test/*.test.js"

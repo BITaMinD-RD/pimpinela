@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "description": "The screens of the contacts core (entries, memberships, users, sites) as themeable widgets",
-  "license": "GPL-3.0-or-later",
+  "license": "LGPL-3.0-or-later",
   "scripts": {
     "test": "node --test test/*.test.js"
   }

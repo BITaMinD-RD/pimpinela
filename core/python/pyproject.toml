@@ -1,13 +1,13 @@
 [project]
 name = "pimpinela-core"
-version = "0.1.0"
+version = "0.2.0"
 description = "Pimpinela core: what every Pimpinela package shares (the four JMAP verbs over a list store, SQLite storage, the wire protocol and the compliance-case reader), standard library only"
 readme = "README.md"
 keywords = ["jmap", "rfc8620", "store", "wire", "compliance", "pimpinela"]
 classifiers = [
   "Development Status :: 3 - Alpha",
   "Intended Audience :: Developers",
-  "License :: OSI Approved :: GNU General Public License v3 or later (GPLv3+)",
+  "License :: OSI Approved :: GNU Lesser General Public License v3 or later (LGPLv3+)",
   "Operating System :: OS Independent",
   "Programming Language :: Python :: 3",
   "Programming Language :: Python :: 3 :: Only",
@@ -17,7 +17,7 @@ classifiers = [
   "Topic :: Software Development :: Libraries",
 ]
 requires-python = ">=3.10"
-license = { text = "GPL-3.0-or-later" }
+license = { text = "LGPL-3.0-or-later" }
 dependencies = []
 
 [project.urls]

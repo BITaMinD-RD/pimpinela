@@ -1,13 +1,13 @@
 [project]
 name = "pimpinela-contacts"
-version = "0.1.0"
+version = "0.2.0"
 description = "Pimpinela contacts, which fulfils the Rosetta contract for contacts, organizations and directories (JSContact, JMAP-style stores, wire protocol, sign-in, LDAP adapter), standard library only"
 readme = "README.md"
 keywords = ["contacts", "organizations", "directory", "jscontact", "jmap", "ldap", "sqlite", "rosetta"]
 classifiers = [
   "Development Status :: 3 - Alpha",
   "Intended Audience :: Developers",
-  "License :: OSI Approved :: GNU General Public License v3 or later (GPLv3+)",
+  "License :: OSI Approved :: GNU Lesser General Public License v3 or later (LGPLv3+)",
   "Operating System :: OS Independent",
   "Programming Language :: Python :: 3",
   "Programming Language :: Python :: 3 :: Only",
@@ -17,9 +17,9 @@ classifiers = [
   "Topic :: Software Development :: Libraries",
 ]
 requires-python = ">=3.10"
-license = { text = "GPL-3.0-or-later" }
+license = { text = "LGPL-3.0-or-later" }
 # The shared stores, the wire and the case reader: core/python of this repository (install it first)
-dependencies = ["pimpinela-core>=0.1.0"]
+dependencies = ["pimpinela-core>=0.2.0"]
 
 [project.optional-dependencies]
 # Only the real LDAP reader (pimpinela_contacts/ldap/ldap3_io.py) uses it, and imports it when it connects

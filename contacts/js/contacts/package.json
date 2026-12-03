@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "description": "Organizations, their units and their sites (a company, its departments and branches), and what each provider said about them; no DOM, no network",
-  "license": "GPL-3.0-or-later",
+  "license": "LGPL-3.0-or-later",
   "scripts": {
     "test": "node --test test/*.test.js"
   }

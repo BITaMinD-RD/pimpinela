@@ -85,4 +85,4 @@ The releases and what each one contains are listed in [`CHANGELOG.md`](CHANGELOG
 
 ## License
 
-GPL-3.0-or-later; the text is in [`LICENSE`](LICENSE).
+LGPL-3.0-or-later: it can be used by any application, closed ones too, and what is changed in Pimpinela itself stays free. The text is in [`LICENSE`](LICENSE), and the GPL it builds on in [`COPYING`](COPYING).
