@@ -7,3 +7,4 @@ contacts has them in `pimpinela_contacts/conditions.py`, and gives them to the s
 
 Install: `pip install /path/to/pimpinela/core/python` (without network, add `--no-build-isolation`). Test with `python3 -m unittest` from this folder.
 The case reader takes the path of the `cases.json` of the package that uses it, or the one in the environment variable `ROSETTA_CASES`, which wins.
+`WritableListStore` and `SqlStore` take two optional hooks: `check(item, before)`, which says the fields that are wrong in what is about to be stored and sees the object as it was (`None` in a creation), and `prepare(item, before)`, which gives what is kept (the fields the store sets itself, like a date of creation); `pimpinela_events` uses both.

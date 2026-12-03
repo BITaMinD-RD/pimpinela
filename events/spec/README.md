@@ -43,6 +43,17 @@ Plugins fulfil the contract later: **ics** (iCalendar, RFC 5545; from `lib/ics` 
 | [`WIRE.md`](WIRE.md) | only what is specific to events; the rest is `core`'s |
 | [`compliance/`](compliance/) | `cases.json` and how to read it |
 
+## Implementations
+
+Both pass the 22 cases of `compliance/cases.json` (directly and through the wire of `core`) and the model of `MODEL.md` sections 2 to 4:
+
+| language | folder | package |
+|---|---|---|
+| JavaScript | [`../js`](../js/) | `pimpinela-events` (and the iCalendar plugin in [`../plugins/ics`](../plugins/ics/)) |
+| Python | [`../python`](../python/) | `pimpinela-events`, module `pimpinela_events`, standard library only (`zoneinfo` for the zones) |
+
+Their capability is `urn:pimpinela:events`. Where the two differ on purpose (the state is core's counter in Python, whole numbers are `int`s, the zone names are the system's), the README of the Python one says it.
+
 ## Rules
 
 - Invented data only. No credentials, no providers that require an API key.

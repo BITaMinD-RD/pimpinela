@@ -1,7 +1,7 @@
 # pimpinela-events (JavaScript)
 
 The JavaScript side of Pimpinela events: a store of **calendars and JSCalendar events** (RFC 8984) that fulfils the contract in [`../spec/`](../spec/) ([`MODEL.md`](../spec/MODEL.md),
-[`WIRE.md`](../spec/WIRE.md)) and passes its 22 compliance cases. It is built on `pimpinela-core` (`core/js`: `ListStore`, `Filter`, `Patch`, `Journal`, `Wire`, `WireStore`, the case reader
+[`WIRE.md`](../spec/WIRE.md)) and passes its 22 compliance cases, as does the Python side in [`../python`](../python/). It is built on `pimpinela-core` (`core/js`: `ListStore`, `Filter`, `Patch`, `Journal`, `Wire`, `WireStore`, the case reader
 `Compliance`), the same way [`contacts`](../../contacts/js/contacts/) is: this package brings the tables of conditions and sorts, the validation and what is specific to time, and core
 brings the four verbs. No DOM, no network, no dependency but `pimpinela-core`. The time zone database is the platform's (`Intl`).
 
@@ -69,7 +69,7 @@ gone through inside the stretch; if there is none to bound it, or the window nee
 and counts as one), it is `tooManyOccurrences`.
 
 **Not done here.** A way for a caller to learn that a rule was not understood (the ics plugin keeps the text of what the store refuses in `ics.rrule` and the event does not repeat in the store; it is not decided), recurrence in other calendars (`rscale`), deletion policy of groups (`relatedTo` members), `Calendar` sharing, the `ics` and `caldav` plugins, placing floating events from their relations (MODEL 9.15), any validation of what is inside
-`relatedTo`, `alerts`, `participants` or `locations` beyond being maps of objects. The Python side does not exist yet.
+`relatedTo`, `alerts`, `participants` or `locations` beyond being maps of objects. The Python side is in [`../python`](../python/) and does all of this the same way (its README says where it differs on purpose); the `ics` plugin is JavaScript only.
 
 ## Tests
 
@@ -93,4 +93,4 @@ Two questions were decided by the author (1 and 2); the others are where the spe
 5. **A recurring event that is not expanded and has several times is sorted by its first one**; `after` with no `before` over a rule that never ends is always true.
 6. **`utcStart` and `utcEnd` appear in `get` without `properties`** (the case that reads `dentist` whole expects them) and are never stored; sending them is `invalidProperties`, as is changing `created`, `updated`, `recurrenceId`, `recurrenceIdTimeZone` or `baseEventId`.
 7. **`recurrenceIdTimeZone`** is on an occurrence only when the event has a zone; one with `timeZone: null` has none.
-8. **core got two hooks** for this (`ListStore` `prepare`, and `check(object, before)`), because nothing there let a store set `uid`, `created` and `updated` or refuse a change to them. They are in JavaScript only; `core/python` does not have them yet.
+8. **core got two hooks** for this (`ListStore` `prepare`, and `check(object, before)`), because nothing there let a store set `uid`, `created` and `updated` or refuse a change to them. `core/python` has them too (`prepare`, and `check(item, before)`), and the Python side of events uses them.

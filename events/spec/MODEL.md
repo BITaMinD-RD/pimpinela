@@ -345,7 +345,7 @@ identities, `parse`, `copy`, `queryChanges`, scheduling (`sendSchedulingMessages
 
 ## 8. Not done
 
-The JavaScript store in [`../js`](../js/) implements sections 2 to 4 and passes the cases (the recurrence rules it understands are listed in its README); the `ics` plugin in [`../plugins/ics`](../plugins/ics/) is the only plugin; nothing else is implemented: no Python, no other plugin. Besides:
+The JavaScript store in [`../js`](../js/) and the Python store in [`../python`](../python/) implement sections 2 to 4 and pass the cases (the recurrence rules they understand are listed in the README of the first; the second says where it differs on purpose); the `ics` plugin in [`../plugins/ics`](../plugins/ics/) is the only plugin; nothing else is implemented: the plugin is JavaScript only, and there is no other plugin. Besides:
 
 - **Organizer and owner.** Not now. When it comes, the owner is a `Participant` with `roles.owner` that references a Person of contacts (9.2).
 - **Sharing and rights** (`shareWith`, `myRights`): not now (9.9).
