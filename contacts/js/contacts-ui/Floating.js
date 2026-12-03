@@ -1,8 +1,8 @@
 // What the floating windows of the editors share (sites, sources, merge): the window with «Hecho» and «Cancelar», and a box that filters what
 // is offered as you type. It imports `TextSearch` (the application's tolerant search) and `BackClose` (lib/history), and needs Web Awesome loaded (lib/webawesome, the `wa-dialog`) and `WaxCombobox.js` (lib/webawesome-extras). It is drawn with the `document` it is given.
 
-import { TextSearch } from '../text/TextSearch.js';
-import { BackClose } from '../history/BackClose.js';
+import { TextSearch } from 'pimpinela-contacts/text/TextSearch.js';
+import { BackClose } from 'pimpinela-contacts/history/BackClose.js';
 import { Elements } from './Elements.js';
 
 export class Floating {

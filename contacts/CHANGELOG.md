@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.1
+
+npm only: the Python package does not change and stays at 0.1.0.
+
+- **The screens import `forms`, `history` and `text` by name** (`pimpinela-contacts/forms/Dirty.js` and the like), not as the sibling folders `../forms/`: an
+  application maps those names in its import map and may keep the screens wherever it wants, and its own copies of those modules serve both.
+
 ## 0.1.0
 
 The first release. The npm package `pimpinela-contacts` (from this folder) and the PyPI package `pimpinela-contacts` (from `python/`) share this version, and

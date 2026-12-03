@@ -1,6 +1,6 @@
 // @ts-check
 
-import { ButtonLabel } from '../forms/ButtonLabel.js';
+import { ButtonLabel } from 'pimpinela-contacts/forms/ButtonLabel.js';
 
 /**
  * The Web Awesome elements that these screens create from code: a button (`wa-button`), a box (`wa-input`, `wa-textarea`) and a switch

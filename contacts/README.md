@@ -62,7 +62,7 @@ Every file lives in exactly one repository. Rosetta itself carries generated cop
 
 | folder | comes from | why it is here |
 |---|---|---|
-| `js/forms/`, `js/history/`, `js/text/` | `webutils/js/forms`, `webutils/js/history`, `webutils/js/text` | the behaviours (`Dirty`, `ButtonLabel`; `BackClose`) and the tolerant search the screens in `js/contacts-ui/` import as `../forms/`, `../history/` and `../text/`: the same relative paths they have in every application, where all the libraries sit side by side under `lib/` |
+| `js/forms/`, `js/history/`, `js/text/` | `webutils/js/forms`, `webutils/js/history`, `webutils/js/text` | the behaviours (`Dirty`, `ButtonLabel`; `BackClose`) and the tolerant search the screens in `js/contacts-ui/` import by name, as `pimpinela-contacts/forms/`, `pimpinela-contacts/history/` and `pimpinela-contacts/text/` (the `exports` of `package.json`): an application maps those names to wherever it has them |
 | `js/vendor/` | `webutils/js/vendor` | the tool that makes and checks these copies |
 
 They are not edited by hand: change them in their repository, commit there, and run `node js/tools/vendor.mjs` (it looks for `../../webutils`; another

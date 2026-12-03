@@ -1,6 +1,6 @@
 {
   "name": "pimpinela-contacts",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "type": "module",
   "description": "The JavaScript side of Pimpinela contacts, which fulfils the Rosetta contract for contacts, organizations and directories: the core (contacts), its screens (contacts-ui), which need Web Awesome and webawesome-extras loaded by the page, and the vCard plugin, which needs ical.js",
   "keywords": ["contacts", "organizations", "directory", "jscontact", "jmap", "rfc9553", "vcard", "pimpinela", "rosetta"],

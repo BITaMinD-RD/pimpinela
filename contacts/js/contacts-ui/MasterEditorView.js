@@ -4,15 +4,15 @@
 //
 // It is drawn inside `element`, asking nothing of the page; it needs `TextSearch`, `Sources`, `Floating`, `SourcesField`, `DetailsBlock`, `Elements`, and `<wax-combobox>`, `<wax-ask-each>`, `<wax-list-manager>` (lib/webawesome-extras) and `Dirty` (lib/forms).
 
-import { TextSearch } from '../text/TextSearch.js';
+import { TextSearch } from 'pimpinela-contacts/text/TextSearch.js';
 import { Sources } from 'pimpinela-core/Sources.js';
 import { OrganizationsEntry } from '../contacts/OrganizationsEntry.js';
 import { Membership } from '../contacts/Membership.js';
 import { Duplicates } from '../contacts/Duplicates.js';
 import { StoreQuery } from 'pimpinela-core/StoreQuery.js';
-import { Dirty } from '../forms/Dirty.js';
+import { Dirty } from 'pimpinela-contacts/forms/Dirty.js';
 import { Elements } from './Elements.js';
-import { BackClose } from '../history/BackClose.js';
+import { BackClose } from 'pimpinela-contacts/history/BackClose.js';
 import { Floating } from './Floating.js';
 import { DetailsBlock } from './DetailsBlock.js';
 import { SourcesField } from './SourcesField.js';
