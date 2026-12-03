@@ -679,7 +679,7 @@ nobody assumes it does.
 5. **The vendor domain is undecided.** The capability in `using` is decided: `urn:pimpinela:contacts` (`core/spec/WIRE.md`), and the
    application declares the ones it accepts. The vendor prefix of `JSContact`
    (`example.com:sources`...) has no domain either: it is given at construction and none is set. It is needed the day a card leaves the
-   house. There is no remote yet: the repository is local only, and its address, public name and maintainer are to be decided.
+   house. The repository is https://github.com/BITaMinD-RD/pimpinela.
 6. **Python state is a counter.** `core/python/pimpinela_core/journal.py` computes the state as `token:length-of-log`, while the JavaScript
    `ListStore` now computes a fingerprint of what is stored. The compliance cases do not depend on the state's shape, so both pass,
    but two stores over the same data do not give equal states, and the examples in `core/spec/WIRE.md` show the old shape.

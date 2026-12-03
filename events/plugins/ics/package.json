@@ -6,6 +6,9 @@
   "description": "The iCalendar (.ics) plugin of Pimpinela events: writes JSCalendar events as a .ics file and reads one back, with no dependencies besides pimpinela-events and pimpinela-core; no DOM, no network",
   "keywords": ["calendar", "events", "icalendar", "ics", "rfc5545", "rfc9253", "jscalendar", "pimpinela", "rosetta"],
   "license": "GPL-3.0-or-later",
+  "repository": { "type": "git", "url": "git+https://github.com/BITaMinD-RD/pimpinela.git", "directory": "events/plugins/ics" },
+  "homepage": "https://github.com/BITaMinD-RD/pimpinela/tree/main/events/plugins/ics#readme",
+  "bugs": { "url": "https://github.com/BITaMinD-RD/pimpinela/issues" },
   "exports": {
     "./*": "./js/*"
   },

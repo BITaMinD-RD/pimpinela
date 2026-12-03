@@ -5,6 +5,9 @@
   "description": "The JavaScript side of Pimpinela contacts, which fulfils the Rosetta contract for contacts, organizations and directories: the core (contacts), its screens (contacts-ui), which need Web Awesome and webawesome-extras loaded by the page, and the vCard plugin, which needs ical.js",
   "keywords": ["contacts", "organizations", "directory", "jscontact", "jmap", "rfc9553", "vcard", "pimpinela", "rosetta"],
   "license": "GPL-3.0-or-later",
+  "repository": { "type": "git", "url": "git+https://github.com/BITaMinD-RD/pimpinela.git", "directory": "contacts" },
+  "homepage": "https://github.com/BITaMinD-RD/pimpinela/tree/main/contacts#readme",
+  "bugs": { "url": "https://github.com/BITaMinD-RD/pimpinela/issues" },
   "exports": {
     "./contacts/*": "./js/contacts/*",
     "./contacts-ui/*": "./js/contacts-ui/*",

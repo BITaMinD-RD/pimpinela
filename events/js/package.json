@@ -6,6 +6,9 @@
   "description": "The JavaScript side of Pimpinela events: calendars and JSCalendar (RFC 8984) events stored as they are, with incomplete events, recurrence and occurrence ids, over the stores and the wire of pimpinela-core; no DOM, no network, no dependencies besides the core",
   "keywords": ["calendar", "events", "jscalendar", "rfc8984", "jmap", "recurrence", "pimpinela", "rosetta"],
   "license": "GPL-3.0-or-later",
+  "repository": { "type": "git", "url": "git+https://github.com/BITaMinD-RD/pimpinela.git", "directory": "events/js" },
+  "homepage": "https://github.com/BITaMinD-RD/pimpinela/tree/main/events/js#readme",
+  "bugs": { "url": "https://github.com/BITaMinD-RD/pimpinela/issues" },
   "exports": {
     "./*": "./*"
   },

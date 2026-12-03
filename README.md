@@ -12,6 +12,8 @@ Works in the shadows. Your app doesn't even know who's there.
 
 "Rosetta" is the name of the contract: the spec plus the compliance cases.
 
+Repository: https://github.com/BITaMinD-RD/pimpinela. What each release brings is in `core/CHANGELOG.md`, `contacts/CHANGELOG.md` and `events/CHANGELOG.md`.
+
 ## Tests
 
     npm install --offline

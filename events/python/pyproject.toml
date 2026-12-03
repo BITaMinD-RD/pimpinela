@@ -21,6 +21,12 @@ license = { text = "GPL-3.0-or-later" }
 # The shared stores, the wire and the case reader: core/python of this repository (install it first)
 dependencies = ["pimpinela-core>=0.1.0"]
 
+[project.urls]
+Homepage = "https://github.com/BITaMinD-RD/pimpinela/tree/main/events/python#readme"
+Repository = "https://github.com/BITaMinD-RD/pimpinela"
+Issues = "https://github.com/BITaMinD-RD/pimpinela/issues"
+Changelog = "https://github.com/BITaMinD-RD/pimpinela/blob/main/events/CHANGELOG.md"
+
 [build-system]
 requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"

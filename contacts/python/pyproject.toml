@@ -25,6 +25,12 @@ dependencies = ["pimpinela-core>=0.1.0"]
 # Only the real LDAP reader (pimpinela_contacts/ldap/ldap3_io.py) uses it, and imports it when it connects
 ldap = ["ldap3>=2.9"]
 
+[project.urls]
+Homepage = "https://github.com/BITaMinD-RD/pimpinela/tree/main/contacts/python#readme"
+Repository = "https://github.com/BITaMinD-RD/pimpinela"
+Issues = "https://github.com/BITaMinD-RD/pimpinela/issues"
+Changelog = "https://github.com/BITaMinD-RD/pimpinela/blob/main/contacts/CHANGELOG.md"
+
 [build-system]
 requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"

@@ -6,6 +6,9 @@
   "description": "What every Pimpinela package shares and none of them owns: the four JMAP verbs over a list (ListStore), its filters, patches and journal, the wire (Wire, WireStore) and the reader of the compliance cases; no DOM, no network of its own",
   "keywords": ["jmap", "rfc8620", "store", "wire", "compliance", "pimpinela"],
   "license": "GPL-3.0-or-later",
+  "repository": { "type": "git", "url": "git+https://github.com/BITaMinD-RD/pimpinela.git", "directory": "core/js" },
+  "homepage": "https://github.com/BITaMinD-RD/pimpinela/tree/main/core/js#readme",
+  "bugs": { "url": "https://github.com/BITaMinD-RD/pimpinela/issues" },
   "exports": {
     "./*": "./*"
   },
