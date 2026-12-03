@@ -1,13 +1,12 @@
 # Changelog
 
-## Unreleased
-
-- **`core` takes the generic part.** The stores (`ListStore`, `WritableListStore`, SQLite), filters, patches, journal, the wire (`Wire`, `WireStore`) and the case reader moved to the new package `core` (`pimpinela-core` in npm, `pimpinela_core` in Python), imported as `pimpinela-core/<File>.js` and `from pimpinela_core import ...`; the generic parts of `spec/WIRE.md` and `spec/compliance/README.md` moved to `core/spec/`. No behaviour changed.
-
 ## 0.1.0
 
-The first release. The npm package `pimpinela-contacts` (from the repository root) and the PyPI package `pimpinela-contacts` (from `python/`) share this version.
+The first release. The npm package `pimpinela-contacts` (from this folder) and the PyPI package `pimpinela-contacts` (from `python/`) share this version, and
+both need `pimpinela-core` 0.1.0.
 
+- **The capability** in `using` is `urn:pimpinela:contacts` (`core/spec/WIRE.md`).
+- **`core` takes the generic part.** The stores (`ListStore`, `WritableListStore`, SQLite), filters, patches, journal, the wire (`Wire`, `WireStore`) and the case reader moved to the new package `core` (`pimpinela-core` in npm, `pimpinela_core` in Python), imported as `pimpinela-core/<File>.js` and `from pimpinela_core import ...`; the generic parts of `spec/WIRE.md` and `spec/compliance/README.md` moved to `core/spec/`. No behaviour changed.
 - **The contract and the model** (`spec/`): the four verbs of a store (`get`, `query`, `set`, `changes`, shaped like JMAP), the entry model on
   JSContact (RFC 9553) with memberships that carry a role, sources, editors and the deletion policy (`spec/MODEL.md`), the comparison with the
   standards (`spec/ROSETTA.md`) and a tested worked example (`spec/EXAMPLE.md`).
