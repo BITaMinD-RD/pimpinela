@@ -12,5 +12,6 @@ from .writable_list_store import WritableListStore
 
 
 class SqlStore(WritableListStore):
-    def __init__(self, connection, name, conditions=None, sorts=(), new_id=lambda: str(uuid.uuid4()), check=lambda item: []):
-        super().__init__((), conditions, sorts, new_id, check, SqlStorage(connection, name))
+    def __init__(self, connection, name, conditions=None, sorts=(), new_id=lambda: str(uuid.uuid4()), check=lambda item, before=None: [],
+                 prepare=lambda item, before=None: item):
+        super().__init__((), conditions, sorts, new_id, check, SqlStorage(connection, name), prepare)

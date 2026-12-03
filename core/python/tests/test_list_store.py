@@ -69,10 +69,27 @@ class SetTest(unittest.TestCase):
         self.assertEqual({"type": "invalidProperties", "properties": ["id"]}, answer["notCreated"]["a"])
 
     def test_the_check_hook_rejects_what_it_names(self):
-        store = WritableListStore([], check=lambda item: [] if item.get("name") else ["name"])
+        store = WritableListStore([], check=lambda item, before=None: [] if item.get("name") else ["name"])
         answer = store.set({"create": {"a": {"id": "x"}}})
         self.assertEqual(["name"], answer["notCreated"]["a"]["properties"])
         self.assertEqual([], store.get()["list"])
+
+    def test_the_check_hook_sees_the_object_as_it_was_and_the_prepare_hook_gives_what_is_kept(self):
+        def check(item, before):
+            return ["created"] if before is not None and item.get("created") != before.get("created") else []
+
+        def prepare(item, before):
+            return {**item, "version": 1 if before is None else before["version"] + 1}
+
+        store = WritableListStore([], check=check, prepare=prepare)
+        store.set({"create": {"a": {"id": "x", "created": "today"}}})
+        self.assertEqual(1, store.get({"ids": ["x"]})["list"][0]["version"])
+        answer = store.set({"update": {"x": {"title": "T"}}})
+        self.assertEqual({"x": None}, answer["updated"])
+        self.assertEqual(2, store.get({"ids": ["x"]})["list"][0]["version"])
+        answer = store.set({"update": {"x": {"created": "tomorrow"}}})
+        self.assertEqual({"x": {"type": "invalidProperties", "properties": ["created"]}}, answer["notUpdated"])
+        self.assertEqual("today", store.get({"ids": ["x"]})["list"][0]["created"])
 
     def test_update_is_a_patch_where_null_removes(self):
         store = entries()

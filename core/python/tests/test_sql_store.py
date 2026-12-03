@@ -99,7 +99,7 @@ class AtomicTest(unittest.TestCase):
     def test_a_set_that_raises_midway_leaves_the_database_untouched(self):
         connection = sqlite3.connect(":memory:")
 
-        def check(item):
+        def check(item, before=None):
             if item.get("boom"):
                 raise RuntimeError("boom")
             return []

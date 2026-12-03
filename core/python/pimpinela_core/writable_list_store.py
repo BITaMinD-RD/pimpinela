@@ -15,11 +15,14 @@ from .list_store import ListStore
 
 
 class WritableListStore(ListStore):
-    def __init__(self, items=(), conditions=None, sorts=(), new_id=lambda: str(uuid.uuid4()), check=lambda item: [], storage=None):
-        """`new_id`: the id of what is created without one; `check`: the fields that are wrong in an object about to be stored (none, it is fine)."""
+    def __init__(self, items=(), conditions=None, sorts=(), new_id=lambda: str(uuid.uuid4()), check=lambda item, before=None: [], storage=None, prepare=lambda item, before=None: item):
+        """`new_id`: the id of what is created without one; `check(item, before)`: the fields that are wrong in an object about to be stored (none, it is fine), with the object as it
+        was in a change (`None` in a creation) so that it can refuse a change to what only the store may change; `prepare(item, before)`: what is kept of an object that passed `check`
+        (the fields the store sets itself, like a date of creation)."""
         super().__init__(items, conditions, sorts, storage)
         self._new_id = new_id
         self._check = check
+        self._prepare = prepare
 
     def set(self, args=None):
         """Creates, changes and removes in one turn. Each object on its own: the one that cannot comes back with its why and the others go on."""
@@ -37,11 +40,11 @@ class WritableListStore(ListStore):
 
         for name, given in (args.get("create") or {}).items():
             obj = {**copy.deepcopy(given), "id": given.get("id") if given.get("id") is not None else self._new_id()}
-            wrong = ["id"] if obj["id"] in by_id else self._check(obj)
+            wrong = ["id"] if obj["id"] in by_id else self._check(obj, None)
             if wrong:
                 result["notCreated"][name] = set_error("invalidProperties", properties=wrong)
                 continue
-            by_id[obj["id"]] = obj
+            by_id[obj["id"]] = self._prepare(obj, None)
             result["created"][name] = {"id": obj["id"]}
 
         dying = set(args.get("destroy") or [])
@@ -56,11 +59,11 @@ class WritableListStore(ListStore):
                 except StoreError as error:
                     result["notUpdated"][id] = set_error(error.type, str(error))
                     continue
-                wrong = ["id"] if changed.get("id") != id else self._check(changed)
+                wrong = ["id"] if changed.get("id") != id else self._check(changed, by_id[id])
                 if wrong:
                     result["notUpdated"][id] = set_error("invalidProperties", properties=wrong)
                     continue
-                by_id[id] = changed
+                by_id[id] = self._prepare(changed, by_id[id])
                 result["updated"][id] = None
 
         for id in args.get("destroy") or []:
